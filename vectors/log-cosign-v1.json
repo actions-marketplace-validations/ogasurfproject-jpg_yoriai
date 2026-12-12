@@ -1,0 +1,378 @@
+{
+ "format": "yoriai-log-cosign-vectors-v1",
+ "about": "A witness that cosigns by hand (LOG.md section 11; python/yoriai_log_cosign.py). Test keys only. Each case gives the state before, the request (an add-checkpoint body), the time, and either the line and the state after, or a part of the reason it stops (the reason may name the state file). The line of each passing case, added to its checkpoint, is witnessed under the pinned test witness by both checkers.",
+ "log_vkey": "yoriai-ai.com/log+967d170e+AQOhB7/zzhC+HXDdGOdLwJln5NYwm6UNXx3chmQSVTG4",
+ "witness": {
+  "name": "hand.witness.test.invalid",
+  "seed_hex": "528f57879eef7f11ac6b0f23e378459a6ee1d2c70fcf593f98f640b2929c46c2",
+  "vkey": "hand.witness.test.invalid+7a6c9f63+BFCFMEZSCCSiiT/5s7+C0kCvdqOtKdcYwAHM2LcQW+hf"
+ },
+ "pinned": [
+  {
+   "name": "hand.witness.test.invalid",
+   "vkey": "hand.witness.test.invalid+7a6c9f63+BFCFMEZSCCSiiT/5s7+C0kCvdqOtKdcYwAHM2LcQW+hf"
+  }
+ ],
+ "cases": [
+  {
+   "name": "first",
+   "about": "no state yet (--first): any checkpoint of the log, with an empty proof",
+   "first": true,
+   "state": null,
+   "request": "old 0\n\nyoriai-ai.com/log\n5\n83we6JK63ibl4RHWGN981ubRbLMYZDtF5k9xHg5JJU4=\n\n\u2014 yoriai-ai.com/log ln0XDqwO5qolYVPJFKuj387nnBvD8awrYh1Ohya5Was/CcCbZqg/bMw3kz98XWzvZ6sApZPZCXqjeDIV1mJMjI/tHAI=\n",
+   "time": 1796900000,
+   "expect": {
+    "line": "\u2014 hand.witness.test.invalid emyfYwAAAABrGoSgt6/RztM1bXPFDrk8AEV9hLdNt5Z7LV1bvdziX6gMuQmf6tAyEJrQlr2U5ECf3FRPIBXCetyi1ecC8VePMTA6DA==\n",
+    "state": {
+     "format": "yoriai-log-witness-state-v1",
+     "origin": "yoriai-ai.com/log",
+     "log_vkey": "yoriai-ai.com/log+967d170e+AQOhB7/zzhC+HXDdGOdLwJln5NYwm6UNXx3chmQSVTG4",
+     "size": 5,
+     "root": "83we6JK63ibl4RHWGN981ubRbLMYZDtF5k9xHg5JJU4="
+    }
+   },
+   "witnessed": {
+    "head": {
+     "size": 5,
+     "root": "f37c1ee892bade26e5e111d618df7cd6e6d16cb318643b45e64f711e0e49254e"
+    },
+    "checkpoint": "yoriai-ai.com/log\n5\n83we6JK63ibl4RHWGN981ubRbLMYZDtF5k9xHg5JJU4=\n\n\u2014 yoriai-ai.com/log ln0XDqwO5qolYVPJFKuj387nnBvD8awrYh1Ohya5Was/CcCbZqg/bMw3kz98XWzvZ6sApZPZCXqjeDIV1mJMjI/tHAI=\n\u2014 hand.witness.test.invalid emyfYwAAAABrGoSgt6/RztM1bXPFDrk8AEV9hLdNt5Z7LV1bvdziX6gMuQmf6tAyEJrQlr2U5ECf3FRPIBXCetyi1ecC8VePMTA6DA==\n",
+    "consistency": {
+     "first": 5,
+     "second": 5,
+     "proof": []
+    }
+   }
+  },
+  {
+   "name": "grows",
+   "about": "from size 5 to 9 with the consistency proof",
+   "first": false,
+   "state": {
+    "format": "yoriai-log-witness-state-v1",
+    "origin": "yoriai-ai.com/log",
+    "log_vkey": "yoriai-ai.com/log+967d170e+AQOhB7/zzhC+HXDdGOdLwJln5NYwm6UNXx3chmQSVTG4",
+    "size": 5,
+    "root": "83we6JK63ibl4RHWGN981ubRbLMYZDtF5k9xHg5JJU4="
+   },
+   "request": "old 5\noJiLPGQ6thPfGcQBhrb3I0qb8PK3jQxNnXx8aISZJKk=\nt+l2fDlnA+GzGnBlcqLs0E9087EtXXcf/GqYm/sx03M=\ntmq3B8uQD3Gfa8q5qClMqHgX2BvjRsbjfEutXrxdMNM=\n4I+exROaj1m31IhBZe4VToZVB2JoJ9LD/RhUcKab9nA=\nCyqZP0Wcv46iLq5zDrvuwLH8BVJ561PNQxnXl9X8a04=\n\nyoriai-ai.com/log\n9\nouvl/bmLZ2lu+1QIwldtTWb7lYHgOu1zx7d5n9jHZCU=\n\n\u2014 yoriai-ai.com/log ln0XDqTWAN7P0DnxB1C9nZlRMOkiaHnxxUVzuRZEN+qjXCMBG+mqd6CWuNHR8zO2qayY4ANC3AoWI4ol5zo5LIzI+gI=\n",
+   "time": 1796900000,
+   "expect": {
+    "line": "\u2014 hand.witness.test.invalid emyfYwAAAABrGoSg6+YGA2T9+wty6Svdfc2ESYW79BmlxUEoRF4aKwyPU7BBSOwv36uN/uy05y3cYQFrKn39AyC9n7q9uhoEywWqBQ==\n",
+    "state": {
+     "format": "yoriai-log-witness-state-v1",
+     "origin": "yoriai-ai.com/log",
+     "log_vkey": "yoriai-ai.com/log+967d170e+AQOhB7/zzhC+HXDdGOdLwJln5NYwm6UNXx3chmQSVTG4",
+     "size": 9,
+     "root": "ouvl/bmLZ2lu+1QIwldtTWb7lYHgOu1zx7d5n9jHZCU="
+    }
+   },
+   "witnessed": {
+    "head": {
+     "size": 5,
+     "root": "f37c1ee892bade26e5e111d618df7cd6e6d16cb318643b45e64f711e0e49254e"
+    },
+    "checkpoint": "yoriai-ai.com/log\n9\nouvl/bmLZ2lu+1QIwldtTWb7lYHgOu1zx7d5n9jHZCU=\n\n\u2014 yoriai-ai.com/log ln0XDqTWAN7P0DnxB1C9nZlRMOkiaHnxxUVzuRZEN+qjXCMBG+mqd6CWuNHR8zO2qayY4ANC3AoWI4ol5zo5LIzI+gI=\n\u2014 hand.witness.test.invalid emyfYwAAAABrGoSg6+YGA2T9+wty6Svdfc2ESYW79BmlxUEoRF4aKwyPU7BBSOwv36uN/uy05y3cYQFrKn39AyC9n7q9uhoEywWqBQ==\n",
+    "consistency": {
+     "first": 5,
+     "second": 9,
+     "proof": [
+      "a0988b3c643ab613df19c40186b6f7234a9bf0f2b78d0c4d9d7c7c68849924a9",
+      "b7e9767c396703e1b31a706572a2ecd04f74f3b12d5d771ffc6a989bfb31d373",
+      "b66ab707cb900f719f6bcab9a8294ca87817d81be346c6e37c4bad5ebc5d30d3",
+      "e08f9ec5139a8f59b7d4884165ee154e865507626827d2c3fd185470a69bf670",
+      "0b2a993f459cbf8ea22eae730ebbeec0b1fc055279eb53cd4319d797d5fc6b4e"
+     ]
+    }
+   }
+  },
+  {
+   "name": "same_again",
+   "about": "the size and root already cosigned: cosigned again, with an empty proof",
+   "first": false,
+   "state": {
+    "format": "yoriai-log-witness-state-v1",
+    "origin": "yoriai-ai.com/log",
+    "log_vkey": "yoriai-ai.com/log+967d170e+AQOhB7/zzhC+HXDdGOdLwJln5NYwm6UNXx3chmQSVTG4",
+    "size": 9,
+    "root": "ouvl/bmLZ2lu+1QIwldtTWb7lYHgOu1zx7d5n9jHZCU="
+   },
+   "request": "old 9\n\nyoriai-ai.com/log\n9\nouvl/bmLZ2lu+1QIwldtTWb7lYHgOu1zx7d5n9jHZCU=\n\n\u2014 yoriai-ai.com/log ln0XDqTWAN7P0DnxB1C9nZlRMOkiaHnxxUVzuRZEN+qjXCMBG+mqd6CWuNHR8zO2qayY4ANC3AoWI4ol5zo5LIzI+gI=\n",
+   "time": 1796900000,
+   "expect": {
+    "line": "\u2014 hand.witness.test.invalid emyfYwAAAABrGoSg6+YGA2T9+wty6Svdfc2ESYW79BmlxUEoRF4aKwyPU7BBSOwv36uN/uy05y3cYQFrKn39AyC9n7q9uhoEywWqBQ==\n",
+    "state": {
+     "format": "yoriai-log-witness-state-v1",
+     "origin": "yoriai-ai.com/log",
+     "log_vkey": "yoriai-ai.com/log+967d170e+AQOhB7/zzhC+HXDdGOdLwJln5NYwm6UNXx3chmQSVTG4",
+     "size": 9,
+     "root": "ouvl/bmLZ2lu+1QIwldtTWb7lYHgOu1zx7d5n9jHZCU="
+    }
+   },
+   "witnessed": {
+    "head": {
+     "size": 9,
+     "root": "a2ebe5fdb98b67696efb5408c2576d4d66fb9581e03aed73c7b7799fd8c76425"
+    },
+    "checkpoint": "yoriai-ai.com/log\n9\nouvl/bmLZ2lu+1QIwldtTWb7lYHgOu1zx7d5n9jHZCU=\n\n\u2014 yoriai-ai.com/log ln0XDqTWAN7P0DnxB1C9nZlRMOkiaHnxxUVzuRZEN+qjXCMBG+mqd6CWuNHR8zO2qayY4ANC3AoWI4ol5zo5LIzI+gI=\n\u2014 hand.witness.test.invalid emyfYwAAAABrGoSg6+YGA2T9+wty6Svdfc2ESYW79BmlxUEoRF4aKwyPU7BBSOwv36uN/uy05y3cYQFrKn39AyC9n7q9uhoEywWqBQ==\n",
+    "consistency": {
+     "first": 9,
+     "second": 9,
+     "proof": []
+    }
+   }
+  },
+  {
+   "name": "again_after_stop",
+   "about": "the first run stopped after writing the state (size 5): the same request, from old 0, run again gives the line",
+   "first": false,
+   "state": {
+    "format": "yoriai-log-witness-state-v1",
+    "origin": "yoriai-ai.com/log",
+    "log_vkey": "yoriai-ai.com/log+967d170e+AQOhB7/zzhC+HXDdGOdLwJln5NYwm6UNXx3chmQSVTG4",
+    "size": 5,
+    "root": "83we6JK63ibl4RHWGN981ubRbLMYZDtF5k9xHg5JJU4="
+   },
+   "request": "old 0\n\nyoriai-ai.com/log\n5\n83we6JK63ibl4RHWGN981ubRbLMYZDtF5k9xHg5JJU4=\n\n\u2014 yoriai-ai.com/log ln0XDqwO5qolYVPJFKuj387nnBvD8awrYh1Ohya5Was/CcCbZqg/bMw3kz98XWzvZ6sApZPZCXqjeDIV1mJMjI/tHAI=\n",
+   "time": 1796900000,
+   "expect": {
+    "line": "\u2014 hand.witness.test.invalid emyfYwAAAABrGoSgt6/RztM1bXPFDrk8AEV9hLdNt5Z7LV1bvdziX6gMuQmf6tAyEJrQlr2U5ECf3FRPIBXCetyi1ecC8VePMTA6DA==\n",
+    "state": {
+     "format": "yoriai-log-witness-state-v1",
+     "origin": "yoriai-ai.com/log",
+     "log_vkey": "yoriai-ai.com/log+967d170e+AQOhB7/zzhC+HXDdGOdLwJln5NYwm6UNXx3chmQSVTG4",
+     "size": 5,
+     "root": "83we6JK63ibl4RHWGN981ubRbLMYZDtF5k9xHg5JJU4="
+    }
+   },
+   "witnessed": {
+    "head": {
+     "size": 5,
+     "root": "f37c1ee892bade26e5e111d618df7cd6e6d16cb318643b45e64f711e0e49254e"
+    },
+    "checkpoint": "yoriai-ai.com/log\n5\n83we6JK63ibl4RHWGN981ubRbLMYZDtF5k9xHg5JJU4=\n\n\u2014 yoriai-ai.com/log ln0XDqwO5qolYVPJFKuj387nnBvD8awrYh1Ohya5Was/CcCbZqg/bMw3kz98XWzvZ6sApZPZCXqjeDIV1mJMjI/tHAI=\n\u2014 hand.witness.test.invalid emyfYwAAAABrGoSgt6/RztM1bXPFDrk8AEV9hLdNt5Z7LV1bvdziX6gMuQmf6tAyEJrQlr2U5ECf3FRPIBXCetyi1ecC8VePMTA6DA==\n",
+    "consistency": {
+     "first": 5,
+     "second": 5,
+     "proof": []
+    }
+   }
+  },
+  {
+   "name": "again_old_proof",
+   "about": "the size and root of the state, sent with an older \"old\" and a proof: cosigned again",
+   "first": false,
+   "state": {
+    "format": "yoriai-log-witness-state-v1",
+    "origin": "yoriai-ai.com/log",
+    "log_vkey": "yoriai-ai.com/log+967d170e+AQOhB7/zzhC+HXDdGOdLwJln5NYwm6UNXx3chmQSVTG4",
+    "size": 9,
+    "root": "ouvl/bmLZ2lu+1QIwldtTWb7lYHgOu1zx7d5n9jHZCU="
+   },
+   "request": "old 5\noJiLPGQ6thPfGcQBhrb3I0qb8PK3jQxNnXx8aISZJKk=\nt+l2fDlnA+GzGnBlcqLs0E9087EtXXcf/GqYm/sx03M=\ntmq3B8uQD3Gfa8q5qClMqHgX2BvjRsbjfEutXrxdMNM=\n4I+exROaj1m31IhBZe4VToZVB2JoJ9LD/RhUcKab9nA=\nCyqZP0Wcv46iLq5zDrvuwLH8BVJ561PNQxnXl9X8a04=\n\nyoriai-ai.com/log\n9\nouvl/bmLZ2lu+1QIwldtTWb7lYHgOu1zx7d5n9jHZCU=\n\n\u2014 yoriai-ai.com/log ln0XDqTWAN7P0DnxB1C9nZlRMOkiaHnxxUVzuRZEN+qjXCMBG+mqd6CWuNHR8zO2qayY4ANC3AoWI4ol5zo5LIzI+gI=\n",
+   "time": 1796900000,
+   "expect": {
+    "line": "\u2014 hand.witness.test.invalid emyfYwAAAABrGoSg6+YGA2T9+wty6Svdfc2ESYW79BmlxUEoRF4aKwyPU7BBSOwv36uN/uy05y3cYQFrKn39AyC9n7q9uhoEywWqBQ==\n",
+    "state": {
+     "format": "yoriai-log-witness-state-v1",
+     "origin": "yoriai-ai.com/log",
+     "log_vkey": "yoriai-ai.com/log+967d170e+AQOhB7/zzhC+HXDdGOdLwJln5NYwm6UNXx3chmQSVTG4",
+     "size": 9,
+     "root": "ouvl/bmLZ2lu+1QIwldtTWb7lYHgOu1zx7d5n9jHZCU="
+    }
+   },
+   "witnessed": {
+    "head": {
+     "size": 9,
+     "root": "a2ebe5fdb98b67696efb5408c2576d4d66fb9581e03aed73c7b7799fd8c76425"
+    },
+    "checkpoint": "yoriai-ai.com/log\n9\nouvl/bmLZ2lu+1QIwldtTWb7lYHgOu1zx7d5n9jHZCU=\n\n\u2014 yoriai-ai.com/log ln0XDqTWAN7P0DnxB1C9nZlRMOkiaHnxxUVzuRZEN+qjXCMBG+mqd6CWuNHR8zO2qayY4ANC3AoWI4ol5zo5LIzI+gI=\n\u2014 hand.witness.test.invalid emyfYwAAAABrGoSg6+YGA2T9+wty6Svdfc2ESYW79BmlxUEoRF4aKwyPU7BBSOwv36uN/uy05y3cYQFrKn39AyC9n7q9uhoEywWqBQ==\n",
+    "consistency": {
+     "first": 9,
+     "second": 9,
+     "proof": []
+    }
+   }
+  },
+  {
+   "name": "other_origin",
+   "about": "a checkpoint of another origin, signed by the log's key",
+   "first": false,
+   "state": {
+    "format": "yoriai-log-witness-state-v1",
+    "origin": "yoriai-ai.com/log",
+    "log_vkey": "yoriai-ai.com/log+967d170e+AQOhB7/zzhC+HXDdGOdLwJln5NYwm6UNXx3chmQSVTG4",
+    "size": 5,
+    "root": "83we6JK63ibl4RHWGN981ubRbLMYZDtF5k9xHg5JJU4="
+   },
+   "request": "old 5\noJiLPGQ6thPfGcQBhrb3I0qb8PK3jQxNnXx8aISZJKk=\nt+l2fDlnA+GzGnBlcqLs0E9087EtXXcf/GqYm/sx03M=\ntmq3B8uQD3Gfa8q5qClMqHgX2BvjRsbjfEutXrxdMNM=\n4I+exROaj1m31IhBZe4VToZVB2JoJ9LD/RhUcKab9nA=\nCyqZP0Wcv46iLq5zDrvuwLH8BVJ561PNQxnXl9X8a04=\n\nexample.test/log\n9\nouvl/bmLZ2lu+1QIwldtTWb7lYHgOu1zx7d5n9jHZCU=\n\n\u2014 example.test/log suFtm1xG9/5kYPHwBeTVmSVBIHGdHgbFp5qJHZZ7UuPJny+L27DyXGv02ppT3k7eCcl60XHnTHmdEqKUmeo2ooBnYw4=\n",
+   "time": 1796900000,
+   "expect": {
+    "stop": "the checkpoint: the origin is"
+   }
+  },
+  {
+   "name": "other_log_key",
+   "about": "a checkpoint signed by another key",
+   "first": false,
+   "state": {
+    "format": "yoriai-log-witness-state-v1",
+    "origin": "yoriai-ai.com/log",
+    "log_vkey": "yoriai-ai.com/log+967d170e+AQOhB7/zzhC+HXDdGOdLwJln5NYwm6UNXx3chmQSVTG4",
+    "size": 5,
+    "root": "83we6JK63ibl4RHWGN981ubRbLMYZDtF5k9xHg5JJU4="
+   },
+   "request": "old 5\noJiLPGQ6thPfGcQBhrb3I0qb8PK3jQxNnXx8aISZJKk=\nt+l2fDlnA+GzGnBlcqLs0E9087EtXXcf/GqYm/sx03M=\ntmq3B8uQD3Gfa8q5qClMqHgX2BvjRsbjfEutXrxdMNM=\n4I+exROaj1m31IhBZe4VToZVB2JoJ9LD/RhUcKab9nA=\nCyqZP0Wcv46iLq5zDrvuwLH8BVJ561PNQxnXl9X8a04=\n\nyoriai-ai.com/log\n9\nouvl/bmLZ2lu+1QIwldtTWb7lYHgOu1zx7d5n9jHZCU=\n\n\u2014 yoriai-ai.com/log Vbu0ntUXxxPeoPge4eJt4SsLB9JPXfE+v9lRM01P1V7bayiJhuE3ap6hefR0UTuv5TVXqx7nPcng/OUa3bTxYUMfuAU=\n",
+   "time": 1796900000,
+   "expect": {
+    "stop": "the checkpoint: no signature of the log's key"
+   }
+  },
+  {
+   "name": "proof_fails",
+   "about": "a proof with one byte changed",
+   "first": false,
+   "state": {
+    "format": "yoriai-log-witness-state-v1",
+    "origin": "yoriai-ai.com/log",
+    "log_vkey": "yoriai-ai.com/log+967d170e+AQOhB7/zzhC+HXDdGOdLwJln5NYwm6UNXx3chmQSVTG4",
+    "size": 5,
+    "root": "83we6JK63ibl4RHWGN981ubRbLMYZDtF5k9xHg5JJU4="
+   },
+   "request": "old 5\noJiLPGQ6thPfGcQBhrb3I0qb8PK3jQxNnXx8aISZJKg=\nt+l2fDlnA+GzGnBlcqLs0E9087EtXXcf/GqYm/sx03M=\ntmq3B8uQD3Gfa8q5qClMqHgX2BvjRsbjfEutXrxdMNM=\n4I+exROaj1m31IhBZe4VToZVB2JoJ9LD/RhUcKab9nA=\nCyqZP0Wcv46iLq5zDrvuwLH8BVJ561PNQxnXl9X8a04=\n\nyoriai-ai.com/log\n9\nouvl/bmLZ2lu+1QIwldtTWb7lYHgOu1zx7d5n9jHZCU=\n\n\u2014 yoriai-ai.com/log ln0XDqTWAN7P0DnxB1C9nZlRMOkiaHnxxUVzuRZEN+qjXCMBG+mqd6CWuNHR8zO2qayY4ANC3AoWI4ol5zo5LIzI+gI=\n",
+   "time": 1796900000,
+   "expect": {
+    "stop": "the consistency proof from size 5 to 9 does not verify"
+   }
+  },
+  {
+   "name": "second_root",
+   "about": "a different root for the size already cosigned",
+   "first": false,
+   "state": {
+    "format": "yoriai-log-witness-state-v1",
+    "origin": "yoriai-ai.com/log",
+    "log_vkey": "yoriai-ai.com/log+967d170e+AQOhB7/zzhC+HXDdGOdLwJln5NYwm6UNXx3chmQSVTG4",
+    "size": 9,
+    "root": "ouvl/bmLZ2lu+1QIwldtTWb7lYHgOu1zx7d5n9jHZCU="
+   },
+   "request": "old 9\n\nyoriai-ai.com/log\n9\nt4zi97DqAIfCXSmi7DPajbeE2VUAhVZae0Uy7sSW2TU=\n\n\u2014 yoriai-ai.com/log ln0XDuOHSgsmugx64DWotN0IHUs7ceme4gNEfcBAn/hBRFv6v1wlKSdueyJjn0zxo+9FYgyx9BVufM97OSWtZEUTMw4=\n",
+   "time": 1796900000,
+   "expect": {
+    "stop": "a second root for size 9"
+   }
+  },
+  {
+   "name": "size_back",
+   "about": "a checkpoint smaller than the size already cosigned",
+   "first": false,
+   "state": {
+    "format": "yoriai-log-witness-state-v1",
+    "origin": "yoriai-ai.com/log",
+    "log_vkey": "yoriai-ai.com/log+967d170e+AQOhB7/zzhC+HXDdGOdLwJln5NYwm6UNXx3chmQSVTG4",
+    "size": 9,
+    "root": "ouvl/bmLZ2lu+1QIwldtTWb7lYHgOu1zx7d5n9jHZCU="
+   },
+   "request": "old 9\n\nyoriai-ai.com/log\n7\nm4VOmU/BWaUY0qZJr4Zu+7hOo2UBdoZtmjcs3tnvKp0=\n\n\u2014 yoriai-ai.com/log ln0XDmNgV+m+peUrjHZAO/3RKmrqQjS+sDticSyacaMm0bhlXN3DHU8OEynG6mUAtWameAn4FJpuin5hXn5DJfRZDwE=\n",
+   "time": 1796900000,
+   "expect": {
+    "stop": "the checkpoint's size 7 is below 9"
+   }
+  },
+  {
+   "name": "old_differs",
+   "about": "the request is from another size than the state's",
+   "first": false,
+   "state": {
+    "format": "yoriai-log-witness-state-v1",
+    "origin": "yoriai-ai.com/log",
+    "log_vkey": "yoriai-ai.com/log+967d170e+AQOhB7/zzhC+HXDdGOdLwJln5NYwm6UNXx3chmQSVTG4",
+    "size": 9,
+    "root": "ouvl/bmLZ2lu+1QIwldtTWb7lYHgOu1zx7d5n9jHZCU="
+   },
+   "request": "old 5\noJiLPGQ6thPfGcQBhrb3I0qb8PK3jQxNnXx8aISZJKk=\nt+l2fDlnA+GzGnBlcqLs0E9087EtXXcf/GqYm/sx03M=\ntmq3B8uQD3Gfa8q5qClMqHgX2BvjRsbjfEutXrxdMNM=\n4I+exROaj1m31IhBZe4VToZVB2JoJ9LD/RhUcKab9nA=\n4d2vhMfQoj3miP2r4WffJG4TRAOaspsmLVDB1OnJjS8=\n\nyoriai-ai.com/log\n11\nfRyD+4QDCfKzNL6wLG+ck4bNunKtrbb1yGPUMbXLazY=\n\n\u2014 yoriai-ai.com/log ln0XDuR0Wx0G7McCWp8xpH62iE2VPUd71Kj1BJjXFpb3rLdFxMw8xAO3+c9TjiliNOWR+BksJF63QEMOJFl1mrQZPQ0=\n",
+   "time": 1796900000,
+   "expect": {
+    "stop": "the request is from size 5, but this witness last cosigned size 9"
+   }
+  },
+  {
+   "name": "root_not_canonical",
+   "about": "the checkpoint's root in base64 that is not its canonical form",
+   "first": false,
+   "state": {
+    "format": "yoriai-log-witness-state-v1",
+    "origin": "yoriai-ai.com/log",
+    "log_vkey": "yoriai-ai.com/log+967d170e+AQOhB7/zzhC+HXDdGOdLwJln5NYwm6UNXx3chmQSVTG4",
+    "size": 5,
+    "root": "83we6JK63ibl4RHWGN981ubRbLMYZDtF5k9xHg5JJU4="
+   },
+   "request": "old 5\noJiLPGQ6thPfGcQBhrb3I0qb8PK3jQxNnXx8aISZJKk=\nt+l2fDlnA+GzGnBlcqLs0E9087EtXXcf/GqYm/sx03M=\ntmq3B8uQD3Gfa8q5qClMqHgX2BvjRsbjfEutXrxdMNM=\n4I+exROaj1m31IhBZe4VToZVB2JoJ9LD/RhUcKab9nA=\nCyqZP0Wcv46iLq5zDrvuwLH8BVJ561PNQxnXl9X8a04=\n\nyoriai-ai.com/log\n9\nouvl/bmLZ2lu+1QIwldtTWb7lYHgOu1zx7d5n9jHZCV=\n\n\u2014 yoriai-ai.com/log ln0XDqTWAN7P0DnxB1C9nZlRMOkiaHnxxUVzuRZEN+qjXCMBG+mqd6CWuNHR8zO2qayY4ANC3AoWI4ol5zo5LIzI+gI=\n",
+   "time": 1796900000,
+   "expect": {
+    "stop": "the checkpoint: malformed checkpoint: base64 not in its canonical form"
+   }
+  },
+  {
+   "name": "proof_not_canonical",
+   "about": "a proof line in base64 that is not its canonical form",
+   "first": false,
+   "state": {
+    "format": "yoriai-log-witness-state-v1",
+    "origin": "yoriai-ai.com/log",
+    "log_vkey": "yoriai-ai.com/log+967d170e+AQOhB7/zzhC+HXDdGOdLwJln5NYwm6UNXx3chmQSVTG4",
+    "size": 5,
+    "root": "83we6JK63ibl4RHWGN981ubRbLMYZDtF5k9xHg5JJU4="
+   },
+   "request": "old 5\noJiLPGQ6thPfGcQBhrb3I0qb8PK3jQxNnXx8aISZJKl=\nt+l2fDlnA+GzGnBlcqLs0E9087EtXXcf/GqYm/sx03M=\ntmq3B8uQD3Gfa8q5qClMqHgX2BvjRsbjfEutXrxdMNM=\n4I+exROaj1m31IhBZe4VToZVB2JoJ9LD/RhUcKab9nA=\nCyqZP0Wcv46iLq5zDrvuwLH8BVJ561PNQxnXl9X8a04=\n\nyoriai-ai.com/log\n9\nouvl/bmLZ2lu+1QIwldtTWb7lYHgOu1zx7d5n9jHZCU=\n\n\u2014 yoriai-ai.com/log ln0XDqTWAN7P0DnxB1C9nZlRMOkiaHnxxUVzuRZEN+qjXCMBG+mqd6CWuNHR8zO2qayY4ANC3AoWI4ol5zo5LIzI+gI=\n",
+   "time": 1796900000,
+   "expect": {
+    "stop": "a proof line is not base64 in its canonical form"
+   }
+  },
+  {
+   "name": "state_broken",
+   "about": "a state without its root",
+   "first": false,
+   "state": {
+    "format": "yoriai-log-witness-state-v1",
+    "origin": "yoriai-ai.com/log",
+    "log_vkey": "yoriai-ai.com/log+967d170e+AQOhB7/zzhC+HXDdGOdLwJln5NYwm6UNXx3chmQSVTG4",
+    "size": 5
+   },
+   "request": "old 5\noJiLPGQ6thPfGcQBhrb3I0qb8PK3jQxNnXx8aISZJKk=\nt+l2fDlnA+GzGnBlcqLs0E9087EtXXcf/GqYm/sx03M=\ntmq3B8uQD3Gfa8q5qClMqHgX2BvjRsbjfEutXrxdMNM=\n4I+exROaj1m31IhBZe4VToZVB2JoJ9LD/RhUcKab9nA=\nCyqZP0Wcv46iLq5zDrvuwLH8BVJ561PNQxnXl9X8a04=\n\nyoriai-ai.com/log\n9\nouvl/bmLZ2lu+1QIwldtTWb7lYHgOu1zx7d5n9jHZCU=\n\n\u2014 yoriai-ai.com/log ln0XDqTWAN7P0DnxB1C9nZlRMOkiaHnxxUVzuRZEN+qjXCMBG+mqd6CWuNHR8zO2qayY4ANC3AoWI4ol5zo5LIzI+gI=\n",
+   "time": 1796900000,
+   "expect": {
+    "stop": "is not a yoriai-log-witness-state-v1 object"
+   }
+  },
+  {
+   "name": "state_bad_root",
+   "about": "a state whose root is not base64 of 32 bytes",
+   "first": false,
+   "state": {
+    "format": "yoriai-log-witness-state-v1",
+    "origin": "yoriai-ai.com/log",
+    "log_vkey": "yoriai-ai.com/log+967d170e+AQOhB7/zzhC+HXDdGOdLwJln5NYwm6UNXx3chmQSVTG4",
+    "size": 5,
+    "root": "not base64"
+   },
+   "request": "old 5\noJiLPGQ6thPfGcQBhrb3I0qb8PK3jQxNnXx8aISZJKk=\nt+l2fDlnA+GzGnBlcqLs0E9087EtXXcf/GqYm/sx03M=\ntmq3B8uQD3Gfa8q5qClMqHgX2BvjRsbjfEutXrxdMNM=\n4I+exROaj1m31IhBZe4VToZVB2JoJ9LD/RhUcKab9nA=\nCyqZP0Wcv46iLq5zDrvuwLH8BVJ561PNQxnXl9X8a04=\n\nyoriai-ai.com/log\n9\nouvl/bmLZ2lu+1QIwldtTWb7lYHgOu1zx7d5n9jHZCU=\n\n\u2014 yoriai-ai.com/log ln0XDqTWAN7P0DnxB1C9nZlRMOkiaHnxxUVzuRZEN+qjXCMBG+mqd6CWuNHR8zO2qayY4ANC3AoWI4ol5zo5LIzI+gI=\n",
+   "time": 1796900000,
+   "expect": {
+    "stop": "the state's root is not base64 of 32 bytes"
+   }
+  },
+  {
+   "name": "no_state",
+   "about": "no state and not the first run",
+   "first": false,
+   "state": null,
+   "request": "old 0\n\nyoriai-ai.com/log\n5\n83we6JK63ibl4RHWGN981ubRbLMYZDtF5k9xHg5JJU4=\n\n\u2014 yoriai-ai.com/log ln0XDqwO5qolYVPJFKuj387nnBvD8awrYh1Ohya5Was/CcCbZqg/bMw3kz98XWzvZ6sApZPZCXqjeDIV1mJMjI/tHAI=\n",
+   "time": 1796900000,
+   "expect": {
+    "stop": "no state at"
+   }
+  }
+ ]
+}

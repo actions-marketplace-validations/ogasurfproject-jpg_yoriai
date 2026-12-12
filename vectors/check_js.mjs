@@ -46,6 +46,9 @@ console.log(`javascript enclave answer: ${eaTotal - eaBad.length} of ${eaTotal} 
 const { run: runEnclaveVotes } = await import("./check_enclave_votes_js.mjs"); // the votes of enclave fetch runs (ENCLAVE_FETCH.md section 7)
 const [evTotal, evBad] = await runEnclaveVotes();
 console.log(`javascript enclave votes: ${evTotal - evBad.length} of ${evTotal} vectors match`);
-const failed = bad.length || logBad.length || lwBad.length || witBad.length || selBad.length || conBad.length || leBad.length || tdxBad.length || efBad.length || ajBad.length || eaBad.length || evBad.length;
-console.log(failed ? "VECTORS_FAIL " + [...bad.slice(0, 10), ...logBad.slice(0, 10), ...lwBad.slice(0, 10), ...witBad.slice(0, 10), ...selBad.map((k) => "select " + k).slice(0, 10), ...conBad.map((k) => "convert " + k).slice(0, 10), ...leBad.map((k) => "log entries " + k).slice(0, 10), ...tdxBad.map((k) => "tdx " + k).slice(0, 10), ...efBad.map((k) => "enclave fetch " + k).slice(0, 10), ...ajBad.map((k) => "attested judge " + k).slice(0, 10), ...eaBad.map((k) => "enclave answer " + k).slice(0, 10), ...evBad.map((k) => "enclave votes " + k).slice(0, 10)].join(" ") : "VECTORS_PASS");
+const { run: runLogCosign } = await import("./check_log_cosign_js.mjs"); // a witness that cosigns by hand (LOG.md section 11)
+const [lcTotal, lcBad] = await runLogCosign();
+console.log(`javascript log cosign: ${lcTotal - lcBad.length} of ${lcTotal} vectors match`);
+const failed = bad.length || logBad.length || lwBad.length || witBad.length || selBad.length || conBad.length || leBad.length || tdxBad.length || efBad.length || ajBad.length || eaBad.length || evBad.length || lcBad.length;
+console.log(failed ? "VECTORS_FAIL " + [...bad.slice(0, 10), ...logBad.slice(0, 10), ...lwBad.slice(0, 10), ...witBad.slice(0, 10), ...selBad.map((k) => "select " + k).slice(0, 10), ...conBad.map((k) => "convert " + k).slice(0, 10), ...leBad.map((k) => "log entries " + k).slice(0, 10), ...tdxBad.map((k) => "tdx " + k).slice(0, 10), ...efBad.map((k) => "enclave fetch " + k).slice(0, 10), ...ajBad.map((k) => "attested judge " + k).slice(0, 10), ...eaBad.map((k) => "enclave answer " + k).slice(0, 10), ...evBad.map((k) => "enclave votes " + k).slice(0, 10), ...lcBad.map((k) => "log cosign " + k).slice(0, 10)].join(" ") : "VECTORS_PASS");
 process.exit(failed ? 1 : 0);
