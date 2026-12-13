@@ -95,5 +95,6 @@ REMORA's provenance record for the main file (`results/sap_v3_collection.provena
 | `ADDENDUM-2.md` | how the answer key behind the items the oracles got "wrong" is checked, fixed before any item is judged |
 | `addendum2.py` | addendum 2: the sheets the readers get, what is read back from them, the recounts, and step 0 |
 | `addendum2.yml` | the reviewed source of `.github/workflows/remora-sap-v3-addendum2.yml` |
+| `addendum-2/` | what the steps of addendum 2 have written so far, unchanged, and what they found: step 0 |
 
 The plan, the script, the workflow source and the results are YORIAI's, under this repository's licence. REMORA's data and code are not copied here; they stay in REMORA's repository under its own terms.
