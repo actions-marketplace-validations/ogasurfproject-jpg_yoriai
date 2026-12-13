@@ -43,6 +43,10 @@ In every case the question alone picked the row, and the `context` agreed with i
 
 `sheets.json` gives, for the sheets as `addendum2.py sheets` makes them from REMORA's files: sheet A, 108 rows, 9,867 words, SHA-256 `cdd426a27df917a8a3c0583f42492a2b0649dbecc4689b591739e8f892a9847f`; sheet B, 132 rows, 11,743 words, SHA-256 `aa358dfef2eb4821381512c4e8e110a658fad3089fba1fa4d50df178446c6c77`. A reader can check the file that arrives against these. The sheets themselves hold REMORA's questions and passages and are not in this repository.
 
+## The page for step 1
+
+A reader may answer a sheet on a page instead of filling in the file. Its source, its test and the script that makes the returned sheets of the readers that count are in [`page/`](page/README.md). The page has been deployed, and no link to it has been given to anyone yet.
+
 ## To run step 0 again
 
 ```

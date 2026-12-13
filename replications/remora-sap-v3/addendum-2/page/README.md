@@ -1,0 +1,27 @@
+# The page for step 1
+
+A reader of [addendum 2](../../ADDENDUM-2.md) may answer a sheet on a page instead of filling in the file. This folder holds the page's source, as it runs at `https://read.yoriai-ai.com` since 2026-12-13 (version 0.1.1; `/health` there gives the version and the SHA-256 of the two sheets it serves). The end of ADDENDUM-2.md says what the page is for and which readers count.
+
+| File | What | SHA-256 |
+|---|---|---|
+| `worker/src/index.js` | the page, a Cloudflare Worker with a D1 database | `f784c3b28bb5c3a16734c7af790c150aae32717265faad7d9c70c60b737af5fb` |
+| `worker/schema.sql` | the two tables it keeps | `7689ccc51b498ad8775b2e41d11f58f9abe8305fa6164febf217a6b3eedeb843` |
+| `worker/test_readers.mjs` | its test, with SQLite in place of D1 | `448fab564dfd8e79cb1e92dbc6e09040a85c149eb5b8a076ce0f0c6b6cf3e8b2` |
+| `readers_tool.py` | the operator's side: the links, the configuration, and `returned`, which makes the returned sheets of the readers that count | `1a46493f498e715d1bbd5c8d13b9e64be180fb6077df7f6361686ceda2abfb42` |
+| `worker/src/private_config.js` | a placeholder for the file the operator makes at deploy time | |
+
+What the page shows a reader: one row at a time, in the sheet's order, with the row's question, its `context` when it has one, and the sheet's instruction. It is given the sheet and nothing else of REMORA's files, so it has no key and no vote to show.
+
+What it keeps: for a reader, a random id, the sheet, which link was used, the times of starting and submitting, and the reader's answer to the question about ties; for an answered row, the answer, the time of the first and of the last answer, and how often it was changed. For a panel reader it keeps a keyed fingerprint (HMAC-SHA256) of the panel ID, to let the reader come back to saved answers and to match the panel's list of completed submissions afterwards. It keeps no panel ID, no address and no cookie, and its request log is switched off.
+
+What is not here: the configuration it is deployed with. That file holds the two sheets, which are REMORA's questions and passages, the links that are given to readers, and the key of the fingerprint.
+
+To run the test, from this folder, with REMORA's two files fetched by `../../addendum2.py download` and the sheets made from them by `../../addendum2.py sheets`:
+
+```
+python3 readers_tool.py init /tmp/readers/private.json
+python3 readers_tool.py build /tmp/readers/private.json --sheets SHEETS_DIR --out /tmp/readers/private_config.js
+cd worker && node test_readers.mjs /tmp/readers/private_config.js /tmp/readers/private.json /tmp/readers/out
+```
+
+It needs a Node.js with `node:sqlite`. `readers_tool.py build` stops unless the two sheets have the SHA-256 that [`sheets.json`](../sheets.json) gives.
