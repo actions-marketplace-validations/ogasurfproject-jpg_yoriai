@@ -23,6 +23,8 @@ python3 replications/remora-sap-v3/compute.py --download remora-data --check    
 
 ## The numbers
 
+**Note of 2026-12-13, on the answer key.** In this document "the right answers", "right" and "wrong" mean agreement and disagreement with `ground_truth` in REMORA's file, as PLAN.md fixes (section 3). A reader has reported, and we have confirmed in REMORA's files, that for at least two of the 54 items below on which all three oracles differ from that key, the key is wrong and the three oracles are right (`boolq_1763_bea1bc7a` and `boolq_0021_200e1163`). So where this document says that all three "are wrong on the same 54 items", read: all three differ from the key on the same 54 items. A wrong key on an item where the oracles agree on the right answer is counted as an error they share, so key errors raise the all-wrong count and the mean error phi; how many of the 54 are key errors, and how far the numbers move, is not known yet. [`ADDENDUM-2.md`](ADDENDUM-2.md) fixes, before any item is judged, how that is found out. The numbers below are unchanged: they are what the plan computes from the file.
+
 Without the right answers. A missing answer counts as an abstention.
 
 | Scope | Items | Effective voters (of 3) | Item baseline, 95% range | Mean pairwise agreement | Abstain rate |
@@ -90,5 +92,9 @@ REMORA's provenance record for the main file (`results/sap_v3_collection.provena
 | `addendum1.py` | YORIAI's own part of addendum 1, and its comparison with REMORA's numbers |
 | `addendum1.yml` | the reviewed source of `.github/workflows/remora-sap-v3-addendum1.yml` |
 | `addendum-1/` | what addendum 1's run wrote, unchanged, and what it found |
+| `ADDENDUM-2.md` | how the answer key behind the items the oracles got "wrong" is checked, fixed before any item is judged |
+| `addendum2.py` | addendum 2: the sheets the readers get, what is read back from them, the recounts, and step 0 |
+| `addendum2.yml` | the reviewed source of `.github/workflows/remora-sap-v3-addendum2.yml` |
+| `addendum-2/` | what the steps of addendum 2 have written so far, unchanged, and what they found: step 0 |
 
 The plan, the script, the workflow source and the results are YORIAI's, under this repository's licence. REMORA's data and code are not copied here; they stay in REMORA's repository under its own terms.

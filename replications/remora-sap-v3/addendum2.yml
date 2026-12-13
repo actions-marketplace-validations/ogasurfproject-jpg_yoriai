@@ -1,0 +1,63 @@
+# The reviewed source of .github/workflows/remora-sap-v3-addendum2.yml (ADDENDUM-2.md).
+# Runs by hand only (workflow_dispatch). It does the parts of addendum 2 that need no judgement:
+#   step 0: REMORA's ground_truth against BoolQ's own labels;
+#   the SHA-256 and the size of the two sheets of step 1, so that a reader can check the file that was sent.
+# REMORA's files are fetched at the commit PLAN.md pins and BoolQ's from google/boolq on Hugging Face at a fixed revision. None of REMORA's
+# code runs. Uploads only what names items by item_id: no question, no passage and no sheet leaves the runner.
+name: remora-sap-v3-addendum2
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  addendum2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch REMORA at the data commit
+        run: |
+          set -euo pipefail
+          git init -q remora-A
+          git -C remora-A remote add origin https://github.com/darklordVirtual/REMORA-research
+          git -C remora-A fetch -q --depth 1 origin 45bcceaa48d3c35cd7c632588a7bfa17baccae5f
+          git -C remora-A checkout -q --detach FETCH_HEAD
+          test "$(git -C remora-A rev-parse HEAD)" = 45bcceaa48d3c35cd7c632588a7bfa17baccae5f
+
+      - name: Fetch BoolQ at the revision ADDENDUM-2.md names (google/boolq on Hugging Face, both files checked by SHA-256)
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet pyarrow==26.0.1
+          python3 replications/remora-sap-v3/addendum2.py boolq boolq
+          sha256sum boolq/*.parquet
+
+      - name: Step 0, the key against BoolQ's own labels
+        run: |
+          set -euo pipefail
+          mkdir addendum2-run
+          python3 replications/remora-sap-v3/addendum2.py step0 --data remora-A --boolq boolq --out addendum2-run/step0.json
+
+      - name: The sheets of step 1, their rows and their SHA-256 (the sheets themselves stay on the runner)
+        run: |
+          set -euo pipefail
+          python3 replications/remora-sap-v3/addendum2.py sheets --data remora-A --out sheets
+          cp sheets/sheets.json addendum2-run/sheets.json
+
+      - name: SHA-256 of what this run produced
+        run: sha256sum addendum2-run/*.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: remora-sap-v3-addendum-2
+          path: |
+            addendum2-run/step0.json
+            addendum2-run/sheets.json
+          if-no-files-found: error

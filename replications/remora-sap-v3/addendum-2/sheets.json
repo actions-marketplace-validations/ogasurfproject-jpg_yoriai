@@ -1,0 +1,23 @@
+{
+ "addendum": 2,
+ "complete_items_by_votes_against_the_key": {
+  "0": 805,
+  "1": 71,
+  "2": 35,
+  "3": 54
+ },
+ "sheets": {
+  "A": {
+   "file": "sheet_A.csv",
+   "rows": 108,
+   "sha256": "cdd426a27df917a8a3c0583f42492a2b0649dbecc4689b591739e8f892a9847f",
+   "words": 9867
+  },
+  "B": {
+   "file": "sheet_B.csv",
+   "rows": 132,
+   "sha256": "aa358dfef2eb4821381512c4e8e110a658fad3089fba1fa4d50df178446c6c77",
+   "words": 11743
+  }
+ }
+}

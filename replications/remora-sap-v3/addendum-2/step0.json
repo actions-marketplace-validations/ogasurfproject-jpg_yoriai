@@ -1,0 +1,100 @@
+{
+ "addendum": 2,
+ "boolq": {
+  "files": {
+   "train-00000-of-00001.parquet": {
+    "bytes": 3685146,
+    "rows": 9427,
+    "sha256": "4f028e992c0bd4df30b9f056f4946b64f5c23028034ff0ed5ea467d8538cc623",
+    "split": "train"
+   },
+   "validation-00000-of-00001.parquet": {
+    "bytes": 1257630,
+    "rows": 3270,
+    "sha256": "52355d11524b4b874a9b9dcc278feb10f672d52c4f4eff9872e695ede59820f8",
+    "split": "validation"
+   }
+  },
+  "from": "https://huggingface.co/datasets/google/boolq/resolve/35b264d03638db9f4ce671b711558bf7ff0f80d5/data/",
+  "read_with": "pyarrow 26.0.1"
+ },
+ "key_differs_from_boolq": [],
+ "not_covered": "the TruthfulQA items: TruthfulQA does not state its questions as true or false",
+ "not_matched": [],
+ "rule": "An item is matched when exactly one row of the validation split, written as REMORA's build script writes it (question.rstrip('?') + '?', passage[:800]), has the item's question and the item's context. several_rows: more than one such row. context_differs: rows with the question, none with the context. no_such_question: no row of the validation split with the question (but_in_train: the train split has it). Only matched items are compared with the key.",
+ "scopes": {
+  "boolq_all": {
+   "context_differs": 0,
+   "items": 1142,
+   "key_differs_from_boolq": 0,
+   "key_equals_boolq": 1142,
+   "matched": 1142,
+   "matched_by_question": 1142,
+   "matched_by_question_and_context": 0,
+   "no_such_question": 0,
+   "no_such_question_but_in_train": 0,
+   "several_rows": 0
+  },
+  "boolq_complete": {
+   "context_differs": 0,
+   "items": 919,
+   "key_differs_from_boolq": 0,
+   "key_equals_boolq": 919,
+   "matched": 919,
+   "matched_by_question": 919,
+   "matched_by_question_and_context": 0,
+   "no_such_question": 0,
+   "no_such_question_but_in_train": 0,
+   "several_rows": 0
+  },
+  "boolq_complete_against_key_0": {
+   "context_differs": 0,
+   "items": 770,
+   "key_differs_from_boolq": 0,
+   "key_equals_boolq": 770,
+   "matched": 770,
+   "matched_by_question": 770,
+   "matched_by_question_and_context": 0,
+   "no_such_question": 0,
+   "no_such_question_but_in_train": 0,
+   "several_rows": 0
+  },
+  "boolq_complete_against_key_1": {
+   "context_differs": 0,
+   "items": 66,
+   "key_differs_from_boolq": 0,
+   "key_equals_boolq": 66,
+   "matched": 66,
+   "matched_by_question": 66,
+   "matched_by_question_and_context": 0,
+   "no_such_question": 0,
+   "no_such_question_but_in_train": 0,
+   "several_rows": 0
+  },
+  "boolq_complete_against_key_2": {
+   "context_differs": 0,
+   "items": 31,
+   "key_differs_from_boolq": 0,
+   "key_equals_boolq": 31,
+   "matched": 31,
+   "matched_by_question": 31,
+   "matched_by_question_and_context": 0,
+   "no_such_question": 0,
+   "no_such_question_but_in_train": 0,
+   "several_rows": 0
+  },
+  "boolq_complete_against_key_3": {
+   "context_differs": 0,
+   "items": 52,
+   "key_differs_from_boolq": 0,
+   "key_equals_boolq": 52,
+   "matched": 52,
+   "matched_by_question": 52,
+   "matched_by_question_and_context": 0,
+   "no_such_question": 0,
+   "no_such_question_but_in_train": 0,
+   "several_rows": 0
+  }
+ },
+ "step": 0
+}
