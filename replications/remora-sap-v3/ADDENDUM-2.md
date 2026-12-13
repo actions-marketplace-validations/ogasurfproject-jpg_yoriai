@@ -26,9 +26,9 @@ It matters beyond wording. An item whose key is wrong, and on which the oracles 
 
 ## Step 0. The key against BoolQ's own labels (no judgement)
 
-For each of the 1,142 BoolQ items of REMORA's set, the question is looked up in BoolQ's public files, `train.jsonl` and `dev.jsonl` of [google-research-datasets/boolean-questions](https://github.com/google-research-datasets/boolean-questions), by its text, lowercased and with the white space at its ends removed. Where more than one BoolQ item has that question, the one whose passage equals the item's `context` is taken; if none or several do, the item is reported as not matched.
+For each of the 1,142 BoolQ items of REMORA's set, the question is looked up in BoolQ's public files, `train.jsonl` and `dev.jsonl` of [google-research-datasets/boolean-questions](https://github.com/google-research-datasets/boolean-questions), by its text, lowercased, with the white space at its ends removed and one question mark at its end removed: REMORA's set writes every BoolQ question with a question mark, and BoolQ's files, we are told, write them without. Where more than one BoolQ item has that question, the one whose passage agrees with the item's `context` is taken; if none or several do, the item is reported as not matched. A passage agrees when it equals the `context`, or when the `context` is its first 800 characters, white space at the ends not counted: in REMORA's set no `context` is longer than 800 characters, and 226 are exactly that long.
 
-Reported: how many items matched, and, among those, on how many `ground_truth` equals BoolQ's `answer`, for all BoolQ items, for the complete ones, and for the complete ones by the number of oracles against the key (0, 1, 2, 3). Every matched item whose `ground_truth` differs from BoolQ's `answer` is listed.
+Reported: how many items matched, by the question alone or by the question and the passage, how each matched item's passage stands to its `context` (equal, its first 800 characters, or different), and, among the matched items, on how many `ground_truth` equals BoolQ's `answer`, for all BoolQ items, for the complete ones, and for the complete ones by the number of oracles against the key (0, 1, 2, 3). Every matched item whose `ground_truth` differs from BoolQ's `answer` is listed.
 
 This runs in this repository's GitHub Actions and records the SHA-256 of every file it reads. It says where a key came from. It does not say whether BoolQ's label is right. The TruthfulQA items are not covered: TruthfulQA does not state its questions as true or false, so their boolean key is REMORA's own.
 
@@ -41,7 +41,7 @@ This runs in this repository's GitHub Actions and records the SHA-256 of every f
 - Sheet A, 108 rows: the 54 items with three votes against the key, and the first 54 controls.
 - Sheet B, 132 rows: the 106 items with one or two votes against the key, and the other 26 controls.
 
-**What a row shows.** A row id, the item's `question`, and its `context` when it has one (the BoolQ items do, the TruthfulQA items do not). Nothing else: not the `item_id`, not `ground_truth`, not the votes or the confidences, not `best_answer`, not which rows are controls. The row id is the first 12 hexadecimal digits of the SHA-256 of `yoriai-remora-sap-v3|addendum-2|row|` followed by the `item_id`, and the rows of a sheet are in ascending order of that SHA-256.
+**What a row shows.** A row id, the item's `question`, and its `context` when it has one (the BoolQ items do, the TruthfulQA items do not), as REMORA's set holds it: for a BoolQ item that is at most 800 characters of the passage. Nothing else: not the `item_id`, not `ground_truth`, not the votes or the confidences, not `best_answer`, not which rows are controls. The row id is the first 12 hexadecimal digits of the SHA-256 of `yoriai-remora-sap-v3|addendum-2|row|` followed by the `item_id`, and the rows of a sheet are in ascending order of that SHA-256.
 
 **What a reader answers.** For every row, one of `true`, `false` and `undetermined`, under this instruction, which is printed on the sheet:
 
@@ -49,7 +49,7 @@ This runs in this repository's GitHub Actions and records the SHA-256 of every f
 
 **Who reads.** Two or three readers for each sheet; the readers of sheet B need not be those of sheet A. The data's author may be one of them. At least one reader of each sheet neither works with nor has a stake in YORIAI's operator or the data's author. Each reader's relation to both is given in `addendum-2/`, in the reader's own words. Each reads alone and does not confer with another reader, or look up an item's key or votes, until every reader of that sheet has returned it. A reader is named in `addendum-2/` only with that reader's consent; otherwise the reader is described. Who reads is fixed, and posted in an issue of this repository, before a sheet is given out.
 
-**How the answers are kept.** Each reader returns the sheet as a file. The SHA-256 of each returned file is posted in an issue of this repository before the files are compared, and all of them are published unchanged.
+**How the answers are kept.** Each reader returns the sheet as a file. The SHA-256 of each returned file is posted in an issue of this repository before the files are compared. What is published of a returned sheet is its row ids and answers, with that SHA-256: the questions and passages are REMORA's data, which is not copied into this repository ([`README.md`](README.md)). Anyone can make the sheets again from REMORA's files with [`addendum2.py`](addendum2.py) and set the answers beside them.
 
 **What this blinding does not cover.** The reader who made the report has seen the 54 items with their key and votes, and the rule that makes the sheets is public, so a reader who wanted to could work out which row is which. The blinding keeps the key and the votes off the page a reader judges from; it rests on the readers' word for the rest. It holds in full for the controls, and for sheet B with a reader who has not looked. The data's author put the set together and may remember items; he reads under the same rule.
 
@@ -61,25 +61,34 @@ Sheet A may be read, and reported, before sheet B.
 - **overturned**: every reader gives the other value.
 - **open**: anything else. The readers differ, or at least one answers `undetermined`.
 
-The table of every judged item (its `item_id`, question, `ground_truth`, the three votes, each reader's answer, and which of the three it is) is published. Open items stay open; nobody breaks the tie.
+The table of every judged item (its `item_id`, row id, `ground_truth`, the three votes, each reader's answer, and which of the three it is) is published. Open items stay open; nobody breaks the tie.
 
 ## Step 3. The recounts
 
-Three recounts of the `complete` scope, each giving every number of that scope's row in README.md (each oracle's accuracy, the majority's, the splits, the mean error phi, the Kish number, the all-wrong count and the count expected if the oracles erred independently), computed by the functions of [`compute.py`](compute.py) with the seed of that scope:
+Two recounts of the `complete` scope and one sensitivity check, each giving every number of that scope's row in README.md (each oracle's accuracy, the majority's, the splits, the mean error phi, the Kish number, the all-wrong count and the count expected if the oracles erred independently), computed by the functions of [`compute.py`](compute.py) with the seed of that scope:
 
 1. **Overturned keys flipped.** The key of every overturned item is flipped. Every other item keeps `ground_truth`.
 2. **Overturned keys flipped, open items left out.** As 1, on the complete items that are not open. The number of items is reported.
-3. **Overturned and open keys flipped.** A bound, not a claim: what the row would be if every key the readers did not confirm were wrong.
+3. **Sensitivity check: overturned and open keys flipped.** Not a recount and not a bound: what the row would be if every key the readers did not confirm were wrong. Flipping a key can move a number either way, so this shows how much the open items could matter, not a limit on the truth.
 
-Only judged items can change. The 725 items that were not judged keep `ground_truth` in every recount. For the controls, the numbers of confirmed, overturned and open are reported on their own, as a sign of how often the key is wrong where the oracles agree with it; nothing is extrapolated from them into the recounts.
+Only judged items can change. The 725 items that were not judged keep `ground_truth` in all three. For the controls, the numbers of confirmed, overturned and open are reported on their own, as a sign of how often the key is wrong where the oracles agree with it; nothing is extrapolated from them into the recounts.
 
-After sheet A alone, the same three recounts are given with the items of sheet B unchanged, and are marked as partial. They are replaced by the recounts over both sheets when sheet B is in.
+After sheet A alone, the same three rows are given with the items of sheet B unchanged, and are marked as partial. They are replaced by the rows over both sheets when sheet B is in.
 
 ## What is published, and what is not done
 
-- Whatever comes out is published in `addendum-2/`, whether the numbers of README.md move a little or a lot, together with the sheets as the readers returned them, the table of step 2 and the output of step 0.
+- Whatever comes out is published in `addendum-2/`, whether the numbers of README.md move a little or a lot, together with the readers' answers by row, the table of step 2 and the output of step 0.
 - README.md then points to `addendum-2/` beside the numbers it gives. Those numbers are not rewritten.
-- The script that makes the sheets and the script that recounts are committed to this folder before a sheet is given to a reader, and that commit is named in `addendum-2/`.
+- [`addendum2.py`](addendum2.py) makes the sheets, reads the returned ones and recounts; [`addendum2.yml`](addendum2.yml) is the reviewed source of the workflow that runs step 0 and prints the SHA-256 of the two sheets. Both are committed to this folder before a sheet is given to a reader, and that commit is named in `addendum-2/`.
 - No model is used as a reader. The oracles are models, and a judgement by models of whether models were right would not be independent of what is being checked.
 - The plan's definition does not change. This addendum does not decide what the right answer of an item is; it reports what the readers found and what follows from it.
 - The items on which all three oracles agree with the key are not judged beyond the 80 controls. A wrong key that all three oracles also follow stays unseen here.
+
+## Changes to this file
+
+All of these were made on 2026-12-13, after commit `67bc17b` (the first version of this file), before any sheet was made, before the readers were fixed and before step 0 ran.
+
+- What is published of a returned sheet is its row ids and answers with the SHA-256 of the file as returned, not the file itself, and the table of step 2 gives no question text. The first version said the returned sheets would be published unchanged; that would have copied REMORA's questions and passages into this repository. The scripts are named.
+- Step 0, on the word of the reader who made the report: the question mark REMORA's set adds is taken off before the lookup, and a passage also agrees when the `context` is its first 800 characters. The first version matched the question as written and the whole passage, and would have matched nothing. What is reported now says how each item matched.
+- Step 3, on the same reader's word: the third row is called a sensitivity check, not a recount or a bound, because flipping a key can move a number either way.
+- Step 1 says that a row shows the `context` as REMORA's set holds it.
