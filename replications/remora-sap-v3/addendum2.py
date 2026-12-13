@@ -3,6 +3,7 @@
 """Addendum 2 to the REMORA SAP v3 replication (ADDENDUM-2.md): the answer key behind the items the oracles got "wrong".
 
     python3 addendum2.py download DIR                       fetch REMORA's two files at the data commit, checked by SHA-256
+    python3 addendum2.py boolq DIR                          fetch BoolQ's two parquet files at the revision, checked by SHA-256
     python3 addendum2.py step0 --data DIR --boolq DIR --out FILE
                                                            step 0: ground_truth against BoolQ's own labels (no judgement)
     python3 addendum2.py sheets --data DIR --out DIR         step 1: sheet_A.csv and sheet_B.csv, as the readers get them
@@ -19,8 +20,10 @@ DIR for --data holds results/sap_v3_collection.json and remora/benchmarks/sap_v3
 REMORA's module is read as text and its list of items taken as a literal; none of REMORA's code runs here.
 The sheets hold REMORA's questions and passages: they go to the readers and are not put into this repository. What "status",
 "recount" and "step0" write names items by item_id and row id and carries no question or passage.
-DIR for --boolq holds train.jsonl and dev.jsonl of google-research-datasets/boolean-questions.
-Standard library only, with compute.py of this folder (and through it the measure at the commit PLAN.md pins)."""
+DIR for --boolq holds the two parquet files of google/boolq on Hugging Face as "boolq" writes them: the place REMORA's build
+script reads BoolQ from first.
+Standard library only, with compute.py of this folder (and through it the measure at the commit PLAN.md pins); "step0" alone
+also needs pyarrow, to read parquet."""
 import ast
 import csv
 import hashlib
@@ -28,6 +31,7 @@ import io
 import json
 import os
 import sys
+import time
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -36,6 +40,9 @@ import compute as C  # noqa: E402
 
 ITEMS = "remora/benchmarks/sap_v3_n1200.py"
 ITEMS_SHA256 = "1301fed14e3c845af3522db8740fc698697c0102f9483c007a2fa238b624345c"
+BOOLQ = "https://huggingface.co/datasets/google/boolq/resolve/35b264d03638db9f4ce671b711558bf7ff0f80d5/data/"
+BOOLQ_FILES = {"train": ("train-00000-of-00001.parquet", "4f028e992c0bd4df30b9f056f4946b64f5c23028034ff0ed5ea467d8538cc623"),
+               "validation": ("validation-00000-of-00001.parquet", "52355d11524b4b874a9b9dcc278feb10f672d52c4f4eff9872e695ede59820f8")}
 TAG = "yoriai-remora-sap-v3|addendum-2|"
 CONTROLS, CONTROLS_A = 80, 54
 ANSWERS = ("true", "false", "undetermined")
@@ -252,82 +259,127 @@ def cmd_recount(a):
     print("RECOUNT_WRITTEN%s" % (" (partial: sheet %s only)" % seen_sheets[0] if out["partial"] else ""))
 
 
-def qkey(q):
-    """A question as step 0 looks it up: lowercased, the white space at its ends removed, and one question mark at its end removed
-    (REMORA's set writes BoolQ's questions with a question mark; BoolQ's files write them without)."""
-    q = q.lower().strip()
-    return q[:-1].rstrip() if q.endswith("?") else q
+def as_remora_writes(question, passage):
+    """A row of BoolQ as REMORA's set holds it. scripts/build_benchmark.py at the data commit writes a row's question as
+    question.rstrip("?") + "?" and its context as passage[:800]; these are the same two operations, written here."""
+    return question.rstrip("?") + "?", passage[:800]
 
 
-def passage_relation(passage, context):
-    """How BoolQ's passage stands to the item's context: equal, the context is its first 800 characters (REMORA's set holds at most
-    800), or different. White space at the ends is not counted."""
-    if passage.strip() == context.strip():
-        return "equal"
-    if passage[:800].strip() == context.strip():
-        return "first_800"
-    return "different"
+def read_boolq(d):
+    """({split: [row]}, {file: bytes, sha256, rows}) from the two parquet files of google/boolq, checked by SHA-256."""
+    try:
+        import pyarrow
+        import pyarrow.parquet as pq
+    except ImportError:
+        raise C.Stop("step0 reads BoolQ's parquet files and needs pyarrow (pip install pyarrow)")
+    splits, files = {}, {}
+    for split, (name, want) in sorted(BOOLQ_FILES.items()):
+        path = os.path.join(d, name)
+        with open(path, "rb") as f:
+            b = f.read()
+        if C.sha256(b) != want:
+            raise C.Stop("%s does not have the SHA-256 ADDENDUM-2.md names" % name)
+        t = pq.read_table(io.BytesIO(b), columns=["question", "answer", "passage"]).to_pylist()
+        for x in t:
+            if not isinstance(x["question"], str) or not isinstance(x["passage"], str) or not isinstance(x["answer"], bool):
+                raise C.Stop("%s holds a row that is not a question, a passage and a true or false answer" % name)
+        splits[split] = t
+        files[name] = {"bytes": len(b), "sha256": want, "rows": len(t), "split": split}
+    return splits, files, pyarrow.__version__
+
+
+STEP0_COUNTS = ("items", "matched", "matched_by_question", "matched_by_question_and_context", "several_rows", "context_differs",
+                "no_such_question", "no_such_question_but_in_train", "key_equals_boolq", "key_differs_from_boolq")
 
 
 def cmd_step0(a):
     oracles, rows, module = read_data(a["--data"])
-    boolq, sources = {}, {}
-    for name in ("train.jsonl", "dev.jsonl"):
-        with open(os.path.join(a["--boolq"], name), "rb") as f:
-            b = f.read()
-        sources[name] = {"bytes": len(b), "sha256": C.sha256(b)}
-        for line in b.decode("utf-8").splitlines():
-            if line.strip():
-                x = json.loads(line)
-                boolq.setdefault(qkey(x["question"]), []).append({"file": name, "answer": x["answer"], "passage": x["passage"]})
+    splits, files, pyarrow_version = read_boolq(a["--boolq"])
+    index = {}
+    for split in ("validation", "train"):
+        index[split] = {}
+        for x in splits[split]:
+            q, c = as_remora_writes(x["question"], x["passage"])
+            index[split].setdefault(q, []).append({"context": c, "answer": x["answer"]})
     scopes = {}
-    listed = []
+    differs, not_matched = [], []
 
-    def count(scope, how, same, passage):
-        s = scopes.setdefault(scope, {"items": 0, "matched": 0, "matched_by_question_alone": 0, "matched_by_question_and_passage": 0, "not_matched": 0,
-                                      "key_equals_boolq": 0, "key_differs_from_boolq": 0, "passage_equal": 0, "passage_first_800": 0, "passage_different": 0})
+    def count(scope, keys):
+        s = scopes.setdefault(scope, {k: 0 for k in STEP0_COUNTS})
         s["items"] += 1
-        if how is None:
-            s["not_matched"] += 1
-        else:
-            s["matched"] += 1
-            s["matched_by_" + how] += 1
-            s["key_equals_boolq" if same else "key_differs_from_boolq"] += 1
-            s["passage_" + passage] += 1
+        for k in keys:
+            s[k] += 1
 
     for r in rows:
         if r["benchmark"].lower() != "boolq":
             continue
         m = module[r["id"]]
         context = m.get("context") or ""
-        cands = boolq.get(qkey(m["question"]), [])
-        how = "question_alone" if len(cands) == 1 else None
-        if len(cands) > 1:
-            cands = [c for c in cands if passage_relation(c["passage"], context) != "different"]
-            how = "question_and_passage" if len(cands) == 1 else None
-        one = cands[0] if how else None
-        same = one is not None and (one["answer"] is r["item"]["ground_truth"])
-        rel = passage_relation(one["passage"], context) if one else None
-        count("boolq_all", how, same, rel)
+        by_question = index["validation"].get(m["question"], [])
+        by_both = [x for x in by_question if x["context"] == context]
+        one = None
+        if not by_question:
+            keys = ["no_such_question"] + (["no_such_question_but_in_train"] if m["question"] in index["train"] else [])
+        elif len(by_both) == 1:
+            one = by_both[0]
+            same = one["answer"] is r["item"]["ground_truth"]
+            keys = ["matched", "matched_by_question" if len(by_question) == 1 else "matched_by_question_and_context",
+                    "key_equals_boolq" if same else "key_differs_from_boolq"]
+        elif by_both:
+            keys = ["several_rows"]
+        else:
+            keys = ["context_differs"]
+        count("boolq_all", keys)
         if None not in r["labels"]:
-            count("boolq_complete", how, same, rel)
-            count("boolq_complete_against_key_%d" % against(r), how, same, rel)
-        if one is not None and not same:
-            listed.append({"item_id": r["id"], "ground_truth": r["item"]["ground_truth"], "boolq_answer": one["answer"],
-                           "boolq_file": one["file"], "votes": r["labels"], "matched_by": how, "passage": rel})
-    out = {"addendum": 2, "step": 0, "boolq_files": sources, "scopes": scopes, "key_differs_from_boolq": listed,
+            count("boolq_complete", keys)
+            count("boolq_complete_against_key_%d" % against(r), keys)
+        if one is None:
+            not_matched.append({"item_id": r["id"], "why": keys[-1], "votes": r["labels"]})
+        elif keys[-1] == "key_differs_from_boolq":
+            differs.append({"item_id": r["id"], "ground_truth": r["item"]["ground_truth"], "boolq_answer": one["answer"],
+                            "votes": r["labels"], "matched_by": keys[1][len("matched_by_"):]})
+    out = {"addendum": 2, "step": 0,
+           "boolq": {"from": BOOLQ, "files": files, "read_with": "pyarrow " + pyarrow_version},
+           "rule": "An item is matched when exactly one row of the validation split, written as REMORA's build script writes it "
+                   "(question.rstrip('?') + '?', passage[:800]), has the item's question and the item's context. several_rows: more "
+                   "than one such row. context_differs: rows with the question, none with the context. no_such_question: no row of "
+                   "the validation split with the question (but_in_train: the train split has it). Only matched items are compared "
+                   "with the key.",
+           "scopes": scopes, "key_differs_from_boolq": differs, "not_matched": not_matched,
            "not_covered": "the TruthfulQA items: TruthfulQA does not state its questions as true or false"}
     with open(a["--out"], "w", encoding="utf-8") as f:
         json.dump(out, f, indent=1, ensure_ascii=False, sort_keys=True)
         f.write("\n")
-    print(json.dumps({"boolq_files": sources, "scopes": scopes, "listed": len(listed)}, indent=1, sort_keys=True))
+    print(json.dumps({"boolq": out["boolq"], "scopes": scopes, "key_differs_from_boolq": len(differs), "not_matched": len(not_matched)}, indent=1, sort_keys=True))
     print("STEP0_WRITTEN")
+
+
+def fetch(url):
+    for attempt in (1, 2, 3):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"user-agent": "yoriai-remora-sap-v3-addendum-2"}), timeout=120) as r:
+                return r.read()
+        except OSError as e:
+            if attempt == 3:
+                raise C.Stop("could not fetch %s: %s" % (url, e))
+            time.sleep(5 * attempt)
+
+
+def cmd_boolq(d):
+    os.makedirs(d, exist_ok=True)
+    for split, (name, want) in sorted(BOOLQ_FILES.items()):
+        b = fetch(BOOLQ + name)
+        if C.sha256(b) != want:
+            raise C.Stop("%s at the revision does not have the expected SHA-256" % name)
+        with open(os.path.join(d, name), "wb") as f:
+            f.write(b)
+        print("%s  %d bytes  sha256 %s" % (name, len(b), want))
+    print("BOOLQ_DOWNLOADED")
 
 
 def cmd_download(d):
     for p, want in ((C.MAIN, C.MAIN_SHA256), (ITEMS, ITEMS_SHA256)):
-        with urllib.request.urlopen(urllib.request.Request(C.RAW + p, headers={"user-agent": "yoriai-remora-sap-v3-addendum-2"}), timeout=120) as r:
-            b = r.read()
+        b = fetch(C.RAW + p)
         if C.sha256(b) != want and C.sha256(b.replace(b"\r\n", b"\n")) != want:
             raise C.Stop("%s at the data commit does not have the expected SHA-256" % p)
         dest = os.path.join(d, p)
@@ -340,8 +392,8 @@ def cmd_download(d):
 
 def main(argv):
     try:
-        if len(argv) == 3 and argv[1] == "download":
-            return cmd_download(argv[2])
+        if len(argv) == 3 and argv[1] in ("download", "boolq"):
+            return (cmd_download if argv[1] == "download" else cmd_boolq)(argv[2])
         cmds = {"sheets": (cmd_sheets, ("--data", "--out"), ()), "step0": (cmd_step0, ("--data", "--boolq", "--out"), ()),
                 "status": (cmd_status, ("--data", "--sheet", "--out"), ("--answers",)), "answers": (cmd_answers, ("--data", "--sheet", "--returned", "--out"), ()), "recount": (cmd_recount, ("--data", "--out"), ("--status",))}
         if len(argv) < 2 or argv[1] not in cmds:
