@@ -240,6 +240,7 @@ function seriesState (cfg, shown, loggedStarts, loggedEnds, ownRuns, chains, bef
       const last = ends[ends.length - 1]
       if (!last || loggedEnds.get(recordHash(last[last.length - 1])) >= before) { not(false, `the last run of provider ${p.provider} on its ${b.role} plan has no end in the log before the next series' plans`); continue }
       if (ends.some((ch) => !ch)) { not(true, `a run of provider ${p.provider} on its ${b.role} plan never ended: what it was answered cannot be shown`); continue }
+      if (ends.some((ch, k) => k > 0 && loggedEnds.get(recordHash(ends[k - 1][ends[k - 1].length - 1])) > runs[k][0])) { not(true, `two runs of provider ${p.provider} on its ${b.role} plan were open at once in the log`); continue }
       const calls = ends.flatMap((ch) => ch.filter((r) => r.kind === 'call'))
       out.calls += calls.length
       const got = new Map()
@@ -318,11 +319,14 @@ function chainOf (start, ownRuns, chains, loggedEnds) {
     try {
       if (recordHash(ch[0]) !== h) continue
       const rid = start.body.run
-      if (!(ch.every((r) => r.boot === start.boot && isObj(r.body) && r.body.run === rid) && ch[ch.length - 1].kind === 'run_end' &&
-        ch.slice(1, -1).every((r) => r.kind === 'run_open' || r.kind === 'call') && ch.slice(0, -1).every((r, i) => ch[i + 1].prev === recordHash(r)) &&
-        loggedEnds.has(recordHash(ch[ch.length - 1])))) continue
+      // v5: the records from the run's start to its logged end, as the boot's chain holds them (each names the hash of
+      // the one before, so the logged end fixes them all); records of the boot's other runs may lie between
+      const last = ch[ch.length - 1]
+      if (!(ch.every((r) => r.boot === start.boot && isObj(r.body) && typeof r.body.run === 'string') && last.kind === 'run_end' && last.body.run === rid &&
+        ch.slice(1, -1).every((r) => r.body.run === rid ? (r.kind === 'run_open' || r.kind === 'call') : ['run_start', 'run_open', 'call', 'run_end'].includes(r.kind)) &&
+        ch.slice(0, -1).every((r, i) => ch[i + 1].prev === recordHash(r)) && loggedEnds.has(recordHash(last)))) continue
     } catch { continue }
-    return ch
+    return ch.filter((r) => r.body.run === start.body.run)
   }
   return null
 }
@@ -346,10 +350,17 @@ export function checkSeries (ctx, bundle, run, ownRuns) {
   const pr = run.start.body.plan.provider
   const earlier = [...shown.entries()].filter(([h, r]) => h !== me && samePlan(r, ctx.pair, pr) && ctx.loggedStarts.get(h) < myIx).map(([h]) => [ctx.loggedStarts.get(h), h]).sort((a, b) => a[0] - b[0])
   const loggedEnds = new Set(entries.filter((e) => e.kind === 'enclave-fetch' && e.phase === 'end').map((e) => e.record_sha256))
+  const endIx = new Map(); entries.forEach((e, i) => { if (e.kind === 'enclave-fetch' && e.phase === 'end' && !endIx.has(e.record_sha256)) endIx.set(e.record_sha256, i) })
   const chains = isObj(bundle.plan_log) && Array.isArray(bundle.plan_log.runs) ? bundle.plan_log.runs : []
+  // v5: the runs of one plan and provider follow one another in the log: each starts after the one before it ended. Two
+  // that were open at once could be asked in either order, and the one asked second kept if the first was not answered.
+  const myEnd = run.end ? endIx.get(recordHash(run.end)) : undefined
+  const later = [...shown.entries()].filter(([h, r]) => h !== me && samePlan(r, ctx.pair, pr) && ctx.loggedStarts.get(h) > myIx).map(([h]) => ctx.loggedStarts.get(h))
+  if (later.some((ix) => myEnd === undefined || ix < myEnd)) return ['fail', `another run of this plan and provider started (log index ${Math.min(...later)}) before this run's end was logged: the two were open at once`, series, []]
   let prev = []
   for (const [ix, h] of earlier) {
     const ch = chainOf(shown.get(h), ownRuns, chains, loggedEnds)
+    if (ch && endIx.get(recordHash(ch[ch.length - 1])) > myIx) return ['fail', `an earlier run of this plan and provider (start at log index ${ix}) ended after this run started: the two were open at once`, series, []]
     if (!ch) return ['fail', `an earlier run of this plan and provider (start at log index ${ix}) has no end in the log with its records: what it was answered cannot be shown, so this run does not count`, series, []]
     if (ch[ch.length - 1].body.complete === true) return ['fail', `an earlier run of this plan and provider (start at log index ${ix}) ended complete: that run counts, not this one`, series, []]
     prev = prev.concat(ch.filter((r) => r.kind === 'call'))
@@ -595,18 +606,20 @@ async function checkBundleInner (bundle, policy, state) {
   // 11. run structure, and 12. start logged
   const runs = []
   {
-    let prob = null; let cur = null
+    // v5: several runs may be started before any opens (a series' starts in one go); each run's records keep their order
+    let prob = null; const byId = new Map()
     for (const r of recs.slice(1)) {
       const b = r.body
       if (r.kind === 'boot') { prob = `record ${r.seq} is a second boot record`; break }
       if (r.kind === 'run_start') {
-        if (cur) { prob = `record ${r.seq} starts a run while run ${cur.id} is open`; break }
         if (!/^[0-9a-f]{32}$/.test(b.run || '') || !isObj(b.plan) || !Array.isArray(b.selected) || !blockOk(b.selection_block)) { prob = `record ${r.seq}: a run start without run, plan, selected and selection block`; break }
-        cur = { id: b.run, start: r, open: null, calls: [], end: null }
-        runs.push(cur)
+        if (byId.has(b.run)) { prob = `record ${r.seq} starts run ${b.run} a second time`; break }
+        const x = { id: b.run, start: r, open: null, calls: [], end: null }
+        byId.set(b.run, x); runs.push(x)
         continue
       }
-      if (!cur || b.run !== cur.id) { prob = `record ${r.seq} (${r.kind}) is outside an open run`; break }
+      const cur = byId.get(b.run)
+      if (!cur || cur.end) { prob = `record ${r.seq} (${r.kind}) is outside an open run`; break }
       if (r.kind === 'run_open') {
         if (cur.open || cur.calls.length) { prob = `record ${r.seq}: a second run_open`; break }
         if (b.start_seq !== cur.start.seq || b.start_hash !== recordHash(cur.start)) { prob = `record ${r.seq}: run_open does not name its run_start`; break }
@@ -622,7 +635,7 @@ async function checkBundleInner (bundle, policy, state) {
         const answered = new Set(cur.calls.filter((c) => c.body.sent === true && c.body.error === null).map((c) => c.body.question_id))
         const all = cur.start.body.selected.every((q) => answered.has(q))
         if (b.complete !== all) { prob = `record ${r.seq}: run_end says complete ${b.complete}, the calls say ${all}`; break }
-        cur.end = r; cur = null
+        cur.end = r
       }
     }
     if (!prob && !runs.length) prob = 'no run in the records'

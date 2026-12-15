@@ -389,6 +389,9 @@ def _series_state(cfg, shown, logged_starts, logged_ends, own_runs, chains, befo
             if any(ch is None for ch in ends):
                 no(True, 'a run of provider %s on its %s plan never ended: what it was answered cannot be shown' % (p['provider'], b['role']))
                 continue
+            if any(logged_ends.get(record_hash(ends[k - 1][-1]), -1) > runs[k][0] for k in range(1, len(ends))):
+                no(True, 'two runs of provider %s on its %s plan were open at once in the log' % (p['provider'], b['role']))
+                continue
             calls = [r for ch in ends for r in ch if r.get('kind') == 'call']
             out['calls'] += len(calls)
             got = {}
@@ -431,14 +434,18 @@ def _chain_of(start, own_runs, chains, logged_ends):
             if record_hash(ch[0]) != h:
                 continue
             rid = start['body'].get('run')
-            if not (all(r.get('boot') == start.get('boot') and is_obj(r.get('body')) and r['body'].get('run') == rid for r in ch)
-                    and ch[-1].get('kind') == 'run_end' and all(r.get('kind') in ('run_open', 'call') for r in ch[1:-1])
+            # v5: the records from the run's start to its logged end, as the boot's chain holds them; records of the boot's
+            # other runs may lie between
+            last = ch[-1]
+            if not (all(r.get('boot') == start.get('boot') and is_obj(r.get('body')) and isinstance(r['body'].get('run'), str) for r in ch)
+                    and last.get('kind') == 'run_end' and last['body'].get('run') == rid
+                    and all((r.get('kind') in ('run_open', 'call')) if r['body'].get('run') == rid else (r.get('kind') in ('run_start', 'run_open', 'call', 'run_end')) for r in ch[1:-1])
                     and all(ch[i + 1].get('prev') == record_hash(ch[i]) for i in range(len(ch) - 1))
-                    and record_hash(ch[-1]) in logged_ends):
+                    and record_hash(last) in logged_ends):
                 continue
         except Exception:  # noqa: BLE001 - an unreadable chain shows nothing
             continue
-        return ch
+        return [r for r in ch if r['body'].get('run') == start['body'].get('run')]
     return None
 
 
@@ -462,11 +469,22 @@ def check_series(ctx, bundle, run, own_runs):
     pr = run['start']['body']['plan'].get('provider')
     earlier = sorted((ctx['logged_starts'][h], h) for h, r in shown.items() if h != me and _same_plan(r, ctx['pair'], pr) and ctx['logged_starts'][h] < my_ix)
     logged_ends = {e.get('record_sha256') for e in entries if e.get('kind') == 'enclave-fetch' and e.get('phase') == 'end'}
+    end_ix = {}
+    for i, e in enumerate(entries):
+        if e.get('kind') == 'enclave-fetch' and e.get('phase') == 'end' and e.get('record_sha256') not in end_ix:
+            end_ix[e.get('record_sha256')] = i
     chains = (bundle.get('plan_log') or {}).get('runs')
     chains = chains if isinstance(chains, list) else []
+    # v5: the runs of one plan and provider follow one another in the log: each starts after the one before it ended
+    my_end = end_ix.get(record_hash(run['end'])) if run.get('end') else None
+    later = [ctx['logged_starts'][h] for h, r in shown.items() if h != me and _same_plan(r, ctx['pair'], pr) and ctx['logged_starts'][h] > my_ix]
+    if any(my_end is None or ix < my_end for ix in later):
+        return 'fail', "another run of this plan and provider started (log index %d) before this run's end was logged: the two were open at once" % min(later), series, []
     prev = []
     for ix, h in earlier:
         ch = _chain_of(shown[h], own_runs, chains, logged_ends)
+        if ch is not None and end_ix.get(record_hash(ch[-1]), -1) > my_ix:
+            return 'fail', 'an earlier run of this plan and provider (start at log index %d) ended after this run started: the two were open at once' % ix, series, []
         if ch is None:
             return 'fail', 'an earlier run of this plan and provider (start at log index %d) has no end in the log with its records: what it was answered cannot be shown, so this run does not count' % ix, series, []
         if ch[-1]['body'].get('complete') is True:
@@ -816,25 +834,28 @@ def _check_bundle(bundle, policy, state):
     add('sct', 'fail' if (sct_prob or tls_prob) else 'pass', sct_prob or ('not checked: tls failed' if tls_prob else 'every certificate has %d or more SCTs from distinct logs of the pinned list (operators: %s)' % (min_scts, ', '.join(sorted(ops)))))
 
     # 11. run structure
+    # v5: several runs may be started before any opens (a series' starts in one go); each run's records keep their order
     runs = []
     prob = None
-    cur = None
+    by_id = {}
     for r in recs[1:]:
         b = r['body']
         if r['kind'] == 'boot':
             prob = 'record %d is a second boot record' % r['seq']
             break
         if r['kind'] == 'run_start':
-            if cur:
-                prob = 'record %d starts a run while another is open' % r['seq']
-                break
             if not (isinstance(b.get('run'), str) and re.fullmatch(r'[0-9a-f]{32}', b['run']) and is_obj(b.get('plan')) and isinstance(b.get('selected'), list) and block_ok(b.get('selection_block'))):
                 prob = 'record %d: a run start without run, plan, selected and selection block' % r['seq']
                 break
-            cur = {'id': b['run'], 'start': r, 'open': None, 'calls': [], 'end': None}
-            runs.append(cur)
+            if b['run'] in by_id:
+                prob = 'record %d starts run %s a second time' % (r['seq'], b['run'])
+                break
+            x = {'id': b['run'], 'start': r, 'open': None, 'calls': [], 'end': None}
+            by_id[b['run']] = x
+            runs.append(x)
             continue
-        if not cur or b.get('run') != cur['id']:
+        cur = by_id.get(b.get('run')) if isinstance(b.get('run'), str) else None
+        if not cur or cur['end']:
             prob = 'record %d (%s) is outside an open run' % (r['seq'], r['kind'])
             break
         if r['kind'] == 'run_open':
@@ -869,7 +890,6 @@ def _check_bundle(bundle, policy, state):
                 prob = 'record %d: run_end says complete %s, the calls say %s' % (r['seq'], b['complete'], allq)
                 break
             cur['end'] = r
-            cur = None
     if not prob and not runs:
         prob = 'no run in the records'
     add('run', 'fail' if prob else 'pass', prob or '; '.join('run %s: %d calls' % (x['id'][:8], len(x['calls'])) for x in runs))
