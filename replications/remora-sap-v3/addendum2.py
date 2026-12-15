@@ -7,8 +7,12 @@
     python3 addendum2.py step0 --data DIR --boolq DIR --out FILE
                                                            step 0: ground_truth against BoolQ's own labels (no judgement)
     python3 addendum2.py sheets --data DIR --out DIR         step 1: sheet_A.csv and sheet_B.csv, as the readers get them
-    python3 addendum2.py status --data DIR --sheet A|B --answers FILE FILE [FILE] --out FILE
+    python3 addendum2.py status --data DIR --sheet A|B --tied-to-neither N --answers FILE [FILE [FILE]] --out FILE
                                                            step 2: confirmed, overturned or open, from the returned sheets
+                                                           of the readers that count (three at most). N is how many of
+                                                           them said they are tied to neither side. With fewer than two
+                                                           sheets, or N 0, the sheet is not judged: the answers are
+                                                           listed and no item gets a status
     python3 addendum2.py recount --data DIR --status FILE [FILE] --out FILE
                                                            step 3: the two recounts of the complete scope and the
                                                            sensitivity check
@@ -188,8 +192,20 @@ def cmd_status(a):
     if name not in sheets:
         raise C.Stop("--sheet is A or B")
     files = a["--answers"]
-    if not 2 <= len(files) <= 3:
-        raise C.Stop("two or three returned sheets")
+    if not 1 <= len(files) <= 3:
+        raise C.Stop("one to three returned sheets: a sheet has at most one named reader and two panel readers")
+    if len(set(files)) != len(files):
+        raise C.Stop("a returned sheet is given twice")
+    neither = a["--tied-to-neither"]
+    if neither not in [str(k) for k in range(len(files) + 1)]:
+        raise C.Stop("--tied-to-neither is how many of these readers said they are tied to neither side: 0 to %d" % len(files))
+    neither = int(neither)
+    why = []
+    if len(files) < 2:
+        why.append("fewer than two readers count")
+    if neither < 1:
+        why.append("no reader that counts is tied to neither side")
+    judged = not why
     read = [read_answers(p, sheets[name], rowid) for p in files]
     byid = {r["id"]: r for r in rows}
     items = []
@@ -197,24 +213,25 @@ def cmd_status(a):
         r = byid[i]
         ans = [x[0][i] for x in read]
         items.append({"item_id": i, "row": rowid[i], "role": role[i], "ground_truth": r["gold"],
-                      "votes": r["labels"], "answers": ans, "status": status_of(r["gold"], ans)})
+                      "votes": r["labels"], "answers": ans, "status": status_of(r["gold"], ans) if judged else "not_judged"})
     tally = {}
     for it in items:
-        t = tally.setdefault(it["role"], {"confirmed": 0, "overturned": 0, "open": 0})
+        t = tally.setdefault(it["role"], {"confirmed": 0, "overturned": 0, "open": 0} if judged else {"not_judged": 0})
         t[it["status"]] += 1
-    out = {"addendum": 2, "sheet": name, "readers": len(files), "returned_sheets_sha256": [x[1] for x in read], "oracles": oracles,
+    out = {"addendum": 2, "sheet": name, "readers": len(files), "tied_to_neither": neither, "judged": judged, "not_judged_because": why,
+           "returned_sheets_sha256": [x[1] for x in read], "oracles": oracles,
            "by_role": tally, "items": items}
     with open(a["--out"], "w", encoding="utf-8") as f:
         json.dump(out, f, indent=1, ensure_ascii=False)
         f.write("\n")
-    print(json.dumps({"sheet": name, "readers": len(files), "by_role": tally}, indent=1, sort_keys=True))
-    print("STATUS_WRITTEN")
+    print(json.dumps({"sheet": name, "readers": len(files), "tied_to_neither": neither, "judged": judged, "by_role": tally}, indent=1, sort_keys=True))
+    print("STATUS_WRITTEN" if judged else "STATUS_WRITTEN (not judged: %s)" % "; ".join(why))
 
 
 def cmd_recount(a):
     oracles, rows, module = read_data(a["--data"])
     sheets, role, rowid, _ = plan(rows)
-    st, seen_sheets = {}, []
+    st, seen_sheets, not_judged = {}, [], []
     for p in a["--status"]:
         with open(p, encoding="utf-8") as f:
             d = json.load(f)
@@ -223,7 +240,15 @@ def cmd_recount(a):
         seen_sheets.append(d["sheet"])
         if [x["item_id"] for x in d["items"]] != sheets[d["sheet"]]:
             raise C.Stop("%s does not list the rows of sheet %s" % (p, d["sheet"]))
+        if d.get("judged") is not True or not 2 <= d.get("readers", 0) <= 3 or not 1 <= d.get("tied_to_neither", 0) <= d["readers"]:
+            # a sheet that was not judged changes no key: its items stay as planned in every recount
+            if d.get("judged") is not False or any(x["status"] != "not_judged" for x in d["items"]):
+                raise C.Stop("%s says neither that its sheet was judged by two or three readers, one of them tied to neither side, nor that it was not judged" % p)
+            not_judged.append(d["sheet"])
+            continue
         for x in d["items"]:
+            if x["status"] not in ("confirmed", "overturned", "open"):
+                raise C.Stop("%s: item %s has the status %r" % (p, x["item_id"], x["status"]))
             st[x["item_id"]] = x["status"]
     complete = [r for r in rows if None not in r["labels"]]
     files = C.measure_files()
@@ -242,7 +267,7 @@ def cmd_recount(a):
     for i, s in st.items():
         t = tally.setdefault(role[i], {"confirmed": 0, "overturned": 0, "open": 0})
         t[s] += 1
-    out = {"addendum": 2, "sheets_in": sorted(seen_sheets), "partial": sorted(seen_sheets) != ["A", "B"],
+    out = {"addendum": 2, "sheets_in": sorted(seen_sheets), "sheets_not_judged": sorted(not_judged), "partial": sorted(seen_sheets) != ["A", "B"],
            "judged_items": len(st), "not_judged_complete_items": len(complete) - len(st), "by_role": tally,
            "complete_as_planned": as_planned,
            "recount_1_overturned_flipped": row_of(r1),
@@ -395,7 +420,7 @@ def main(argv):
         if len(argv) == 3 and argv[1] in ("download", "boolq"):
             return (cmd_download if argv[1] == "download" else cmd_boolq)(argv[2])
         cmds = {"sheets": (cmd_sheets, ("--data", "--out"), ()), "step0": (cmd_step0, ("--data", "--boolq", "--out"), ()),
-                "status": (cmd_status, ("--data", "--sheet", "--out"), ("--answers",)), "answers": (cmd_answers, ("--data", "--sheet", "--returned", "--out"), ()), "recount": (cmd_recount, ("--data", "--out"), ("--status",))}
+                "status": (cmd_status, ("--data", "--sheet", "--tied-to-neither", "--out"), ("--answers",)), "answers": (cmd_answers, ("--data", "--sheet", "--returned", "--out"), ()), "recount": (cmd_recount, ("--data", "--out"), ("--status",))}
         if len(argv) < 2 or argv[1] not in cmds:
             print(__doc__)
             return 2
