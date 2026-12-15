@@ -7,15 +7,24 @@
     python3 addendum2.py step0 --data DIR --boolq DIR --out FILE
                                                            step 0: ground_truth against BoolQ's own labels (no judgement)
     python3 addendum2.py sheets --data DIR --out DIR         step 1: sheet_A.csv and sheet_B.csv, as the readers get them
-    python3 addendum2.py status --data DIR --sheet A|B --tied-to-neither N --answers FILE [FILE [FILE]] --out FILE
+    python3 addendum2.py status --data DIR --sheet A|B --readers addendum-2/readers.json --returned returned_A.json --out FILE
                                                            step 2: confirmed, overturned or open, from the returned sheets
-                                                           of the readers that count (three at most). N is how many of
-                                                           them said they are tied to neither side. With fewer than two
-                                                           sheets, or N 0, the sheet is not judged: the answers are
-                                                           listed and no item gets a status
+                                                           of the readers that count, as returned_A.json (written by the
+                                                           page's readers_tool.py) lists them; the sheets are read from the
+                                                           folder of returned_A.json and checked by SHA-256. Each reader
+                                                           must have come by a link that readers.json, committed before any
+                                                           sheet was given out, lists for this sheet with the same kind;
+                                                           more than one named reader, or more panel readers than
+                                                           readers.json allows, stops it. The readers tied to neither side
+                                                           are the panel readers whose answer about ties is "none", as
+                                                           recorded; a named reader is not counted as one. With
+                                                           fewer than two readers that count, or none of them tied to
+                                                           neither side, the sheet is not judged: the answers are listed
+                                                           and no item gets a status
     python3 addendum2.py recount --data DIR --status FILE [FILE] --out FILE
                                                            step 3: the two recounts of the complete scope and the
-                                                           sensitivity check
+                                                           sensitivity check; the statuses of the two sheets must name
+                                                           the same readers.json
     python3 addendum2.py answers --data DIR --sheet A|B --returned FILE --out FILE
                                                            a returned sheet without its question and passage columns,
                                                            with the SHA-256 of the file as returned (what is published)
@@ -185,28 +194,69 @@ def status_of(gold, answers):
     return "open"
 
 
+def read_readers(path):
+    """(SHA-256 of the bytes, the list) of addendum-2/readers.json, as the page's readers_tool.py manifest writes it."""
+    with open(path, "rb") as f:
+        b = f.read()
+    m = json.loads(b.decode("utf-8"))
+    if m.get("manifest") != "yoriai-readers-manifest-v1" or (json.dumps(m, indent=1, sort_keys=True) + "\n").encode("utf-8") != b:
+        raise C.Stop("%s is not a readers.json as the page's readers_tool.py manifest writes it" % path)
+    return C.sha256(b), m
+
+
 def cmd_status(a):
     oracles, rows, module = read_data(a["--data"])
     sheets, role, rowid, _ = plan(rows)
     name = a["--sheet"]
     if name not in sheets:
         raise C.Stop("--sheet is A or B")
-    files = a["--answers"]
-    if not 1 <= len(files) <= 3:
-        raise C.Stop("one to three returned sheets: a sheet has at most one named reader and two panel readers")
-    if len(set(files)) != len(files):
-        raise C.Stop("a returned sheet is given twice")
-    neither = a["--tied-to-neither"]
-    if neither not in [str(k) for k in range(len(files) + 1)]:
-        raise C.Stop("--tied-to-neither is how many of these readers said they are tied to neither side: 0 to %d" % len(files))
-    neither = int(neither)
+    readers_sha, man = read_readers(a["--readers"])
+    sheet_sha = C.sha256(sheet_text(sheets[name], rowid, module).encode("utf-8"))
+    ms = man["sheets"].get(name)
+    if not ms or ms.get("sheet_sha256") != sheet_sha:
+        raise C.Stop("%s does not list the links of sheet %s as made from these files" % (a["--readers"], name))
+    links = {e["link_id"]: e for e in ms["links"]}
+    with open(a["--returned"], "rb") as f:
+        ret_b = f.read()
+    ret = json.loads(ret_b.decode("utf-8"))
+    if ret.get("sheet") != name or ret.get("sheet_sha256") != sheet_sha:
+        raise C.Stop("%s is not the returned list of sheet %s" % (a["--returned"], name))
+    if ret.get("manifest_sha256") != readers_sha:
+        raise C.Stop("%s was made with another readers.json (its manifest_sha256 is not the SHA-256 of %s)" % (a["--returned"], a["--readers"]))
+    here = os.path.dirname(os.path.abspath(a["--returned"]))
+    counted = [e for e in ret["readers"] if e.get("counts") is True]
+    seen, read, who = set(), [], []
+    for e in counted:
+        link = links.get(e.get("link_id"))
+        if link is None or link["kind"] != e.get("kind"):
+            raise C.Stop("a reader that counts came by a link that %s does not list for sheet %s as a %s link" % (a["--readers"], name, e.get("kind")))
+        src = e.get("tie_source")
+        if src not in ("page", "written") or (src == "written") != (link.get("how") == "file") or not isinstance(e.get("tie"), str) or not e["tie"]:
+            raise C.Stop("reader %s: the answer about ties is not as its link allows (on the page, or in writing for a named reader who returns a file)" % e.get("reader_id"))
+        fn = e.get("file")
+        if not isinstance(fn, str) or os.path.basename(fn) != fn or fn in seen:
+            raise C.Stop("reader %s: no returned sheet, or one given twice" % e.get("reader_id"))
+        seen.add(fn)
+        ans, digest = read_answers(os.path.join(here, fn), sheets[name], rowid)
+        if digest != e.get("sha256"):
+            raise C.Stop("%s does not have the SHA-256 that %s gives for it" % (fn, a["--returned"]))
+        read.append((ans, digest))
+        who.append({"kind": e["kind"], "link_id": e["link_id"], "tie": e["tie"], "tie_source": src, "returned_sheet_sha256": digest})
+    named = sum(1 for w in who if w["kind"] == "named")
+    panel = sum(1 for w in who if w["kind"] == "panel")
+    if named > 1:
+        raise C.Stop("%d named readers count for sheet %s; a sheet has at most one. This breaks the procedure: nothing is written" % (named, name))
+    if panel > man["rules"]["PANEL_PLACES"]:
+        raise C.Stop("%d panel readers count for sheet %s; %s allows %d. This breaks the procedure: nothing is written" % (panel, name, a["--readers"], man["rules"]["PANEL_PLACES"]))
+    # tied to neither side: a panel reader whose recorded answer about ties is "none". A named reader was asked by YORIAI's
+    # operator and is not counted as one, whatever the answer (ADDENDUM-2.md)
+    neither = sum(1 for w in who if w["kind"] == "panel" and w["tie"] == "none")
     why = []
-    if len(files) < 2:
+    if len(read) < 2:
         why.append("fewer than two readers count")
     if neither < 1:
         why.append("no reader that counts is tied to neither side")
     judged = not why
-    read = [read_answers(p, sheets[name], rowid) for p in files]
     byid = {r["id"]: r for r in rows}
     items = []
     for i in sheets[name]:
@@ -218,25 +268,32 @@ def cmd_status(a):
     for it in items:
         t = tally.setdefault(it["role"], {"confirmed": 0, "overturned": 0, "open": 0} if judged else {"not_judged": 0})
         t[it["status"]] += 1
-    out = {"addendum": 2, "sheet": name, "readers": len(files), "tied_to_neither": neither, "judged": judged, "not_judged_because": why,
+    out = {"addendum": 2, "sheet": name, "readers": len(read), "tied_to_neither": neither, "judged": judged, "not_judged_because": why,
+           "manifest_sha256": readers_sha, "returned_json_sha256": C.sha256(ret_b), "readers_that_count": who,
            "returned_sheets_sha256": [x[1] for x in read], "oracles": oracles,
            "by_role": tally, "items": items}
     with open(a["--out"], "w", encoding="utf-8") as f:
         json.dump(out, f, indent=1, ensure_ascii=False)
         f.write("\n")
-    print(json.dumps({"sheet": name, "readers": len(files), "tied_to_neither": neither, "judged": judged, "by_role": tally}, indent=1, sort_keys=True))
+    print(json.dumps({"sheet": name, "readers": len(read), "named": named, "panel": panel, "tied_to_neither": neither, "judged": judged,
+                      "manifest_sha256": readers_sha, "by_role": tally}, indent=1, sort_keys=True))
     print("STATUS_WRITTEN" if judged else "STATUS_WRITTEN (not judged: %s)" % "; ".join(why))
 
 
 def cmd_recount(a):
     oracles, rows, module = read_data(a["--data"])
     sheets, role, rowid, _ = plan(rows)
-    st, seen_sheets, not_judged = {}, [], []
+    st, seen_sheets, not_judged, manifests = {}, [], [], set()
     for p in a["--status"]:
         with open(p, encoding="utf-8") as f:
             d = json.load(f)
         if d.get("addendum") != 2 or d.get("sheet") not in sheets or d["sheet"] in seen_sheets:
             raise C.Stop("%s is not the status of one sheet, or its sheet is given twice" % p)
+        if not isinstance(d.get("manifest_sha256"), str):
+            raise C.Stop("%s names no readers.json (manifest_sha256)" % p)
+        manifests.add(d["manifest_sha256"])
+        if len(manifests) > 1:
+            raise C.Stop("the statuses were made with different readers.json (manifest_sha256 differs)")
         seen_sheets.append(d["sheet"])
         if [x["item_id"] for x in d["items"]] != sheets[d["sheet"]]:
             raise C.Stop("%s does not list the rows of sheet %s" % (p, d["sheet"]))
@@ -420,7 +477,7 @@ def main(argv):
         if len(argv) == 3 and argv[1] in ("download", "boolq"):
             return (cmd_download if argv[1] == "download" else cmd_boolq)(argv[2])
         cmds = {"sheets": (cmd_sheets, ("--data", "--out"), ()), "step0": (cmd_step0, ("--data", "--boolq", "--out"), ()),
-                "status": (cmd_status, ("--data", "--sheet", "--tied-to-neither", "--out"), ("--answers",)), "answers": (cmd_answers, ("--data", "--sheet", "--returned", "--out"), ()), "recount": (cmd_recount, ("--data", "--out"), ("--status",))}
+                "status": (cmd_status, ("--data", "--sheet", "--readers", "--returned", "--out"), ()), "answers": (cmd_answers, ("--data", "--sheet", "--returned", "--out"), ()), "recount": (cmd_recount, ("--data", "--out"), ("--status",))}
         if len(argv) < 2 or argv[1] not in cmds:
             print(__doc__)
             return 2
