@@ -91,13 +91,12 @@ export class LogClient {
 // tlsTest: {ca, lookup, port} ONLY in local tests (a throwaway CA and a local fake provider). An enclave never sets it.
 export function callProvider ({ provider, bodyBytes, apiKey, logs, minScts, tlsTest = null, timeoutMs = 180000 }) {
   const p = PROVIDERS[provider]
-  const keyValue = p.key_format === 'bearer' ? 'Bearer ' + apiKey.toString('utf8') : apiKey.toString('utf8')
   const publicHeaders = [['host', p.host], ...p.headers, ['content-length', String(bodyBytes.length)], ['connection', 'close']]
   const request = { method: 'POST', host: p.host, path: p.path, headers: publicHeaders, key_header: p.key_header, body_b64: bodyBytes.toString('base64') }
   return new Promise((resolve) => {
     const out = { request, sent: false, tls: null, ct: null, response: null, error: null }
-    let settled = false
-    const finish = (err) => { if (settled) return; settled = true; if (err && !out.error) out.error = String(err.message || err).slice(0, 300); resolve(out) }
+    let settled = false; let wire = null
+    const finish = (err) => { if (wire) wire.fill(0); if (settled) return; settled = true; if (err && !out.error) out.error = String(err.message || err).slice(0, 300); resolve(out) }
     const opts = { host: p.host, port: 443, servername: p.host, ALPNProtocols: ['http/1.1'], rejectUnauthorized: true, minVersion: 'TLSv1.2' }
     if (tlsTest) Object.assign(opts, { ca: tlsTest.ca, lookup: tlsTest.lookup, port: tlsTest.port })
     const s = tls.connect(opts, () => {
@@ -112,9 +111,11 @@ export function callProvider ({ provider, bodyBytes, apiKey, logs, minScts, tlsT
         out.ct = { valid: sc.valid.map((v) => ({ log: v.log, operator: v.operator, timestamp: v.timestamp })), problems: sc.problems }
         if (sc.valid.length < minScts) throw new Error(`ct: ${sc.valid.length} valid SCTs from distinct listed logs, ${minScts} needed; the request was not sent`)
       } catch (e) { out.error = String(e.message || e).slice(0, 300); s.destroy(); return finish() }
-      // the key goes into the encrypted stream only; it is never kept, logged or put in the record
-      const head = publicHeaders.slice(0, -1).map(([k, v]) => `${k}: ${v}\r\n`).join('') + `${p.key_header}: ${keyValue}\r\nconnection: close\r\n\r\n`
-      s.write(Buffer.concat([Buffer.from(`POST ${p.path} HTTP/1.1\r\n` + head), bodyBytes]))
+      // the key goes into the encrypted stream only; it is never kept, logged or put in the record. W5: it is never
+      // made a string (a string cannot be wiped); the one buffer that holds it is zeroed once the stream has taken it
+      const pre = `POST ${p.path} HTTP/1.1\r\n` + publicHeaders.slice(0, -1).map(([k, v]) => `${k}: ${v}\r\n`).join('') + `${p.key_header}: ` + (p.key_format === 'bearer' ? 'Bearer ' : '')
+      wire = Buffer.concat([Buffer.from(pre), apiKey, Buffer.from('\r\nconnection: close\r\n\r\n'), bodyBytes])
+      s.write(wire, () => wire.fill(0))
       out.sent = true
     })
     const parts = []; let n = 0
@@ -167,17 +168,19 @@ export class FetchEnclave {
     const bundleSha = sha256hex(canonicalBytes(questions))
     if (!questions.selection || sha256hex(canonicalBytes(questions.selection)) !== sha256hex(canonicalBytes(s))) throw httpError(400, 'the plan\'s selection is not the one fixed in the question bundle')
     if (bundleSha !== plan.bundle_sha256) throw httpError(400, 'the question bundle is not the one the plan names')
-    let apiKey
-    try { apiKey = this.boot.openSecret(wrapped, { purpose: 'api_key', provider: plan.provider }) } catch { throw httpError(400, 'the wrapped key does not open for this boot and provider') }
+    // W5: the key is opened here only to see that it opens, and wiped at once. The run keeps the wrapped key (it opens
+    // only inside this boot) and opens it again for each call, so no API key is held in the clear between calls, while
+    // a started run waits for its cosigned checkpoint, or after the run ended or could not be opened
+    try { this.boot.openSecret(wrapped, { purpose: 'api_key', provider: plan.provider }).fill(0) } catch { throw httpError(400, 'the wrapped key does not open for this boot and provider') }
     const now = await newestBlock(this.policy.explorers)
-    if (now.height < s.height) { apiKey.fill(0); throw httpError(425, `the selection block ${s.height} is not mined yet (newest ${now.height})`) }
+    if (now.height < s.height) throw httpError(425, `the selection block ${s.height} is not mined yet (newest ${now.height})`)
     const selectionBlock = await blockAt(this.policy.explorers, s.height)
     const selected = selectQuestions(questions.questions.map((q) => q.id), selectionBlock.hash, s.k)
     const id = randomBytes(16).toString('hex')
     const start = await this.chain.append('run_start', { run: id, plan, bundle_sha256: bundleSha, selection_block: selectionBlock, selected, block: now })
     const entry = logEntry('start', start)
     const index = await this.log.append(entry, this.provenance(start))
-    this.runs.set(id, { id, plan, questions, texts: Object.fromEntries(questions.questions.map((q) => [q.id, q.text])), selected, start, entry, index, apiKey, open: null, calls: [], ended: false })
+    this.runs.set(id, { id, plan, questions, texts: Object.fromEntries(questions.questions.map((q) => [q.id, q.text])), selected, start, entry, index, wrapped, open: null, calls: [], ended: false })
     return { run: id, selected, start, log_index: index }
   }
 
@@ -198,7 +201,9 @@ export class FetchEnclave {
     const bodyBytes = Buffer.from(JSON.stringify(body))
     if (!asksQuestion(bodyBytes.toString('utf8'), r.texts[qid])) throw httpError(400, 'the body does not ask that question')
     const block = await newestBlock(this.policy.explorers)
-    const res = await callProvider({ provider: r.plan.provider, bodyBytes, apiKey: r.apiKey, logs: this.logs, minScts: this.policy.minScts, tlsTest: this.tlsTest })
+    const apiKey = this.boot.openSecret(r.wrapped, { purpose: 'api_key', provider: r.plan.provider })
+    let res
+    try { res = await callProvider({ provider: r.plan.provider, bodyBytes, apiKey, logs: this.logs, minScts: this.policy.minScts, tlsTest: this.tlsTest }) } finally { apiKey.fill(0) }
     const rec = await this.chain.append('call', { run: id, call_no: r.calls.length, provider: r.plan.provider, question_id: qid, block, ...res })
     r.calls.push(rec)
     return { record: rec }
@@ -208,7 +213,7 @@ export class FetchEnclave {
   async endRun (id) {
     const r = this.mustRun(id)
     if (!r.open) throw httpError(409, 'the run was never opened')
-    r.apiKey.fill(0); r.apiKey = null
+    r.wrapped = null
     const answered = new Set(r.calls.filter((c) => c.body.sent === true && c.body.error === null).map((c) => c.body.question_id))
     const complete = r.selected.every((q) => answered.has(q))
     const end = await this.chain.append('run_end', { run: id, start_seq: r.start.seq, calls: r.calls.length, complete, block: await newestBlock(this.policy.explorers) })
