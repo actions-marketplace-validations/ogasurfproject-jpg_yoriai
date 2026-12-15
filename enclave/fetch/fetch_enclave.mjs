@@ -12,7 +12,10 @@ import { checkScts, hostMatches, logIndex, parseCert } from '../../js/x509ct.js'
 import { QUESTIONS_FORMAT, SELECT_METHOD, asksQuestion, logEntry, selectQuestions } from '../../js/enclave_fetch.js'
 import { canonicalBytes, recordHash, sha256hex, startBoot } from '../core/enclave_core.mjs'
 
-export const VERSION = '0.1.0-draft'
+export const VERSION = '0.2.0-draft'
+// v5: a boot may hold several started runs (the runs of a series are started first, all in one go, so one cosigned
+// checkpoint holds every start), but never two of the same plan and provider that have not ended
+export const MAX_RUNS = 16
 export const PROVIDERS = {
   anthropic: { host: 'api.anthropic.com', path: '/v1/messages', key_header: 'x-api-key', key_format: 'raw', headers: [['anthropic-version', '2023-06-01'], ['content-type', 'application/json']] },
   openai: { host: 'api.openai.com', path: '/v1/chat/completions', key_header: 'authorization', key_format: 'bearer', headers: [['content-type', 'application/json']] },
@@ -136,7 +139,7 @@ export class FetchEnclave {
     Object.assign(this, { launcher, policy, testSeed, tlsTest, port, host })
     this.logs = logIndex(policy.ctLogList)
     this.log = new LogClient(policy.log)
-    this.run = null
+    this.runs = new Map()
   }
 
   async start () {
@@ -154,8 +157,10 @@ export class FetchEnclave {
 
   // POST /runs: {plan, questions, wrapped_key}
   async startRun ({ plan, questions, wrapped_key: wrapped }) {
-    if (this.run && !this.run.ended) throw httpError(409, 'a run is open')
     if (!plan || !PROVIDERS[plan.provider]) throw httpError(400, 'unknown provider')
+    const pairOpen = [...this.runs.values()].some((x) => !x.ended && x.plan.provider === plan.provider && x.plan.bundle_sha256 === plan.bundle_sha256 && sha256hex(canonicalBytes(x.plan.selection || {})) === sha256hex(canonicalBytes(plan.selection || {})))
+    if (pairOpen) throw httpError(409, 'a run of this plan and provider is open on this boot')
+    if (this.runs.size >= MAX_RUNS) throw httpError(409, 'this boot has started as many runs as it may')
     const s = plan.selection || {}
     if (s.method !== SELECT_METHOD || !Number.isSafeInteger(s.height) || !Number.isSafeInteger(s.k) || s.k < 1) throw httpError(400, 'the plan names no selection')
     if (!questions || questions.format !== QUESTIONS_FORMAT || !Array.isArray(questions.questions) || s.k > questions.questions.length) throw httpError(400, 'no question bundle')
@@ -172,7 +177,7 @@ export class FetchEnclave {
     const start = await this.chain.append('run_start', { run: id, plan, bundle_sha256: bundleSha, selection_block: selectionBlock, selected, block: now })
     const entry = logEntry('start', start)
     const index = await this.log.append(entry, this.provenance(start))
-    this.run = { id, plan, questions, texts: Object.fromEntries(questions.questions.map((q) => [q.id, q.text])), selected, start, entry, index, apiKey, open: null, calls: [], ended: false }
+    this.runs.set(id, { id, plan, questions, texts: Object.fromEntries(questions.questions.map((q) => [q.id, q.text])), selected, start, entry, index, apiKey, open: null, calls: [], ended: false })
     return { run: id, selected, start, log_index: index }
   }
 
@@ -216,7 +221,7 @@ export class FetchEnclave {
 
   async endProof (id) { const r = this.mustRun(id, true); if (!r.end) throw httpError(409, 'not ended'); return { proof: await this.log.proofOnce(r.end.entry, r.end.index) } }
   provenance (record) { return { boot: this.chain.records[0], record, attestation: this.attestations } }
-  mustRun (id, ended = false) { if (!this.run || this.run.id !== id || (this.run.ended && !ended)) throw httpError(404, 'no such open run'); return this.run }
+  mustRun (id, ended = false) { const r = this.runs.get(id); if (!r || (r.ended && !ended)) throw httpError(404, 'no such open run'); return r }
 
   listen () {
     const routes = async (req, body) => {
