@@ -7,7 +7,7 @@
 // time and is in no repository.
 import { CONFIG } from "./private_config.js";
 
-export const VERSION = "0.1.1";
+export const VERSION = "0.1.2";
 export const ANSWERS = ["true", "false", "undetermined"];
 export const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS readers (reader_id TEXT NOT NULL PRIMARY KEY, sheet TEXT NOT NULL, link TEXT NOT NULL, kind TEXT NOT NULL, pid_hash TEXT NOT NULL DEFAULT '', secret_hash TEXT NOT NULL, started_at INTEGER NOT NULL, finished_at INTEGER, tie TEXT)",
@@ -225,7 +225,7 @@ export async function handle(req, env, cfg = CONFIG) {
   }
   if (GET && (m = /^\/export\/([0-9a-f]{32,64})\/([A-Z])$/.exec(path))) {
     if (!same(await sha256hex("yoriai-readers-admin-v1|" + m[1]), cfg.admin_hash) || !cfg.sheets[m[2]]) return plain(MSG.nolink, 404);
-    const readers = (await env.DB.prepare(SQL.exportReaders).bind(m[2]).all()).results.map((r) => ({ reader_id: r.reader_id, kind: r.kind, label: (cfg.links[r.link] || {}).label || null, pid_hash: r.pid_hash || null, tie: r.tie ?? null, started_at: r.started_at, finished_at: r.finished_at, answers: {}, first_answer_at: null, last_answer_at: null, changed: 0 }));
+    const readers = (await env.DB.prepare(SQL.exportReaders).bind(m[2]).all()).results.map((r) => ({ reader_id: r.reader_id, kind: r.kind, link_id: r.link, label: (cfg.links[r.link] || {}).label || null, pid_hash: r.pid_hash || null, tie: r.tie ?? null, started_at: r.started_at, finished_at: r.finished_at, answers: {}, first_answer_at: null, last_answer_at: null, changed: 0 }));
     const by = Object.fromEntries(readers.map((r) => [r.reader_id, r]));
     for (const a of (await env.DB.prepare(SQL.exportAnswers).bind(m[2]).all()).results) {
       const r = by[a.reader_id]; if (!r) continue;
