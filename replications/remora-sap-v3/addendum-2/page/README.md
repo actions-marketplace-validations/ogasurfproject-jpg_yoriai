@@ -1,13 +1,13 @@
 # The page for step 1
 
-A reader of [addendum 2](../../ADDENDUM-2.md) may answer a sheet on a page instead of filling in the file. This folder holds the page's source, as it runs at `https://read.yoriai-ai.com` since 2026-12-13 (version 0.1.1; `/health` there gives the version and the SHA-256 of the two sheets it serves). The end of ADDENDUM-2.md says what the page is for and which readers count.
+A reader of [addendum 2](../../ADDENDUM-2.md) may answer a sheet on a page instead of filling in the file. This folder holds the page's source. The page runs at `https://read.yoriai-ai.com` since 2026-12-13; this source is its version 0.1.2, which is deployed there before any sheet is given out (`/health` there gives the version and the SHA-256 of the two sheets it serves). The end of ADDENDUM-2.md says what the page is for and which readers count.
 
 | File | What | SHA-256 |
 |---|---|---|
-| `worker/src/index.js` | the page, a Cloudflare Worker with a D1 database | `f784c3b28bb5c3a16734c7af790c150aae32717265faad7d9c70c60b737af5fb` |
+| `worker/src/index.js` | the page, a Cloudflare Worker with a D1 database | `5954443346a24f3757aeb55b17fa06cca13354aaf88e81e3d75cd3bd5f8a90b3` |
 | `worker/schema.sql` | the two tables it keeps | `7689ccc51b498ad8775b2e41d11f58f9abe8305fa6164febf217a6b3eedeb843` |
-| `worker/test_readers.mjs` | its test, with SQLite in place of D1 | `448fab564dfd8e79cb1e92dbc6e09040a85c149eb5b8a076ce0f0c6b6cf3e8b2` |
-| `readers_tool.py` | the operator's side: the links, the configuration, `manifest`, which writes the public list of each sheet's links (`../readers.json`), and `returned`, which makes the returned sheets of the readers that count | `96112b0a6b95011f631ec1c2c42b2fad1075e988d71c0b220bdab9771f8c081b` |
+| `worker/test_readers.mjs` | its test, with SQLite in place of D1 | `34edc157b45179633c5b59b4e1bf06f7649c4e63fae5f0f0d79d1f96b742b9de` |
+| `readers_tool.py` | the operator's side: the links, the configuration, `manifest`, which writes the public list of each sheet's links (`../readers.json`), and `returned`, which makes the returned sheets of the readers that count | `e93cd63667da071eb4230935579492e0751393c7fb90c2ed567f713d76af86f6` |
 | `worker/src/private_config.js` | a placeholder for the file the operator makes at deploy time | |
 
 `../readers.json` is not in this folder: it is the list of the links of each sheet and of the rules `returned` applies, written by `readers_tool.py manifest`, and it is committed beside [`../sheets.json`](../sheets.json) before any sheet is given out (ADDENDUM-2.md, the change of 2026-12-16). `addendum2.py status` reads it.

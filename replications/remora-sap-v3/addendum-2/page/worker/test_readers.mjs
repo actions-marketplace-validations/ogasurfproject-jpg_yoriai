@@ -118,6 +118,8 @@ const e1 = EX.readers.find((x) => x.reader_id === S1.slice(3, 19));
 const { pidHash } = await import("./src/index.js");
 ok(e1.pid_hash === await pidHash(cfg, "A", PID1) && e1.tie === "none" && EX.readers.find((x) => x.kind === "named").pid_hash === null, "export gives the keyed fingerprint of a panel reader (for the match with Prolific) and the answer about ties");
 ok(e1.finished_at && Object.keys(e1.answers).length === 108 && A.rows.every((x, i) => e1.answers[x[0]] === pattern(i)) && e1.changed >= 1 && e1.label === "panel-A", "export gives each answer by row id");
+const named = EX.readers.find((x) => x.kind === "named");
+ok(e1.link_id === await lid(TA) && named.link_id === await lid(NA) && named.label === "named-A1" && cfg.links[e1.link_id].label === e1.label && !r.t.includes(NA), "export names each reader's link by link_id (the SHA-256 the private file's manifest gives), beside its label, and still holds no token");
 ok(!DB.dump("readers").includes(PID1) && !DB.dump("readers").includes(PID2) && !DB.dump("answers").includes("aaaaaaaa"), "no Prolific ID anywhere in the database");
 // shape the times for the returned-sheets rule: reader 1 took 45 minutes; reader 2 finishes in 5 minutes; reader 3 takes 30
 const t0 = 1800000000000;

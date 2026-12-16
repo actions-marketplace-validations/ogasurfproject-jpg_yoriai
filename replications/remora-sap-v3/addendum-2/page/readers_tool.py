@@ -286,11 +286,19 @@ def cmd_returned(p, a):
     header = list(csv.reader(io.StringIO(b.decode("utf-8"))))[:2]
     readers = []
     for r in ex["readers"]:
-        # the export names the link by its label (what the page's configuration gives for it); a link that readers.json does
-        # not list, or a reader on a link whose named reader returns a file, stops everything
-        e = mlinks.get(r["link"]) if r.get("link") else by_label.get(r.get("label"))
-        if e is None or e["kind"] != r["kind"] or (r.get("label") is not None and e["label"] != r["label"]):
-            raise Stop("a reader of the export came by a link that readers.json does not list for sheet %s (label %s)" % (name, r.get("label")))
+        # the page's export names the link by link_id (from version 0.1.2) and by its label (what the page's configuration gives
+        # for it). With a link_id, the link is found by it and its label must agree; an export of an earlier version has the label
+        # alone. A link that readers.json does not list, or a reader on a link whose named reader returns a file, stops everything
+        if "link_id" in r:
+            e = mlinks.get(r["link_id"])
+            if e is None:
+                raise Stop("a reader of the export came by a link_id that readers.json does not list for sheet %s (%s)" % (name, str(r["link_id"])[:12]))
+            if e["label"] != r.get("label") or e["kind"] != r["kind"]:
+                raise Stop("the export gives link_id %s with the label %s and kind %s; readers.json gives %s and %s" % (str(r["link_id"])[:12], r.get("label"), r["kind"], e["label"], e["kind"]))
+        else:
+            e = by_label.get(r.get("label"))
+            if e is None or e["kind"] != r["kind"]:
+                raise Stop("a reader of the export came by a link that readers.json does not list for sheet %s (label %s)" % (name, r.get("label")))
         if e["kind"] == "named" and e["how"] == "file":
             raise Stop("a reader of the export came by the named link %s, which readers.json gives as how file" % e["label"])
         readers.append((r, e))
