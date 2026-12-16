@@ -7,8 +7,10 @@ A reader of [addendum 2](../../ADDENDUM-2.md) may answer a sheet on a page inste
 | `worker/src/index.js` | the page, a Cloudflare Worker with a D1 database | `f784c3b28bb5c3a16734c7af790c150aae32717265faad7d9c70c60b737af5fb` |
 | `worker/schema.sql` | the two tables it keeps | `7689ccc51b498ad8775b2e41d11f58f9abe8305fa6164febf217a6b3eedeb843` |
 | `worker/test_readers.mjs` | its test, with SQLite in place of D1 | `448fab564dfd8e79cb1e92dbc6e09040a85c149eb5b8a076ce0f0c6b6cf3e8b2` |
-| `readers_tool.py` | the operator's side: the links, the configuration, and `returned`, which makes the returned sheets of the readers that count | `1a46493f498e715d1bbd5c8d13b9e64be180fb6077df7f6361686ceda2abfb42` |
+| `readers_tool.py` | the operator's side: the links, the configuration, `manifest`, which writes the public list of each sheet's links (`../readers.json`), and `returned`, which makes the returned sheets of the readers that count | `96112b0a6b95011f631ec1c2c42b2fad1075e988d71c0b220bdab9771f8c081b` |
 | `worker/src/private_config.js` | a placeholder for the file the operator makes at deploy time | |
+
+`../readers.json` is not in this folder: it is the list of the links of each sheet and of the rules `returned` applies, written by `readers_tool.py manifest`, and it is committed beside [`../sheets.json`](../sheets.json) before any sheet is given out (ADDENDUM-2.md, the change of 2026-12-16). `addendum2.py status` reads it.
 
 What the page shows a reader: one row at a time, in the sheet's order, with the row's question, its `context` when it has one, and the sheet's instruction. It is given the sheet and nothing else of REMORA's files, so it has no key and no vote to show.
 
