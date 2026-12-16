@@ -1,0 +1,48 @@
+{
+ "manifest": "yoriai-readers-manifest-v1",
+ "rules": {
+  "CAP": 40,
+  "MIN_MINUTES": 20,
+  "PANEL_PLACES": 2,
+  "PROLIFIC_DONE": [
+   "APPROVED",
+   "AWAITING REVIEW"
+  ]
+ },
+ "sheets": {
+  "A": {
+   "links": [
+    {
+     "how": "page",
+     "kind": "named",
+     "label": "named-A1",
+     "link_id": "286f73cb933e2a65385af7a96b8592670a8dc4c4099a2fb60fcd722be8c2263b"
+    },
+    {
+     "kind": "panel",
+     "label": "panel-A",
+     "link_id": "ce407e953f014a439217e164abb7cd6022f37110002b6108e526213811532d71",
+     "study_id": "6b1e5b6a1f5d2b29121843d5"
+    }
+   ],
+   "sheet_sha256": "cdd426a27df917a8a3c0583f42492a2b0649dbecc4689b591739e8f892a9847f"
+  },
+  "B": {
+   "links": [
+    {
+     "how": "page",
+     "kind": "named",
+     "label": "named-B1",
+     "link_id": "2fef8583b981dfc1df009a3418a5005bafde1f9746138663769feb9daa066ed1"
+    },
+    {
+     "kind": "panel",
+     "label": "panel-B",
+     "link_id": "194d522ca7ad17a65b7a4cefaddb727b5aa114f0b15d4bd9e738ec062cf487da",
+     "study_id": "6b1e5b8d87fcc60a4541ef12"
+    }
+   ],
+   "sheet_sha256": "aa358dfef2eb4821381512c4e8e110a658fad3089fba1fa4d50df178446c6c77"
+  }
+ }
+}
