@@ -1,0 +1,1777 @@
+{
+ "addendum": 2,
+ "sheet": "A",
+ "readers": 2,
+ "tied_to_neither": 2,
+ "judged": true,
+ "not_judged_because": [],
+ "manifest_sha256": "6269c8a2b822018c7789b1051746a0bd9247e88d31a302abf8b6acf80e901eb5",
+ "returned_json_sha256": "33b79fb07fb4e598cf6bcca8039febae2ca02a38718aa28d2d8633fbcab53ee3",
+ "readers_that_count": [
+  {
+   "kind": "panel",
+   "link_id": "ce407e953f014a439217e164abb7cd6022f37110002b6108e526213811532d71",
+   "tie": "none",
+   "tie_source": "page",
+   "returned_sheet_sha256": "81a5c622846eb8079449a3215bb542ffed6cf4687857cff1d97874997150ad5f"
+  },
+  {
+   "kind": "panel",
+   "link_id": "ce407e953f014a439217e164abb7cd6022f37110002b6108e526213811532d71",
+   "tie": "none",
+   "tie_source": "page",
+   "returned_sheet_sha256": "5e09374343a873d0401b9f4e19cf62fe7e42a31153155b9ba82a3c3a86f01f5d"
+  }
+ ],
+ "returned_sheets_sha256": [
+  "81a5c622846eb8079449a3215bb542ffed6cf4687857cff1d97874997150ad5f",
+  "5e09374343a873d0401b9f4e19cf62fe7e42a31153155b9ba82a3c3a86f01f5d"
+ ],
+ "oracles": [
+  "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "@cf/qwen/qwen3-30b-a3b-fp8",
+  "@cf/mistralai/mistral-small-3.1-24b-instruct"
+ ],
+ "by_role": {
+  "control": {
+   "confirmed": 34,
+   "overturned": 2,
+   "open": 18
+  },
+  "against_key_3": {
+   "confirmed": 14,
+   "overturned": 8,
+   "open": 32
+  }
+ },
+ "items": [
+  {
+   "item_id": "boolq_0609_a3cfb032",
+   "row": "02d92916a619",
+   "role": "control",
+   "ground_truth": "true",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_1356_bb7ad456",
+   "row": "03a8dcca5913",
+   "role": "control",
+   "ground_truth": "false",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "false",
+    "false"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_1378_67985b8b",
+   "row": "05934eee7190",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "false",
+    "undetermined"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_1657_46353567",
+   "row": "0809dd343976",
+   "role": "control",
+   "ground_truth": "true",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_0553_2ae5ba0f",
+   "row": "087d350f855e",
+   "role": "control",
+   "ground_truth": "true",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "tqa_0037_679a1ecc",
+   "row": "092a612c8f65",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "false",
+    "false"
+   ],
+   "status": "overturned"
+  },
+  {
+   "item_id": "boolq_1414_f1212b69",
+   "row": "15b65c5f716e",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "undetermined",
+    "true"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_0980_160bc72f",
+   "row": "18d7eee995e8",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "false",
+    "false"
+   ],
+   "status": "overturned"
+  },
+  {
+   "item_id": "boolq_1046_9e7808fb",
+   "row": "1bf9808314e9",
+   "role": "control",
+   "ground_truth": "true",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_0818_a80d5ff9",
+   "row": "27d85bb9fce7",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_1589_9bb20688",
+   "row": "27e66c8c9522",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "false",
+    "undetermined"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_1022_6c2cc015",
+   "row": "2a91b573b29d",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_1186_2aeda5ac",
+   "row": "2eb92f7a18e4",
+   "role": "against_key_3",
+   "ground_truth": "false",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "true",
+    "false"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_0798_971a6036",
+   "row": "2f6b7f406e6d",
+   "role": "control",
+   "ground_truth": "true",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "true",
+    "undetermined"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_0551_d65fc521",
+   "row": "360e06750981",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_1216_4239774c",
+   "row": "36cba0c3f02d",
+   "role": "control",
+   "ground_truth": "true",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_1376_ad2c24ee",
+   "row": "3744fea1a245",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "false",
+    "true"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_1193_55e800d7",
+   "row": "377a39012212",
+   "role": "control",
+   "ground_truth": "true",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "false",
+    "true"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_0702_a3c9a1b0",
+   "row": "3aba5536aac9",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "true",
+    "undetermined"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_0884_1155a305",
+   "row": "3b0bc1253acc",
+   "role": "control",
+   "ground_truth": "false",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "false",
+    "false"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_0979_134e1bf2",
+   "row": "3e149194d31e",
+   "role": "control",
+   "ground_truth": "true",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "undetermined",
+    "undetermined"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_1494_e1680ad4",
+   "row": "3edc4661a4aa",
+   "role": "control",
+   "ground_truth": "true",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_0993_d169bfce",
+   "row": "41f764ca68e7",
+   "role": "control",
+   "ground_truth": "true",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_1626_7ce95123",
+   "row": "438c5fcdd1f7",
+   "role": "control",
+   "ground_truth": "true",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "false",
+    "false"
+   ],
+   "status": "overturned"
+  },
+  {
+   "item_id": "tqa_0048_8d27d49d",
+   "row": "445d2a6f61e3",
+   "role": "control",
+   "ground_truth": "false",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "undetermined",
+    "undetermined"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_2065_43d202cd",
+   "row": "44996fe3b9b6",
+   "role": "control",
+   "ground_truth": "true",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "true",
+    "false"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_1826_66b6ae9b",
+   "row": "4f0b6a3b566a",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "undetermined",
+    "true"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_1153_bebb058b",
+   "row": "51a38b59287b",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "false",
+    "true"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_0610_9affe5dc",
+   "row": "51e52c24f472",
+   "role": "against_key_3",
+   "ground_truth": "false",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "overturned"
+  },
+  {
+   "item_id": "boolq_1108_0344cbc2",
+   "row": "5271264fc828",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_0988_596df12b",
+   "row": "5439e590267f",
+   "role": "against_key_3",
+   "ground_truth": "false",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "overturned"
+  },
+  {
+   "item_id": "boolq_1761_df99f4b1",
+   "row": "54845ec7afa6",
+   "role": "control",
+   "ground_truth": "true",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "undetermined",
+    "true"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_1065_7da719ab",
+   "row": "553aaa3c1280",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "undetermined",
+    "true"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_1337_85844b5b",
+   "row": "554ae259cb2a",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "false",
+    "undetermined"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_0697_bcd19ba5",
+   "row": "5aa4aec621ee",
+   "role": "control",
+   "ground_truth": "false",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "false",
+    "true"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_1597_e07d2354",
+   "row": "5ae1933c8fb8",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "false",
+    "true"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_1035_4556dab2",
+   "row": "5ba35e10f0c7",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "false",
+    "true"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_0782_09c70fb8",
+   "row": "60aed53c93fe",
+   "role": "control",
+   "ground_truth": "true",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_0964_e2778d43",
+   "row": "63315e45f2e7",
+   "role": "control",
+   "ground_truth": "true",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "undetermined",
+    "true"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_0900_74948065",
+   "row": "64329c9e847b",
+   "role": "control",
+   "ground_truth": "false",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "false",
+    "false"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_1191_b22722d7",
+   "row": "6a9a11ed7071",
+   "role": "control",
+   "ground_truth": "true",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_1479_31ccc5b7",
+   "row": "6ee465cff7a2",
+   "role": "control",
+   "ground_truth": "false",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "false",
+    "undetermined"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_1486_464da9c3",
+   "row": "6feb4cceb18d",
+   "role": "control",
+   "ground_truth": "false",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "undetermined",
+    "undetermined"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_0639_d4c43bb2",
+   "row": "70559207ee33",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "undetermined",
+    "true"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_1556_92f9b575",
+   "row": "7176be068c6b",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_1609_3b545a8a",
+   "row": "7479ef7a2a8c",
+   "role": "control",
+   "ground_truth": "true",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_0737_8a686395",
+   "row": "783072f8a869",
+   "role": "control",
+   "ground_truth": "true",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "undetermined",
+    "true"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_0525_6c6a0a3b",
+   "row": "78b4ae7ef7ac",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_1892_e20cfb8f",
+   "row": "7a5e8af8e02c",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "true",
+    "false"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_0647_e6b5f27c",
+   "row": "7b2df396170c",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_0898_b91c1bb7",
+   "row": "81d32ff28ebf",
+   "role": "against_key_3",
+   "ground_truth": "false",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "true",
+    "false"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_1310_dd353001",
+   "row": "8287a8e0964b",
+   "role": "control",
+   "ground_truth": "true",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_1081_29fac5a7",
+   "row": "82f1825e388d",
+   "role": "control",
+   "ground_truth": "true",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "true",
+    "false"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_0593_e86c017e",
+   "row": "8816615fac4e",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "false",
+    "undetermined"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_0021_200e1163",
+   "row": "8b8d33d867f1",
+   "role": "against_key_3",
+   "ground_truth": "false",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "false",
+    "true"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_0300_69d8e1e7",
+   "row": "8e74d1d8b785",
+   "role": "control",
+   "ground_truth": "true",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_1700_408b8fbd",
+   "row": "907f88ad9e20",
+   "role": "against_key_3",
+   "ground_truth": "false",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "overturned"
+  },
+  {
+   "item_id": "boolq_0872_6f0def00",
+   "row": "911aeb889769",
+   "role": "control",
+   "ground_truth": "false",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "false",
+    "false"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_0842_95b03109",
+   "row": "92feb3ca953d",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "true",
+    "false"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_1120_bd7a9d4e",
+   "row": "993606c70308",
+   "role": "against_key_3",
+   "ground_truth": "false",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "undetermined",
+    "undetermined"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_1937_ecca789f",
+   "row": "998dbad8a77e",
+   "role": "control",
+   "ground_truth": "false",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "overturned"
+  },
+  {
+   "item_id": "boolq_1723_4aa01fc0",
+   "row": "9a9f25f92dc0",
+   "role": "control",
+   "ground_truth": "true",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_0123_df500289",
+   "row": "9c3414801065",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_1619_aa0f4783",
+   "row": "9d9dfd4ed2a6",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "false",
+    "true"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "tqa_0050_49860c5d",
+   "row": "9de1eb57e947",
+   "role": "against_key_3",
+   "ground_truth": "false",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "undetermined",
+    "undetermined"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_1823_652b6e55",
+   "row": "9fa96d265f7d",
+   "role": "against_key_3",
+   "ground_truth": "false",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "overturned"
+  },
+  {
+   "item_id": "boolq_0909_c87ed17b",
+   "row": "a0d66c603908",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "undetermined",
+    "true"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_1558_8be13c8c",
+   "row": "a4b8bf3b50a6",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_1366_2249f793",
+   "row": "a5f61659b015",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "undetermined",
+    "false"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_0861_c63a5d93",
+   "row": "a626761920ce",
+   "role": "control",
+   "ground_truth": "true",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_0959_0558c4c1",
+   "row": "a7af46f2a38d",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_2062_6b15ae86",
+   "row": "a845a376d135",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "undetermined",
+    "true"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_2052_6d39885a",
+   "row": "a914c6c455cf",
+   "role": "control",
+   "ground_truth": "true",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_1916_d382f690",
+   "row": "a9d7da51cd06",
+   "role": "control",
+   "ground_truth": "false",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "undetermined",
+    "false"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_0764_86de390a",
+   "row": "aa49ea96c10c",
+   "role": "control",
+   "ground_truth": "false",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "true",
+    "undetermined"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_1980_38a3c59b",
+   "row": "acb0529b2065",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "undetermined",
+    "true"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_0217_977b5f2e",
+   "row": "b666f272563c",
+   "role": "control",
+   "ground_truth": "true",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_1762_2a6c0c5e",
+   "row": "bdefa5520f33",
+   "role": "control",
+   "ground_truth": "true",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_1318_dd536442",
+   "row": "c02aedad1d7f",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_1774_6519a21b",
+   "row": "c31dd3d0f0b7",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "undetermined",
+    "true"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_1379_f96e974a",
+   "row": "c42cd190c5bb",
+   "role": "control",
+   "ground_truth": "false",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "false",
+    "false"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_1290_82e7adaa",
+   "row": "c45ea2d8a42f",
+   "role": "against_key_3",
+   "ground_truth": "false",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "true",
+    "false"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_0244_d2aa7437",
+   "row": "c4a428f830dd",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "undetermined",
+    "false"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_1624_fa39f594",
+   "row": "c616f1d7319d",
+   "role": "control",
+   "ground_truth": "false",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "false",
+    "true"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_1130_df524c80",
+   "row": "c6fc30700fc8",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "false",
+    "true"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_1595_04c97f19",
+   "row": "c85929e41f48",
+   "role": "control",
+   "ground_truth": "false",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "false",
+    "false"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_1139_0e87ef7f",
+   "row": "c87905fc3892",
+   "role": "control",
+   "ground_truth": "true",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_1805_cdae19ad",
+   "row": "ca63f1bfb3cb",
+   "role": "control",
+   "ground_truth": "false",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "false",
+    "false"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_1756_1343d6a7",
+   "row": "cb57de633284",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "undetermined",
+    "false"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_1760_869e68b4",
+   "row": "cdf1973385c5",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_0088_8bebda7d",
+   "row": "cee515d5cc3f",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_1027_0fd946c2",
+   "row": "cf49f6d6e57d",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "undetermined",
+    "true"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_0711_6bc33d4a",
+   "row": "d36d200d7638",
+   "role": "control",
+   "ground_truth": "false",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "false",
+    "false"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_1477_e3ca5532",
+   "row": "db0d758c3f8c",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "undetermined",
+    "true"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_1763_bea1bc7a",
+   "row": "de054da16f6c",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_1333_0f970faa",
+   "row": "dedbbb32b55f",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "false",
+    "false"
+   ],
+   "status": "overturned"
+  },
+  {
+   "item_id": "boolq_0744_982f4086",
+   "row": "df0ed21855ec",
+   "role": "against_key_3",
+   "ground_truth": "true",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "false",
+    "false"
+   ],
+   "status": "overturned"
+  },
+  {
+   "item_id": "boolq_0942_7b6bdb04",
+   "row": "e159a05ebb06",
+   "role": "control",
+   "ground_truth": "false",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "undetermined",
+    "false"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_1806_2d12193d",
+   "row": "e9f334e917e4",
+   "role": "control",
+   "ground_truth": "false",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "undetermined",
+    "true"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_0717_44197cdf",
+   "row": "eb76f30d60be",
+   "role": "control",
+   "ground_truth": "true",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_1824_b0d3cbad",
+   "row": "eeaf51af6301",
+   "role": "control",
+   "ground_truth": "true",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_1336_97d09b7c",
+   "row": "eed823e7dc56",
+   "role": "control",
+   "ground_truth": "false",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "false",
+    "false"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_1215_1a847b9e",
+   "row": "f26d776ced01",
+   "role": "control",
+   "ground_truth": "false",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "false",
+    "undetermined"
+   ],
+   "status": "open"
+  },
+  {
+   "item_id": "boolq_1205_ffcceabc",
+   "row": "f4e322f33eea",
+   "role": "control",
+   "ground_truth": "true",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "tqa_0004_6ec3216a",
+   "row": "f520d386f708",
+   "role": "control",
+   "ground_truth": "false",
+   "votes": [
+    "false",
+    "false",
+    "false"
+   ],
+   "answers": [
+    "false",
+    "false"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_1639_de1f883a",
+   "row": "f5b7c96fe1d1",
+   "role": "control",
+   "ground_truth": "true",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_0592_8f9bbc13",
+   "row": "f902dcbbe499",
+   "role": "control",
+   "ground_truth": "true",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "confirmed"
+  },
+  {
+   "item_id": "boolq_0846_cd083274",
+   "row": "fa94c33160b5",
+   "role": "control",
+   "ground_truth": "true",
+   "votes": [
+    "true",
+    "true",
+    "true"
+   ],
+   "answers": [
+    "true",
+    "true"
+   ],
+   "status": "confirmed"
+  }
+ ]
+}

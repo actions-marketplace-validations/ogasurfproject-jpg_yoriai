@@ -1,6 +1,6 @@
 # Addendum 2: what has run so far
 
-[`ADDENDUM-2.md`](../ADDENDUM-2.md) fixes how the answer key is checked. This folder holds what its steps write, unchanged, as each step is done. So far only step 0 has run. No sheet has gone to a reader, no reader is fixed, and no item has been judged.
+[`ADDENDUM-2.md`](../ADDENDUM-2.md) fixes how the answer key is checked. This folder holds what its steps write, unchanged, as each step is done. All steps have now run: step 0 on 2026-12-13, step 1 (who reads) on 2026-12-18 in [issue #8](https://github.com/ogasurfproject-jpg/yoriai/issues/8), and steps 2 and 3 on 2026-12-18. The results are in the last three sections below.
 
 ## Step 0, the key against BoolQ's own labels
 
@@ -57,3 +57,59 @@ python3 addendum2.py step0 --data remora-A --boolq boolq --out step0.json
 ```
 
 from this folder's parent, `replications/remora-sap-v3/`. The file it writes has the SHA-256 above.
+
+## Step 1, who read
+
+Neither sheet had a named reader. Each sheet was read by two readers from Prolific, found by the panel rule that [issue #8](https://github.com/ogasurfproject-jpg/yoriai/issues/8) fixed before any sheet went out. Both studies opened on 2026-12-18, sheet A at 09:05 UTC and sheet B at 09:06 UTC, with two places each. All four readers submitted, all four count, and all four answered "none" to the question about ties. So both sheets have two counted readers tied to neither side, and both are judged.
+
+| Sheet | Reader | Answered | Minutes | Changed | Returned sheet SHA-256 |
+|---|---|---|---|---|---|
+| A | 1 | 108 of 108 | 48.5 | 3 | `81a5c622846eb8079449a3215bb542ffed6cf4687857cff1d97874997150ad5f` |
+| A | 2 | 108 of 108 | 67.1 | 2 | `5e09374343a873d0401b9f4e19cf62fe7e42a31153155b9ba82a3c3a86f01f5d` |
+| B | 1 | 132 of 132 | 86.2 | 1 | `eb8d3613f34ea977ef47d597948b0851984c28d3250a1639b9099f8672722bc6` |
+| B | 2 | 132 of 132 | 94.1 | 2 | `54976c1b4e2dfd1463638fb753ce232a5c3edd6030499a8bd67f327f50837b6d` |
+
+These SHA-256 were posted in [issue #8](https://github.com/ogasurfproject-jpg/yoriai/issues/8#issuecomment-7838982760) at 11:26 UTC, before the sheets were compared with the key.
+
+## Step 2, the key against the readers
+
+| Items | Confirmed | Overturned | Open |
+|---|---|---|---|
+| all three oracles against the key (sheet A) | 14 | 8 | 32 |
+| two oracles against the key (sheet B) | 11 | 4 | 20 |
+| one oracle against the key (sheet B) | 37 | 5 | 29 |
+| controls, no oracle against the key (sheets A and B) | 51 | 3 | 26 |
+
+Of the 54 items on which all three oracles differ from `ground_truth`, the two readers both kept the key on 14 and both went against it on 8. On the other 32 they differ, or at least one answered `undetermined`, so those stay open. On the controls, where all three oracles agree with the key, both readers went against it on 3 of 80.
+
+## Step 3, the recounts
+
+The `complete` scope, 965 items. Accuracy is given for Llama, Qwen and Mistral in that order.
+
+| Row | Items | Accuracy | Majority | Mean error phi | Effective voters | All wrong | Expected if independent |
+|---|---|---|---|---|---|---|---|
+| as planned (README.md) | 965 | 0.903, 0.894, 0.889 | 0.908 | 0.610 | 1.221 | 54 | 1.102 |
+| recount 1: overturned keys flipped | 965 | 0.907, 0.898, 0.895 | 0.912 | 0.593 | 1.221 | 49 | 0.957 |
+| recount 2: overturned flipped, open left out | 858 | 0.953, 0.951, 0.951 | 0.962 | 0.517 | 1.127 | 17 | 0.096 |
+| sensitivity: overturned and open flipped | 965 | 0.899, 0.904, 0.907 | 0.909 | 0.581 | 1.221 | 43 | 0.872 |
+
+The all-wrong count of recount 1 is 54 less the 8 overturned, plus the 3 overturned controls, on which all three oracles now differ from the key. Recount 2 leaves out the 107 open items. Every other number of each row is in `recount.json`.
+
+**What this says.** Some of the 54 were wrong keys: the readers overturned 8 of them. But fixing the keys they overturned moves the all-wrong count from 54 to 49 against about 1 expected, and the mean error phi from 0.610 to 0.593. Even with every open item left out, 17 items remain on which all three oracles go against the answer both readers gave, against about 0.1 expected. Bad keys explain only a small part of the shared failures.
+
+**What this does not say.** Two readers per sheet is a small panel, and an open item is not a wrong key. The sensitivity row is not a bound: flipping a key can move a number either way.
+
+| File | What | SHA-256 |
+|---|---|---|
+| `answers_A_1.json`, `answers_A_2.json`, `answers_B_1.json`, `answers_B_2.json` | each counted reader's answers by row, with the SHA-256 of the sheet as returned | `f9826233545f16fbb8e56d4902b707965521005dd9b278e85db367c995ef64c3`, `cec02758c8bac10c1ba0ab523f4f0df2aa19db43694864103b0a352071b42fce`, `649301e6f9052cad4da0ef07f91055e8efe1d080d0f0f13e2aae91a82968250d`, `3d4c367df13acf53567493ad5111eacb1f9bc9f4f79511f645a627cacd3dc7c1` |
+| `status_A.json`, `status_B.json` | the table of step 2: every judged item with its key, the three votes, both readers' answers and its status | `d468f016351f0ad20a42c3d0146262fdcda1fd02578c34584d022d87f66ab139`, `7b36621e9b9147040278f27713510c942e1ac67d27075f7e67e31d2f841818fe` |
+| `recount.json` | the four rows above, in full | `cf078a52e4506e38140bbbaa6cb4f925f92b972367b03ede9e9e5e31f1628e24` |
+
+To recount from the two status files, from the parent folder:
+
+```
+python3 addendum2.py download remora-A
+python3 addendum2.py recount --data remora-A --status addendum-2/status_A.json addendum-2/status_B.json --out recount.json
+```
+
+It writes a file with the SHA-256 above.

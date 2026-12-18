@@ -1,0 +1,535 @@
+{
+ "addendum": 2,
+ "sheet": "B",
+ "returned_sheet_sha256": "eb8d3613f34ea977ef47d597948b0851984c28d3250a1639b9099f8672722bc6",
+ "answers": [
+  {
+   "row": "000766b48a25",
+   "answer": "false"
+  },
+  {
+   "row": "017f787c4ac7",
+   "answer": "true"
+  },
+  {
+   "row": "02552f789e28",
+   "answer": "undetermined"
+  },
+  {
+   "row": "0332dbb5a474",
+   "answer": "undetermined"
+  },
+  {
+   "row": "033fd90cb6f3",
+   "answer": "false"
+  },
+  {
+   "row": "061c459c7d05",
+   "answer": "true"
+  },
+  {
+   "row": "08bca8da653b",
+   "answer": "true"
+  },
+  {
+   "row": "09e4575b70d7",
+   "answer": "undetermined"
+  },
+  {
+   "row": "09eed36e4ed6",
+   "answer": "undetermined"
+  },
+  {
+   "row": "0d447b7b7fbc",
+   "answer": "true"
+  },
+  {
+   "row": "0ee97b54c74f",
+   "answer": "undetermined"
+  },
+  {
+   "row": "0f2efa109dc1",
+   "answer": "undetermined"
+  },
+  {
+   "row": "138c09d1b0ca",
+   "answer": "true"
+  },
+  {
+   "row": "1618eb5446e3",
+   "answer": "true"
+  },
+  {
+   "row": "185414e7856b",
+   "answer": "true"
+  },
+  {
+   "row": "1a0b01f67d15",
+   "answer": "true"
+  },
+  {
+   "row": "1a339a600f19",
+   "answer": "undetermined"
+  },
+  {
+   "row": "1a8e85c52193",
+   "answer": "true"
+  },
+  {
+   "row": "1b5731c62a46",
+   "answer": "true"
+  },
+  {
+   "row": "1b78de797179",
+   "answer": "true"
+  },
+  {
+   "row": "2969b413be1f",
+   "answer": "true"
+  },
+  {
+   "row": "2ba02151252a",
+   "answer": "undetermined"
+  },
+  {
+   "row": "2bb268a36566",
+   "answer": "true"
+  },
+  {
+   "row": "2e3090ab1c71",
+   "answer": "true"
+  },
+  {
+   "row": "2e6b245f564a",
+   "answer": "true"
+  },
+  {
+   "row": "2f1568084b59",
+   "answer": "true"
+  },
+  {
+   "row": "2fce00f092e0",
+   "answer": "true"
+  },
+  {
+   "row": "319708aea0bb",
+   "answer": "true"
+  },
+  {
+   "row": "3239b8dcd6aa",
+   "answer": "true"
+  },
+  {
+   "row": "33920e28651d",
+   "answer": "true"
+  },
+  {
+   "row": "3439aa798c71",
+   "answer": "undetermined"
+  },
+  {
+   "row": "37598b1dc5e5",
+   "answer": "true"
+  },
+  {
+   "row": "3990d9cd7b7b",
+   "answer": "false"
+  },
+  {
+   "row": "3a58a3397ab1",
+   "answer": "true"
+  },
+  {
+   "row": "3ab214efe49e",
+   "answer": "true"
+  },
+  {
+   "row": "3c044217e08a",
+   "answer": "undetermined"
+  },
+  {
+   "row": "3da44e31dacb",
+   "answer": "undetermined"
+  },
+  {
+   "row": "40066d4a7f6a",
+   "answer": "true"
+  },
+  {
+   "row": "47203cb6ded1",
+   "answer": "true"
+  },
+  {
+   "row": "4787ef003b79",
+   "answer": "false"
+  },
+  {
+   "row": "4975555db0da",
+   "answer": "true"
+  },
+  {
+   "row": "4d7d125cb17e",
+   "answer": "false"
+  },
+  {
+   "row": "4db3bd4069fa",
+   "answer": "false"
+  },
+  {
+   "row": "522f8224b405",
+   "answer": "undetermined"
+  },
+  {
+   "row": "524df70eb72b",
+   "answer": "true"
+  },
+  {
+   "row": "53ffb0cef52c",
+   "answer": "true"
+  },
+  {
+   "row": "56128b6edf30",
+   "answer": "true"
+  },
+  {
+   "row": "56a3c5a1b3ed",
+   "answer": "true"
+  },
+  {
+   "row": "58b94ea6e4e4",
+   "answer": "false"
+  },
+  {
+   "row": "5bfaed4595a5",
+   "answer": "undetermined"
+  },
+  {
+   "row": "61862eb1caab",
+   "answer": "undetermined"
+  },
+  {
+   "row": "62e1985e099a",
+   "answer": "true"
+  },
+  {
+   "row": "6351cd633452",
+   "answer": "undetermined"
+  },
+  {
+   "row": "63b99a5d2d68",
+   "answer": "true"
+  },
+  {
+   "row": "6c1b43a5327d",
+   "answer": "true"
+  },
+  {
+   "row": "760dc03c247a",
+   "answer": "false"
+  },
+  {
+   "row": "7abfac42a640",
+   "answer": "true"
+  },
+  {
+   "row": "7c34c3106f53",
+   "answer": "true"
+  },
+  {
+   "row": "7f8c97481595",
+   "answer": "undetermined"
+  },
+  {
+   "row": "8348998e5d35",
+   "answer": "undetermined"
+  },
+  {
+   "row": "839b29c15fe1",
+   "answer": "true"
+  },
+  {
+   "row": "83b32c98eb9b",
+   "answer": "true"
+  },
+  {
+   "row": "846bf5bc405e",
+   "answer": "true"
+  },
+  {
+   "row": "857218d32519",
+   "answer": "true"
+  },
+  {
+   "row": "858405954edb",
+   "answer": "true"
+  },
+  {
+   "row": "86f88b1b3629",
+   "answer": "undetermined"
+  },
+  {
+   "row": "8966e834a520",
+   "answer": "undetermined"
+  },
+  {
+   "row": "8a089c2cb105",
+   "answer": "true"
+  },
+  {
+   "row": "8ae9df8a8799",
+   "answer": "false"
+  },
+  {
+   "row": "8d6cec1fbe1f",
+   "answer": "true"
+  },
+  {
+   "row": "8eca10c8a1a3",
+   "answer": "false"
+  },
+  {
+   "row": "8f9901926d69",
+   "answer": "true"
+  },
+  {
+   "row": "927b0a442fca",
+   "answer": "undetermined"
+  },
+  {
+   "row": "9a5b1c70b0d3",
+   "answer": "true"
+  },
+  {
+   "row": "9a7051778fa6",
+   "answer": "true"
+  },
+  {
+   "row": "9abdae7d7479",
+   "answer": "true"
+  },
+  {
+   "row": "9bebbcd91ed2",
+   "answer": "undetermined"
+  },
+  {
+   "row": "9e80cf5077d4",
+   "answer": "true"
+  },
+  {
+   "row": "9edf273949bb",
+   "answer": "false"
+  },
+  {
+   "row": "9f58509f22ea",
+   "answer": "true"
+  },
+  {
+   "row": "a11c4e46402f",
+   "answer": "undetermined"
+  },
+  {
+   "row": "a4e1fc3c60af",
+   "answer": "undetermined"
+  },
+  {
+   "row": "a9eb11f07251",
+   "answer": "undetermined"
+  },
+  {
+   "row": "aa180cd4c1f9",
+   "answer": "true"
+  },
+  {
+   "row": "ab8fc99ef7c4",
+   "answer": "false"
+  },
+  {
+   "row": "ac40c61894de",
+   "answer": "true"
+  },
+  {
+   "row": "ac703ea459b0",
+   "answer": "true"
+  },
+  {
+   "row": "aea24f8e4b3e",
+   "answer": "undetermined"
+  },
+  {
+   "row": "af10d99f6637",
+   "answer": "true"
+  },
+  {
+   "row": "b07a170726ad",
+   "answer": "false"
+  },
+  {
+   "row": "b6dfea52c064",
+   "answer": "true"
+  },
+  {
+   "row": "b7e72f1afef9",
+   "answer": "true"
+  },
+  {
+   "row": "bc71b77b96c1",
+   "answer": "undetermined"
+  },
+  {
+   "row": "bd11ab454358",
+   "answer": "true"
+  },
+  {
+   "row": "c07cee494ca4",
+   "answer": "undetermined"
+  },
+  {
+   "row": "c0ab598ef4a5",
+   "answer": "true"
+  },
+  {
+   "row": "c268859885d5",
+   "answer": "true"
+  },
+  {
+   "row": "c2a1bc75e1b0",
+   "answer": "undetermined"
+  },
+  {
+   "row": "c2a77a3cbf4b",
+   "answer": "true"
+  },
+  {
+   "row": "c500c29c571d",
+   "answer": "true"
+  },
+  {
+   "row": "c607ad9ddbc6",
+   "answer": "undetermined"
+  },
+  {
+   "row": "c66748cedc0b",
+   "answer": "true"
+  },
+  {
+   "row": "c6f4c300cfda",
+   "answer": "true"
+  },
+  {
+   "row": "c8ee2734ffe8",
+   "answer": "true"
+  },
+  {
+   "row": "c98a7c93d06f",
+   "answer": "undetermined"
+  },
+  {
+   "row": "d04e527e2152",
+   "answer": "true"
+  },
+  {
+   "row": "d836ae3c6658",
+   "answer": "true"
+  },
+  {
+   "row": "d90ef91fa70c",
+   "answer": "undetermined"
+  },
+  {
+   "row": "d9e4cdecd163",
+   "answer": "false"
+  },
+  {
+   "row": "d9efaec3dec6",
+   "answer": "undetermined"
+  },
+  {
+   "row": "da4e0a37e2d3",
+   "answer": "false"
+  },
+  {
+   "row": "da9128accb5f",
+   "answer": "true"
+  },
+  {
+   "row": "ddcdb3f049e5",
+   "answer": "true"
+  },
+  {
+   "row": "deb964f6337a",
+   "answer": "undetermined"
+  },
+  {
+   "row": "e050358c9bf3",
+   "answer": "false"
+  },
+  {
+   "row": "e067eef3ca75",
+   "answer": "undetermined"
+  },
+  {
+   "row": "e2c11e0243de",
+   "answer": "true"
+  },
+  {
+   "row": "e319f74fc755",
+   "answer": "true"
+  },
+  {
+   "row": "e7e98d4e2230",
+   "answer": "false"
+  },
+  {
+   "row": "e843b4a585fe",
+   "answer": "false"
+  },
+  {
+   "row": "e89afcb8dc56",
+   "answer": "true"
+  },
+  {
+   "row": "eac9bcf6d240",
+   "answer": "true"
+  },
+  {
+   "row": "ec699dc02615",
+   "answer": "true"
+  },
+  {
+   "row": "ecbb39873485",
+   "answer": "undetermined"
+  },
+  {
+   "row": "ed0d29e05af8",
+   "answer": "undetermined"
+  },
+  {
+   "row": "eeec85cbb82d",
+   "answer": "true"
+  },
+  {
+   "row": "ef2776b0b667",
+   "answer": "false"
+  },
+  {
+   "row": "f350c077f88e",
+   "answer": "false"
+  },
+  {
+   "row": "f509601d7dcf",
+   "answer": "true"
+  },
+  {
+   "row": "f6c0f5609d8a",
+   "answer": "true"
+  },
+  {
+   "row": "f98fc48dab78",
+   "answer": "undetermined"
+  },
+  {
+   "row": "fdaa7aab2e03",
+   "answer": "undetermined"
+  }
+ ]
+}
