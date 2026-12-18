@@ -1,0 +1,257 @@
+{
+ "addendum": 2,
+ "by_role": {
+  "against_key_1": {
+   "confirmed": 37,
+   "open": 29,
+   "overturned": 5
+  },
+  "against_key_2": {
+   "confirmed": 11,
+   "open": 20,
+   "overturned": 4
+  },
+  "against_key_3": {
+   "confirmed": 14,
+   "open": 32,
+   "overturned": 8
+  },
+  "control": {
+   "confirmed": 51,
+   "open": 26,
+   "overturned": 3
+  }
+ },
+ "complete_as_planned": {
+  "abstain_rate": "0.000",
+  "all_wrong_if_independent": {
+   "errors": {
+    "@cf/meta/llama-3.3-70b-instruct-fp8-fast": 94,
+    "@cf/mistralai/mistral-small-3.1-24b-instruct": 107,
+    "@cf/qwen/qwen3-30b-a3b-fp8": 102
+   },
+   "expected": "1.102",
+   "expected_fraction": "1025916/931225",
+   "items": 965
+  },
+  "effective_voters": "1.221",
+  "effective_voters_answered": "1.221",
+  "gold": {
+   "accuracy": {
+    "@cf/meta/llama-3.3-70b-instruct-fp8-fast": "0.903",
+    "@cf/mistralai/mistral-small-3.1-24b-instruct": "0.889",
+    "@cf/qwen/qwen3-30b-a3b-fp8": "0.894"
+   },
+   "best_single_accuracy": "0.903",
+   "kish_effective_voters": "1.352",
+   "majority_accuracy": "0.908",
+   "mean_error_phi": "0.610",
+   "pairs_used": 3,
+   "questions": 965,
+   "split_questions": 0
+  },
+  "item_baseline": {
+   "draws": 2000,
+   "mean": "1.221",
+   "p2_5": "1.221",
+   "p97_5": "1.221"
+  },
+  "item_baseline_position": "within",
+  "joint_errors": {
+   "all_wrong": 54,
+   "all_wrong_share": "0.056",
+   "kish_above_voters": false,
+   "pairs_possible": 3,
+   "questions": 965
+  },
+  "js_matches_python": true,
+  "mean_pairwise_agreement": "0.927",
+  "measured": true,
+  "output_sha256": "cdcbf6ba3d4dfda7fce8915501b963cdd1114766f9e3ca2b3f4e85cebdc34f49",
+  "questions": 965,
+  "seed": "yoriai-remora-sap-v3|complete",
+  "shuffle_baseline": {
+   "draws": 2000,
+   "mean": "2.993",
+   "p2_5": "2.979",
+   "p97_5": "2.999"
+  },
+  "voters": 3
+ },
+ "judged_items": 240,
+ "not_judged_complete_items": 725,
+ "partial": false,
+ "recount_1_overturned_flipped": {
+  "abstain_rate": "0.000",
+  "all_wrong_if_independent": {
+   "errors": {
+    "@cf/meta/llama-3.3-70b-instruct-fp8-fast": 90,
+    "@cf/mistralai/mistral-small-3.1-24b-instruct": 101,
+    "@cf/qwen/qwen3-30b-a3b-fp8": 98
+   },
+   "expected": "0.957",
+   "expected_fraction": "178164/186245",
+   "items": 965
+  },
+  "effective_voters": "1.221",
+  "effective_voters_answered": "1.221",
+  "gold": {
+   "accuracy": {
+    "@cf/meta/llama-3.3-70b-instruct-fp8-fast": "0.907",
+    "@cf/mistralai/mistral-small-3.1-24b-instruct": "0.895",
+    "@cf/qwen/qwen3-30b-a3b-fp8": "0.898"
+   },
+   "best_single_accuracy": "0.907",
+   "kish_effective_voters": "1.373",
+   "majority_accuracy": "0.912",
+   "mean_error_phi": "0.593",
+   "pairs_used": 3,
+   "questions": 965,
+   "split_questions": 0
+  },
+  "item_baseline": {
+   "draws": 2000,
+   "mean": "1.221",
+   "p2_5": "1.221",
+   "p97_5": "1.221"
+  },
+  "item_baseline_position": "within",
+  "joint_errors": {
+   "all_wrong": 49,
+   "all_wrong_share": "0.051",
+   "kish_above_voters": false,
+   "pairs_possible": 3,
+   "questions": 965
+  },
+  "js_matches_python": true,
+  "mean_pairwise_agreement": "0.927",
+  "measured": true,
+  "output_sha256": "b9d4693984335e2db39f089af565ef11bfda2c96795733f208ecf30f37047976",
+  "questions": 965,
+  "seed": "yoriai-remora-sap-v3|complete",
+  "shuffle_baseline": {
+   "draws": 2000,
+   "mean": "2.993",
+   "p2_5": "2.979",
+   "p97_5": "2.999"
+  },
+  "voters": 3
+ },
+ "recount_2_overturned_flipped_open_left_out": {
+  "abstain_rate": "0.000",
+  "all_wrong_if_independent": {
+   "errors": {
+    "@cf/meta/llama-3.3-70b-instruct-fp8-fast": 40,
+    "@cf/mistralai/mistral-small-3.1-24b-instruct": 42,
+    "@cf/qwen/qwen3-30b-a3b-fp8": 42
+   },
+   "expected": "0.096",
+   "expected_fraction": "1960/20449",
+   "items": 858
+  },
+  "effective_voters": "1.127",
+  "effective_voters_answered": "1.127",
+  "gold": {
+   "accuracy": {
+    "@cf/meta/llama-3.3-70b-instruct-fp8-fast": "0.953",
+    "@cf/mistralai/mistral-small-3.1-24b-instruct": "0.951",
+    "@cf/qwen/qwen3-30b-a3b-fp8": "0.951"
+   },
+   "best_single_accuracy": "0.953",
+   "kish_effective_voters": "1.475",
+   "majority_accuracy": "0.962",
+   "mean_error_phi": "0.517",
+   "pairs_used": 3,
+   "questions": 858,
+   "split_questions": 0
+  },
+  "item_baseline": {
+   "draws": 2000,
+   "mean": "1.127",
+   "p2_5": "1.127",
+   "p97_5": "1.127"
+  },
+  "item_baseline_position": "within",
+  "joint_errors": {
+   "all_wrong": 17,
+   "all_wrong_share": "0.020",
+   "kish_above_voters": false,
+   "pairs_possible": 3,
+   "questions": 858
+  },
+  "js_matches_python": true,
+  "mean_pairwise_agreement": "0.956",
+  "measured": true,
+  "output_sha256": "94cb723dbc9885ff0579d87a98c9914926ef7e304fe4e3d4089e1d5edd61365e",
+  "questions": 858,
+  "seed": "yoriai-remora-sap-v3|complete",
+  "shuffle_baseline": {
+   "draws": 2000,
+   "mean": "2.990",
+   "p2_5": "2.970",
+   "p97_5": "2.999"
+  },
+  "voters": 3
+ },
+ "sensitivity_overturned_and_open_flipped": {
+  "abstain_rate": "0.000",
+  "all_wrong_if_independent": {
+   "errors": {
+    "@cf/meta/llama-3.3-70b-instruct-fp8-fast": 97,
+    "@cf/mistralai/mistral-small-3.1-24b-instruct": 90,
+    "@cf/qwen/qwen3-30b-a3b-fp8": 93
+   },
+   "expected": "0.872",
+   "expected_fraction": "162378/186245",
+   "items": 965
+  },
+  "effective_voters": "1.221",
+  "effective_voters_answered": "1.221",
+  "gold": {
+   "accuracy": {
+    "@cf/meta/llama-3.3-70b-instruct-fp8-fast": "0.899",
+    "@cf/mistralai/mistral-small-3.1-24b-instruct": "0.907",
+    "@cf/qwen/qwen3-30b-a3b-fp8": "0.904"
+   },
+   "best_single_accuracy": "0.907",
+   "kish_effective_voters": "1.387",
+   "majority_accuracy": "0.909",
+   "mean_error_phi": "0.581",
+   "pairs_used": 3,
+   "questions": 965,
+   "split_questions": 0
+  },
+  "item_baseline": {
+   "draws": 2000,
+   "mean": "1.221",
+   "p2_5": "1.221",
+   "p97_5": "1.221"
+  },
+  "item_baseline_position": "within",
+  "joint_errors": {
+   "all_wrong": 43,
+   "all_wrong_share": "0.045",
+   "kish_above_voters": false,
+   "pairs_possible": 3,
+   "questions": 965
+  },
+  "js_matches_python": true,
+  "mean_pairwise_agreement": "0.927",
+  "measured": true,
+  "output_sha256": "478f0c22d8c676811066b814beff747371de9bfcee670d2bdcbe1f4634e54c31",
+  "questions": 965,
+  "seed": "yoriai-remora-sap-v3|complete",
+  "shuffle_baseline": {
+   "draws": 2000,
+   "mean": "2.993",
+   "p2_5": "2.979",
+   "p97_5": "2.999"
+  },
+  "voters": 3
+ },
+ "sheets_in": [
+  "A",
+  "B"
+ ],
+ "sheets_not_judged": []
+}
