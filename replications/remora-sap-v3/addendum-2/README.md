@@ -71,6 +71,17 @@ Neither sheet had a named reader. Each sheet was read by two readers from Prolif
 
 These SHA-256 were posted in [issue #8](https://github.com/ogasurfproject-jpg/yoriai/issues/8#issuecomment-7838982760) at 11:26 UTC, before the sheets were compared with the key.
 
+On the controls of their sheet, where all three oracles agree with the key, reader 1 of sheet A agrees with the key on 41 of 54 (9 undetermined) and reader 2 on 40 of 54 (7 undetermined). On sheet B, reader 1 agrees on 19 of 26 (5 undetermined) and reader 2 on 22 of 26 (none undetermined).
+
+The exports the rule was applied to, as they were then:
+
+| Export | Sheet A | Sheet B |
+|---|---|---|
+| the page's export of the sheet | `b838ab306ec301743be24ea713f95d939f3c3fb87aaad1d14c240fc19b2ed6eb` | `9fd349db5fe8b151ff11d7aa9d6e0314cd3f786785b7a666deea1a264a584f46` |
+| the panel's export of the study | `8ced71d8497a39780cd03d78d6a2af5c417e9f5264b6b0fb12fd81f9545b5731` | `886c05d87f84a6251bcf3543e5b032ea4fa9208e3f350e9a1592d14e735c6066` |
+
+The exports themselves are not published: they hold the readers' panel IDs.
+
 ## Step 2, the key against the readers
 
 | Items | Confirmed | Overturned | Open |
@@ -112,4 +123,4 @@ python3 addendum2.py download remora-A
 python3 addendum2.py recount --data remora-A --status addendum-2/status_A.json addendum-2/status_B.json --out recount.json
 ```
 
-It writes a file with the SHA-256 above.
+It writes a file with the SHA-256 above. The workflow [`addendum2.yml`](../addendum2.yml) does the same recount in this repository's GitHub Actions and stops unless the file it writes is this one, byte for byte.
