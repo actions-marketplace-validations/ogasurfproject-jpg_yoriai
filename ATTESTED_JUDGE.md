@@ -35,6 +35,11 @@ The canonical JSON of `{messages, max_tokens, stream: false, ...generation.reque
 n_probs 0, chat_template_kwargs {enable_thinking: false}`. Canonical JSON has no fractions, so a non-whole setting
 (for example `min_p 0.05`) cannot be named; the fixed setting does not need one.
 
+That was the setting of the first runs. From the image of `enclave/JUDGE_PLAN_3.md` on, the setting also holds `grammar`, a
+llama.cpp grammar that allows only the JSON form the questions ask for: a question id, one of the options, and a reason of
+at most 200 characters. The model chooses what stands in those places. A request is still nothing but the fixed setting and
+the messages, the setting is in the boot record, and a replay sends the same bytes.
+
 A client sends `{id?, messages, max_tokens?}` only. `messages` are `{role, content}` with string content, and the first
 is a `system` message (the Ministral 3 template writes today's date into the prompt when there is none).
 
@@ -70,7 +75,10 @@ python3 python/yoriai_judge_replay.py run  BUNDLE.json WEIGHTS.gguf     hash the
 `run` ends with `REPLAY_SAME n of n`, or `REPLAY_DIFFERS` and the count. The setting is greedy with a fixed seed, one
 slot and no prompt cache, so the same build on the same kind of CPU should give the same texts. llama.cpp does not
 promise the same bits on every CPU and build: a different text is not by itself a sign of a false record, and the report names
-the CPU. `.github/workflows/judge-replay.yml` does the same on a machine of GitHub's, started by hand.
+the CPU. `.github/workflows/judge-replay.yml` does the same on a machine of GitHub's, started by hand. In the first runs the
+image's own program gave every text again on Intel and on AMD, and a build for AVX2 gave 42 and 50 of 60
+([`records/attested-judge-1/`](records/attested-judge-1/)). Take the program from the image, or rebuild it there, for a
+replay that should match.
 
 ## Checks (same order, same statuses, in python and js)
 
@@ -89,3 +97,13 @@ the CPU. `.github/workflows/judge-replay.yml` does the same on a machine of GitH
 | complete | for a job: one job record, naming a pinned question file when the policy pins them, every item answered once in order, asking its own messages, an end record that closes the chain and counts; without a job: skip (and fail if an end record does not close or count) |
 
 Verdict: `VERIFIED` when every check passes or skips, else `FAILED`.
+
+## Related work
+
+Running a benchmark inside a trusted execution environment is not new. Attestable Audits (Schnabl, Hugenroth, Marino and
+Beresford, 2025, arXiv:2506.23706) load a model, the audit code and a dataset into one and attest the result, also for models
+that stay secret. Checking a provider by sending the same request again to the same open weights is studied too, for
+instance in Token-DiFR (arXiv:2511.20621), which works despite numerical noise, and in work on bit-exact re-computation on
+other GPUs (arXiv:2606.00279). What this file specifies is smaller and puts the two together for judges: every answer signed
+in one chain with nothing left out, the questions, files and settings fixed by the image, and a replay with the image's own
+program on an ordinary CPU, which either gives the same texts or does not.
