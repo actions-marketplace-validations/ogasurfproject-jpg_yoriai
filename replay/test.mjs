@@ -15,6 +15,8 @@ for (let i = 0; i < 1200; i++) {
   if (h.hex() !== sha(b)) throw new Error(`sha256.mjs is wrong for ${b.length} bytes`)
 }
 const big = randomBytes((1 << 24) + 7); if (new Sha256().update(big).hex() !== sha(big)) throw new Error('sha256.mjs is wrong for 16 MB')
+const page = readFileSync(join(HERE, 'page.html'), 'utf8')
+if (!/<html[^>]* translate="no"/.test(page) || !page.includes('<meta name="google" content="notranslate">')) throw new Error('page.html lets a browser translate the signed text')
 const folder = 'records/attested-judge-3'
 if (existsSync(join(ROOT, folder, 'results.json'))) {
   const out = mkdtempSync(join(tmpdir(), 'yoriai-replay-'))
@@ -26,4 +28,8 @@ if (existsSync(join(ROOT, folder, 'results.json'))) {
   for (const d of ['js', 'bundles']) for (const f of readdirSync(join(out, d))) if (sha(readFileSync(join(out, d, f))) !== sha(readFileSync(join(ROOT, d === 'js' ? 'js' : folder, f)))) throw new Error(`${d}/${f} is not the repository's`)
   rmSync(out, { recursive: true })
 }
+// the same answers from the command line (npx yoriai replay): what it fetches is pinned, and the four signed records check
+for (const a of [['pins', '--check'], ...JSON.parse(readFileSync(join(ROOT, 'portable/signed_answers.json'), 'utf8')).runs.flatMap((r) => r.models.map((m) => [m.name, '--check']))]) execFileSync(process.execPath, [join(ROOT, 'portable/repeat.mjs'), ...a], { stdio: 'inherit' })
+// the pieces of a signed answer (pieces/README.md)
+execFileSync(process.execPath, [join(ROOT, 'pieces/test.mjs')], { stdio: 'inherit' })
 console.log('REPLAY_PAGE_OK')
