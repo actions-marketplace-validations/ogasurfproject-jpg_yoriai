@@ -122,7 +122,7 @@ const T = {
   big: (n) => (n < 1e12 ? Math.round(n / 1e10) * 10 + ' billion' : (n / 1e12).toFixed(1) + ' trillion'), num: (n) => n.toLocaleString('en-US'), mb: (n) => (n / 1e6).toFixed(1) + ' MB',
   k0: 'nobody yet', k1: 'done by others', k2: 'yours', k3: 'somebody says it does not come out',
   count: (a, b, c) => `${a} of ${b} pieces checked${c ? `, ${c} of them by you` : ''}`, load: 'Loading the list of pieces',
-  go: 'Check a piece', more: 'Check another', busy: 'Working', on: 'Keep going', off: 'Stop',
+  go: 'Check a piece', more: 'Check another', busy: 'Working', on: 'Keep going: 100 more, about 240 MB', off: 'Stop', used: (n) => `Fetched so far: ${n}`,
   cost: 'Fetches 2 to 5 MB the first time, 1 to 4 MB after that. Nothing to install, no account. What is sent back is a mark for the map, without a name.',
   layer: (a, b) => `Layer ${a} of ${b}. `, kind: { embd: 'Turning words into numbers.', Q: 'What each word is looking for.', K: 'What each word can be found by.', V: 'What each word hands on.', kqv: 'Which words look at which.', ffn_inp: 'Adding up what was gathered.', ffn_swiglu: 'The wide step, going out.', l_out: 'The wide step, coming back.', result: (a, b) => `Scoring words ${a} to ${b} of the vocabulary as the next one.` },
   words: 'The piece covers these words: ', f: { sign: 'Signed record', get: 'Fetched', work: 'Done again', here: 'Here', rec: 'Recorded', mark: 'Your mark', other: 'A mark on it' },
@@ -150,7 +150,7 @@ const T = {
   big: (n) => (n < 1e12 ? (Math.round(n / 1e10) * 100).toLocaleString('ja-JP') + ' 億' : (n / 1e12).toFixed(1) + ' 兆'), num: (n) => n.toLocaleString('ja-JP'), mb: (n) => (n / 1e6).toFixed(1) + ' MB',
   k0: 'まだ誰も', k1: 'ほかの人が計算済み', k2: 'あなた', k3: '合わないという報告あり',
   count: (a, b, c) => `${b} 個のうち ${a} 個が確かめ済み` + (c ? `。そのうち ${c} 個があなた` : ''), load: 'かけらの一覧を読んでいます',
-  go: 'かけらを 1 つ確かめる', more: 'もう 1 つ確かめる', busy: '動いています', on: '続けて確かめる', off: '止める',
+  go: 'かけらを 1 つ確かめる', more: 'もう 1 つ確かめる', busy: '動いています', on: '続けて 100 個確かめる(240 MB ほど)', off: '止める', used: (n) => `ここまでの通信: ${n}`,
   cost: '通信は初めの 1 回が 2〜5 MB、次からは 1〜4 MB。入れる物も、登録も要りません。送るのは地図に付ける印だけで、名前は入りません。',
   layer: (a, b) => `${b} 層のうちの ${a} 層目。`, kind: { embd: '言葉を数に換える所。', Q: 'それぞれの言葉が、何を探しているか。', K: 'それぞれの言葉が、何で見つかるか。', V: 'それぞれの言葉が、何を渡すか。', kqv: 'どの言葉が、どの言葉を見るか。', ffn_inp: '集めた物を足し合わせる所。', ffn_swiglu: '幅の広い計算の、行き。', l_out: '幅の広い計算の、帰り。', result: (a, b) => `次に来る言葉の候補、${a} 番から ${b} 番に点数を付ける所。` },
   words: 'このかけらが受け持つ言葉: ', f: { sign: '署名の記録', get: '取った物', work: 'やり直し', here: 'ここ', rec: '記録', mark: 'あなたの印', other: '先にあった印' },
@@ -176,7 +176,7 @@ const t = () => T[L], esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '
 const S = { a: null, plan: null, words: null, count: null, mine: new Set(), lots: [], odd: new Set(), pick: null, run: false, on: false, sign: null, err: null, cur: null, log: [], flip: null, end: null, bytes: 0 }
 
 const w = new Worker('./work.mjs', { type: 'module' }), waiting = new Map(); let seq = 0
-w.onmessage = ({ data }) => { if (data.ev === 'bytes') { S.bytes += data.n; if (S.run) { facts(); if (S.cur && !S.cur.r) state() } return } const x = waiting.get(data.id); waiting.delete(data.id); data.error ? x[1](new Error(data.error)) : x[0](data.value) }
+w.onmessage = ({ data }) => { if (data.ev === 'bytes') { S.bytes += data.n; if (S.run) { facts(); if (S.cur && !S.cur.r) state(); if (S.log.length) $('cost').textContent = t().used(t().mb(S.bytes)) } return } const x = waiting.get(data.id); waiting.delete(data.id); data.error ? x[1](new Error(data.error)) : x[0](data.value) }
 w.onerror = (e) => { for (const x of waiting.values()) x[1](new Error(e.message || 'the worker did not start')) }
 const ask = (cmd, arg) => new Promise((ok, no) => { const id = ++seq; waiting.set(id, [ok, no]); w.postMessage({ id, cmd, arg }) })
 
@@ -249,7 +249,7 @@ function paint () {
   } else $('count').textContent = S.err ? wrong(S.err) : t().load
   $('oddkey').hidden = !S.odd.size
   const chosen = S.pick != null && !S.run; $('go').textContent = S.run ? t().busy : chosen ? t().pick(t().num(S.pick)) : S.log.length ? t().more : t().go; $('picked').hidden = !chosen; $('this').textContent = chosen ? t().pick(t().num(S.pick)) : ''; $('go').disabled = !ready || S.run; $('on').textContent = S.on ? t().off : t().on; $('on').disabled = !ready || (S.run && !S.on); $('end').disabled = !ready || S.run
-  $('cost').textContent = t().cost; $('cost').hidden = S.run || S.log.length > 0; $('on').hidden = !S.on && !S.log.length
+  $('cost').textContent = S.log.length ? t().used(t().mb(S.bytes)) : t().cost; $('cost').hidden = S.run && !S.log.length; $('on').hidden = !S.on && !S.log.length
   const c = S.cur; $('now').hidden = !c || !(S.run || c.r || S.err)
   if (c && ready) {
     const p = c.p ??= piece(S.plan, c.id), s = covers(p), r = c.r
@@ -290,7 +290,8 @@ async function leave (id, same) {
 }
 async function tally () { try { const r = await fetch('./map'); if (!r.ok) return; const m = await r.json(); S.count = Uint8Array.from(atob(m.counts), (c) => c.charCodeAt(0)); S.odd = new Set(m.odd); paint() } catch {} }
 $('go').onclick = () => work(S.pick ?? next())
-$('on').onclick = async () => { S.on = !S.on; paint(); while (S.on && !S.err) { await work(S.pick ?? next()); if (S.cur.r && !S.cur.r.same) S.on = false; if (S.log.length % 20 === 0) await tally() } S.on = false; paint() }
+// it stops by itself after 100 pieces: whoever is on a phone's connection should not find out later what it cost
+$('on').onclick = async () => { S.on = !S.on; paint(); for (let k = 0; k < 100 && S.on && !S.err; k++) { await work(S.pick ?? next()); if (S.cur.r && !S.cur.r.same) S.on = false; if (S.log.length % 20 === 0) await tally() } S.on = false; paint() }
 $('flip').onclick = async () => { S.flip = true; S.run = true; paint(); top(); try { S.flip = await ask('flip') } catch (e) { S.flip = null; S.err = e.message } S.run = false; paint() }
 $('end').onclick = async () => { S.end = true; S.run = true; paint(); try { S.end = await ask('end') } catch (e) { S.end = { err: e.message } } S.run = false; paint() }
 $('this').onclick = () => work(S.pick)
