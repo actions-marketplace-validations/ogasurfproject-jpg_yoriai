@@ -6,3 +6,5 @@
   Cache-Control: no-cache
 /
   Cache-Control: no-transform
+/ja
+  Cache-Control: no-transform

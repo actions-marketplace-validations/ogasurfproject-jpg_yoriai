@@ -103,6 +103,7 @@ and the weights from the maker's page. The pieces are drawn on your computer, so
 | `check.mjs`, `remote.mjs` | do pieces again on this computer: with the whole file, or with only the parts they need |
 | `again.mjs`, `.github/workflows/pieces.yml` | writes the list again and does all pieces, on Linux, macOS and Windows machines |
 | `page.html`, `work.mjs`, `_headers` | the page, in English and Japanese, and its work off the page's thread |
+| `card.png`, `card-ja.png` | the picture a messenger or a feed shows with the address. `/ja` is the same page with a Japanese head |
 | `marks.mjs` | what a mark on the map carries, and the chain of the list. The page, the server, the tools and the test use this one file |
 | `visit.mjs`, `.github/workflows/first-visit.yml` | a first visit by a machine: is the button on the first screen, is the result, how long did it take. [On 2026-12-27](https://github.com/ogasurfproject-jpg/yoriai/actions/runs/52046778135) Safari, Chrome, Firefox and Edge got to the result, and so did `npx yoriai pieces` on Windows, macOS and Linux with Node.js 20 and 24 |
 | `host.mjs` | the server's part: hands out the numbers and keeps the list of marks |

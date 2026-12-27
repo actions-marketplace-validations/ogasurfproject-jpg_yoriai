@@ -53,8 +53,9 @@ What leaves your device is a mark for the public list: the number of the piece, 
 
 Not counted here: our own devices and those of our companies' people, GitHub's machines that we start, and marks nobody has told us about, because we cannot know who left them. If somebody listed has ties to us, the row says so.
 
-So far: 1.
+So far: 2.
 
 | Date | Who | Device | Piece | Result | Mark | Report |
 |---|---|---|---|---|---|---|
 | 2026-12-27 | an acquaintance who is a sales partner of ours, no name shown | iPhone | [1,086](https://pieces.yoriai-ai.com/#1086) | the same bits | 8771 | screenshots sent to us; by then the page had counted 3,857 pieces done on that phone |
+| 2026-12-27 | somebody outside our companies, no name shown | Windows, Chrome 159; the owner had an AI assistant do it | [10,330](https://pieces.yoriai-ai.com/#10330) | the same bits | 8772 | the line from the page, in a direct message to us |
