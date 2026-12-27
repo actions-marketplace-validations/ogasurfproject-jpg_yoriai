@@ -11,7 +11,7 @@ const out = process.argv[2]; const folder = process.argv[3] ?? 'records/attested
 if (!out) { console.error('usage: node replay/build.mjs OUT [FOLDER]'); process.exit(2) }
 for (const d of ['', 'js', 'modules', 'bundles']) mkdirSync(join(out, d), { recursive: true })
 copyFileSync(join(HERE, 'page.html'), join(out, 'index.html'))
-for (const f of ['worker.mjs', 'sha256.mjs', '_headers']) copyFileSync(join(HERE, f), join(out, f))
+for (const f of ['worker.mjs', 'sha256.mjs', '_headers', 'card.png']) copyFileSync(join(HERE, f), join(out, f))
 // the checker and what it imports
 const todo = ['attested_judge.js']; const done = new Set()
 while (todo.length) {

@@ -19,6 +19,7 @@ Below that, a reader can forge: change an answer, leave out a call, swap a selec
 | `pack.mjs` | the packing: repeated runs of bytes written once, then gzip; 35 MB become about 0.6 MB of text |
 | `bundle.mjs` | joins the modules of `js/` into one script, each as its file is but for the words `import` and `export` |
 | `build.mjs` | builds the page; `--check` builds it again, compares, and runs it |
+| `site.mjs`, `_headers`, `card.png` | the folder that offline.yoriai-ai.com serves: the page, its headers, and the picture a messenger shows with the address |
 | `flip.mjs` | changes random characters one at a time and reports any the checks let through |
 
 ```
