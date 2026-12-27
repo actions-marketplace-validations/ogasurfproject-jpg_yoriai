@@ -63,5 +63,68 @@
    "processes": 4,
    "end": "PIECES_AGAIN_SAME"
   }
- ]
+ ],
+ "marks": {
+  "format": "yoriai-pieces-mark-v1",
+  "what": "all of the above once more on four machines, and then one mark for each of the 13,153 pieces, with lots that were fixed beforehand: marks_sha256 is the SHA-256 of all marks in the order of the pieces",
+  "run": "https://github.com/ogasurfproject-jpg/yoriai/actions/runs/52044253854",
+  "commit": "022896b3bdd1fe0a1bdbd87751f0df6dbb9b3aed",
+  "day": "2026-12-27",
+  "marks": 13153,
+  "marks_sha256": "390f05fd178bbfbd2a7a092766a369dd1d7d7a38f175e99a69b3a8220815c027",
+  "machines": [
+   {
+    "runner": "macos-15",
+    "platform": "darwin",
+    "arch": "arm64",
+    "node": "v24.24.0",
+    "answer_seconds": 218.7,
+    "pieces_same": 13153,
+    "check_seconds": 105.7,
+    "marks_seconds": 108.2,
+    "processes": 3,
+    "same_marks": true,
+    "end": "PIECES_AGAIN_SAME"
+   },
+   {
+    "runner": "ubuntu-24.04",
+    "platform": "linux",
+    "arch": "x64",
+    "node": "v24.24.0",
+    "answer_seconds": 225.1,
+    "pieces_same": 13153,
+    "check_seconds": 112.8,
+    "marks_seconds": 118.9,
+    "processes": 4,
+    "same_marks": true,
+    "end": "PIECES_AGAIN_SAME"
+   },
+   {
+    "runner": "ubuntu-24.04-arm",
+    "platform": "linux",
+    "arch": "arm64",
+    "node": "v24.24.0",
+    "answer_seconds": 292.1,
+    "pieces_same": 13153,
+    "check_seconds": 90.5,
+    "marks_seconds": 95.5,
+    "processes": 4,
+    "same_marks": true,
+    "end": "PIECES_AGAIN_SAME"
+   },
+   {
+    "runner": "windows-2025",
+    "platform": "win32",
+    "arch": "x64",
+    "node": "v24.24.0",
+    "answer_seconds": 268.1,
+    "pieces_same": 13153,
+    "check_seconds": 146.2,
+    "marks_seconds": 175.2,
+    "processes": 4,
+    "same_marks": true,
+    "end": "PIECES_AGAIN_SAME"
+   }
+  ]
+ }
 }
