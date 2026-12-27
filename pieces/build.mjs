@@ -8,7 +8,7 @@ const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = dirname(HERE), out 
 if (!out) { console.error('usage: node pieces/build.mjs OUT [RECORD]'); process.exit(2) }
 for (const d of ['', 'js', 'modules']) mkdirSync(join(out, d), { recursive: true })
 copyFileSync(join(HERE, 'page.html'), join(out, 'index.html'))
-for (const f of ['work.mjs', 'pieces.mjs', '_headers']) copyFileSync(join(HERE, f), join(out, f))
+for (const f of ['work.mjs', 'pieces.mjs', 'marks.mjs', '_headers']) copyFileSync(join(HERE, f), join(out, f))
 for (const f of ['yoriai-piece.mjs', 'yoriai-piece.wasm']) copyFileSync(join(HERE, 'modules', f), join(out, 'modules', f))
 for (const f of ['plan.json', 'leaves.bin', 'answer.json', 'words.json']) if (existsSync(join(record, f))) copyFileSync(join(record, f), join(out, f))
 const a = JSON.parse(readFileSync(join(record, 'answer.json'))), b = join(ROOT, a.answer.bundle)

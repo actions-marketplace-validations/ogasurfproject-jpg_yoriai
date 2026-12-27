@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // What the page asks of this phone or computer, off the page's own thread: check the signed record, fetch what one piece needs,
-// do the piece again and compare its fingerprint.
+// do the piece again and compare its fingerprint, and make the mark for the map.
 import { ROWS, Runner, answerOf, layout, multiplications, needs, piece, tileOf } from './pieces.mjs'
+import { carries, draw, read, write } from './marks.mjs'
 import { checkBundle } from './js/attested_judge.js'
 
 const post = (m) => postMessage(m), hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('')
@@ -11,7 +12,7 @@ const S = { a: null, plan: null, leaves: null, run: null, url: null, blocks: new
 async function get (url, range, want) {
   for (let k = 1; ; k++) {
     try {
-      const r = await fetch(url, range ? { headers: { range: `bytes=${range[0]}-${range[0] + range[1] - 1}` } } : {})
+      const r = await fetch(url, { signal: AbortSignal.timeout?.(120000), ...(range ? { headers: { range: `bytes=${range[0]}-${range[0] + range[1] - 1}` } } : {}) })      // a connection that died must not hold the page
       if (range ? r.status !== 206 : !r.ok) throw Object.assign(new Error(`HTTP ${r.status}`), { status: r.status })
       const b = new Uint8Array(await r.arrayBuffer()); if (want !== undefined && b.length !== want) throw new Error(`${b.length} bytes came, not ${want}`)
       S.bytes += b.length; post({ ev: 'bytes', n: b.length }); return [b, r.url]
@@ -71,6 +72,14 @@ async function one ({ id }) {
   const got = await digest(out), want = leafOf(id); S.last = { p, blocks, weights, out }
   return { id, same: got === want, got, want, fetched: S.bytes - b0, wait: (t1 - t0) / 1000, seconds: (t2 - t1) / 1000, numbers: out.length / p.t.size, times: multiplications(p) }
 }
+// the mark of the piece just done (marks.mjs), and the newest one a stranger left on the same piece, done again: the numbers and the weights are here already
+async function mark ({ id, same, mine }) {
+  const { p, blocks, weights } = S.last; if (p.id !== id) throw new Error('another piece')
+  const on = async (lot) => await carries(S.run, p, S.a.leaves_sha256, lot, (t, k) => blocks.get(`${t.leaf}:${k}`), (l) => weights.get(key(l)))
+  const lot = draw(), result = await on(lot), r = { lot, result, line: write({ id, same, lot, result }), other: null }
+  try { const o = await (await fetch(`./marks/of/${id}`, { signal: AbortSignal.timeout?.(10000) })).json(), m = o.line && read(o.line, S.a.pieces); if (m && m.id === id && !mine.includes(m.lot)) r.other = { n: o.n, same: m.same, shown: await on(m.lot) === m.result } } catch {}
+  return r
+}
 // the first request finds out where the maker keeps the file; the others go straight there
 async function stretchFirst () { if (!S.url) await stretch(0, 4) }
 
@@ -93,5 +102,5 @@ async function end () {
   const h = await digest(all), r = answerOf(S.plan, (x, k) => bs[k], () => ({ update () {}, hex: () => h })); S.blocks.clear()
   return { ...r, got: h, want: S.plan.response.logits_sha256, words: S.plan.answers }
 }
-const DO = { open, sign, one, flip, end }
+const DO = { open, sign, one, mark, flip, end }
 onmessage = async ({ data }) => { try { post({ id: data.id, value: await DO[data.cmd](data.arg ?? {}) }) } catch (e) { post({ id: data.id, error: String(e?.message ?? e) }) } }

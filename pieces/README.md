@@ -42,12 +42,35 @@ Windows) then wrote everything down again from the model's file alone: the same 
 
 So if all pieces come out, the signed answer follows from the signed request and the maker's weights, step by step.
 
+## What a mark on the map shows
+
+The page keeps one list that everybody sees: which pieces have been done. The recorded results are public, so sending one of them, or
+only the number of a piece, would show nothing. A mark carries more (`marks.mjs`, `yoriai-pieces-mark-v1`):
+
+1. The device draws a lot of 16 random bytes.
+2. The lot, the list of pieces and the number of the piece give a key for each block of recorded numbers that the piece reads
+   (SHA-256), and the key gives a stream of bits (AES-128 in counter mode). Where the bit is 1, the number changes its sign. That is about half of them.
+3. The device does the piece with these numbers and the maker's weights. The mark holds the number of the piece, whether the recorded result
+   came out, the lot, and the SHA-256 of what came out this time.
+
+Nobody has that result before the lot is drawn, and we know of no shorter way to it than doing the piece. Anybody can do a mark again and
+see whether it holds what the piece gives: the page does so when somebody has marked your piece before you, `npx yoriai pieces 20 --marks` for 20 marks
+drawn at random, and `node pieces/check.mjs MODEL OUT --marks FILE` for a list of them. A result that was made up, or taken from
+another mark, does not pass.
+
+The marks are lines of text, `PIECE same|different LOT RESULT`, at `https://pieces.yoriai-ai.com/marks/1`, a thousand from the number asked for. Each line is
+chained to the one before by SHA-256, from a start that names the list of pieces. Whoever has kept a number and a head can see whether a line
+before it was changed or taken out. No name, address or time is stored.
+
 ## What it does not show
 
 - One person sees little. If a share *p* of the pieces were false, *n* random ones would miss all of them with probability
   (1 - *p*)^*n*: ten pieces find one false piece in ten about two times in three, and one false piece in ten thousand almost never. A single false
   number is found only by whoever draws its piece. That is what the shared map is for.
-- The map counts reports. Anybody can send one without having done anything. It says where to look, not what is true.
+- A mark shows that somebody did the work of a piece. It does not show who, or how many people: one person can leave many. That the recorded result
+  came out is what its sender says; somebody who did the work can still say it falsely, and doing the piece again settles it.
+- The page does not check marks when they arrive. A false one looks like the others until somebody does it again.
+- 7 of the 13,153 pieces, the ones that turn the words into numbers, read no recorded numbers. There a mark shows only that its sender had the result.
 - `plan.json`, the list of steps, was written by us. It is not signed by the enclave. Whoever has the model's file can write it again (below)
   and compare one fingerprint. A list that leaves out a step would not end in the signed logits, but a reader should not have to take that on trust.
 - It says that the calculation was done right. It does not say that the judgement is right.
@@ -79,7 +102,8 @@ and the weights from the maker's page. The pieces are drawn on your computer, so
 | `check.mjs`, `remote.mjs` | do pieces again on this computer: with the whole file, or with only the parts they need |
 | `again.mjs`, `.github/workflows/pieces.yml` | writes the list again and does all pieces, on Linux, macOS and Windows machines |
 | `page.html`, `work.mjs`, `_headers` | the page, in English and Japanese, and its work off the page's thread |
-| `host.mjs` | the server's part: hands out the numbers and counts reports |
+| `marks.mjs` | what a mark on the map carries, and the chain of the list. The page, the server, the tools and the test use this one file |
+| `host.mjs` | the server's part: hands out the numbers and keeps the list of marks |
 | `pack.mjs`, `build.mjs`, `serve.mjs` | from the recorder's files to what is published, and the page on your own computer |
 | `tiny.mjs`, `test.mjs` | four small models with random weights: every piece of their answers is done again, and one-bit lies are told and have to be noticed |
 

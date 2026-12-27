@@ -43,9 +43,10 @@ One of those answers is also cut into 13,153 pieces: the numbers between the ste
 ```
 npx yoriai pieces        # five pieces drawn at random on your computer, 1 to 4 MB each
 npx yoriai pieces 50 --end --tell
+npx yoriai pieces 20 --marks    # twenty marks that others left on the map, done again
 ```
 
-It checks the signed record, fetches the numbers a piece starts from and its own part of the model's weights, does the piece again and compares the result to the last bit. It ends with `PIECES_SAME 5 of 5`, or says which piece differs. `--end` also compares the last numbers with the fingerprint that was signed (20 MB). Nothing is sent unless you say `--tell`, which adds the numbers of your pieces to the map everybody sees. On a phone: [pieces.yoriai-ai.com](https://pieces.yoriai-ai.com).
+It checks the signed record, fetches the numbers a piece starts from and its own part of the model's weights, does the piece again and compares the result to the last bit. It ends with `PIECES_SAME 5 of 5`, or says which piece differs. `--end` also compares the last numbers with the fingerprint that was signed (20 MB). Nothing is sent unless you say `--tell`, which leaves a mark for each piece on the map everybody sees. A mark carries the result of the piece for numbers whose signs your computer drew by lot, so it cannot be copied from the record, and anybody can do it again with `--marks`. On a phone: [pieces.yoriai-ai.com](https://pieces.yoriai-ai.com).
 
 ## Nothing leaves your machine unless you ask
 

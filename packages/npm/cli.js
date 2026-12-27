@@ -14,7 +14,8 @@ yoriai verify-receipt ANSWER.json [--request REQUEST.json]   check a receipt of 
 yoriai replay [MODEL [QUESTION ...]]          ask one of the signed answers again on this computer and compare to the last bit
               [--threads N] [--dir FOLDER] [--weights FILE] [--out REPORT.json] [--check]   (the model is fetched once, 2 to 3 GB)
 yoriai pieces [N] [--piece ID] [--end]        do N small pieces of a signed answer again, 1 to 4 MB each, and compare to the last bit
-              [--tell] [--dir FOLDER] [--numbers]   (no model to fetch; --tell adds them to the map at pieces.yoriai-ai.com)
+              [--tell] [--dir FOLDER] [--numbers]   (no model to fetch; --tell leaves a mark for each on the map at pieces.yoriai-ai.com)
+yoriai pieces [N] --marks                     do N marks again that others left on that map
 yoriai selftest                               the repository's conformance checkers, on this package's files
 yoriai provenance                             the commit the files come from, and every SHA-256 checked
 yoriai version

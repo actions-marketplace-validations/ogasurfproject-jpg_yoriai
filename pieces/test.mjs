@@ -12,19 +12,22 @@ import { open as judge } from '../portable/judge.mjs'
 import { open } from './check.mjs'
 import { main as remote } from './remote.mjs'
 import { ROWS, layout, needs, piece, tileOf } from './pieces.mjs'
+import { draw, link, read, start, write } from './marks.mjs'
 import { tiny } from './tiny.mjs'
 import { trace } from './trace.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url)), sha = (b) => createHash('sha256').update(b).digest('hex'), hold = (x, what) => { if (!x) throw new Error(what) }
 for (const l of readFileSync(join(HERE, 'modules.sha256'), 'utf8').trim().split('\n')) { const [h, f] = l.split(/\s+/); hold(sha(readFileSync(join(HERE, 'modules', f))) === h, `${f} is not the pinned module`) }
-// remote.mjs against a server of our own: every piece comes out, the map hears of it, and a server that turns one bit of the weights is caught
-async function overTheNet (model, out, r) {
-  const w = readFileSync(model), v = readFileSync(join(out, 'values.bin')), told = []; let lie = false
+// remote.mjs against a server of our own: every piece comes out, the map gets a mark of each that can be done again, a server that turns
+// one bit of the weights is caught, and so are marks that nobody worked for
+async function overTheNet (model, out, r, c) {
+  const w = readFileSync(model), v = readFileSync(join(out, 'values.bin')), told = []; let lie = false, list = [], head = null
   const s = http.createServer(async (q, a) => {
     const p = /^\/v\/n0\/(\d+)-(\d+)$/.exec(q.url), g = /^bytes=(\d+)-(\d+)$/.exec(q.headers.range ?? '')
     if (p) return a.end(v.subarray(Number(p[1]), Number(p[1]) + Number(p[2])))
     if (q.url === '/model' && g) { const b = Buffer.from(w.subarray(Number(g[1]), Number(g[2]) + 1)); if (lie && b.length > 1000) b[b.length >> 1] ^= 1; return a.writeHead(206).end(b) }
-    if (q.url === '/done') { let b = ''; for await (const c of q) b += c; told.push([q.headers.origin, JSON.parse(b)]); return a.end('{}') }
+    if (q.url === '/done') { let b = ''; for await (const c of q) b += c; told.push([q.headers.origin, JSON.parse(b)]); return a.end(JSON.stringify({ n: 1, head: 'x' })) }
+    if (q.url === '/marks/1') return a.end(JSON.stringify({ n: list.length, head, from: 1, lines: list }))
     a.writeHead(404).end()
   }).listen(0, '127.0.0.1'); await once(s, 'listening')
   const at = `http://127.0.0.1:${s.address().port}`, text = readFileSync(join(out, 'plan.json')), say = console.log
@@ -33,9 +36,16 @@ async function overTheNet (model, out, r) {
     console.log = () => {}
     const args = ['--at', at, '--record', out]
     hold(await remote(['--numbers', ...args]) === 0, 'the numbers over the net'); hold(await remote([String(r.pieces), '--end', '--tell', ...args]) === 0, 'the pieces over the net')
-    const ids = told.flatMap((x) => x[1].ids); hold(ids.length === r.pieces && new Set(ids).size === r.pieces && told.every((x) => x[0] === at && x[1].ids.length <= 64 && !x[1].odd.length), 'what the map heard')
+    list = told.flatMap((x) => x[1].marks); const m = list.map((l) => read(l, r.pieces)), chain = async () => { let h = await start(c.list); for (const l of list) h = await link(h, l); head = h }, marks = ['--marks', ...args]
+    hold(m.length === r.pieces && m.every((x) => x?.same) && new Set(m.map((x) => x.id)).size === r.pieces && new Set(m.map((x) => x.lot)).size === r.pieces && told.every((x) => x[0] === at && x[1].marks.length <= 16), 'what the map heard')
+    for (const x of m) hold(await c.carries(x.id, x.lot) === x.result, `the mark of piece ${x.id}`)
+    await chain(); hold(await remote([String(r.pieces), ...marks]) === 0, 'the marks over the net')
+    // marks without work: the public fingerprint, the mark of another lot, the mark of another piece
+    const id = m[7].id, lazy = [c.leaves.subarray(id * 32, id * 32 + 32).toString('hex'), m[7].result, m[8].result].map((result) => ({ id, same: true, lot: draw(), result }))
+    for (const x of lazy) { list = [write(x)]; await chain(); hold(await remote(['1', ...marks]) === 1, 'a mark without work was not noticed') }
+    list = [write(m[0]), write(m[1])]; await chain(); list.reverse(); hold(await remote(['1', ...marks]).then(() => false, (e) => /head/.test(e.message)), 'a changed list was not noticed')
     const p = [...Array(r.pieces).keys()].find((i) => piece(layout(JSON.parse(text)), i).t.name.startsWith('ffn_swiglu')); lie = true; told.length = 0
-    hold(await remote(['--piece', String(p), '--tell', ...args]) === 1 && told[0][1].odd[0] === p, 'a changed bit in the weights was not noticed')
+    hold(await remote(['--piece', String(p), '--tell', ...args]) === 1 && read(told[0][1].marks[0], r.pieces).same === false, 'a changed bit in the weights was not noticed')
   } finally { console.log = say; s.close(); s.closeAllConnections() }
 }
 const request = JSON.stringify({ messages: [{ role: 'user', content: 'A question that is long enough for more than one block of rows, so that the pieces that read the running memory have to reach over them.' }], max_tokens: 24, temperature: 0, top_k: 1 })
@@ -53,7 +63,9 @@ try {
     const wide = arch === 'gemma4' && Number(process.versions.node.split('.')[0]) >= 24
     if (wide) { const x = await trace(model, request, out + '64', { wide }); hold(x.plan_sha256 === r.plan_sha256 && x.leaves_sha256 === r.leaves_sha256, `${arch}: the 64-bit recorder wrote other numbers`) }
     let lies = 0
-    if (arch === 'mistral3') await overTheNet(model, out, r)
+    // a mark carries something else than the recorded result, and something else for every lot; the same lot gives the same again
+    const seen = new Set(); for (let i = 0; i < r.pieces; i++) for (const lot of ['00'.repeat(16), 'ff'.repeat(16)]) { const h = await c.carries(i, lot); hold(!seen.has(h) && h !== c.leaves.subarray(i * 32, i * 32 + 32).toString('hex') && h === await c.carries(i, lot), `${arch}: the mark of piece ${i}`); seen.add(h) }
+    if (arch === 'mistral3') await overTheNet(model, out, r, c)
     if (arch === 'mistral3') for (const t of layout(c.plan).tables) {
       const f = openSync(join(out, 'values.bin'), 'r+'), row = Math.floor(t.n / 2), col = Math.floor(t.D / 3), at = t.byte + (row * t.D + col) * t.size, one = Buffer.alloc(1); readSync(f, one, 0, 1, at)
       one[0] ^= 1; writeSync(f, one, 0, 1, at)

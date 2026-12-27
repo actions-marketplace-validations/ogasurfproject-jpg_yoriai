@@ -3,18 +3,20 @@
 //
 //   node pieces/remote.mjs [N] [--tell] [--end]       N pieces drawn here at random (5 when N is not given)
 //        [--piece ID]...   these pieces    [--at URL] another page    [--record FOLDER] another record    [--dir FOLDER] where fetched records are kept
+//   node pieces/remote.mjs [N] --marks                N marks that others left on the page's map, done again (5 when N is not given)
 //   node pieces/remote.mjs --numbers                  every number the page hands out, about 1 GB
 //
 // The list of pieces is the one in this repository (or FOLDER). The numbers come from the page, each compared with its fingerprint,
 // and the weights from the maker's page, only the part each piece needs: 1 to 4 MB a piece. The signed record is checked first, and
 // that it speaks of this answer. --end also fetches the last numbers (20 MB) and compares them with the signed fingerprint. Nothing is
-// sent, unless --tell adds the numbers of the pieces to the page's map. In the npm package this is `npx yoriai pieces`.
+// sent, unless --tell leaves a mark for each piece on the page's map (marks.mjs). In the npm package this is `npx yoriai pieces`.
 import { createHash, randomInt } from 'node:crypto'
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ROWS, Runner, answerOf, layout, needs, piece, tileOf } from './pieces.mjs'
+import { carries, draw as lot, link, read, start, write } from './marks.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url)), sha = (b) => createHash('sha256').update(b).digest('hex'), MB = (n) => (n / 1e6).toFixed(1) + ' MB'
 
@@ -25,8 +27,8 @@ export async function main (argv, cmd = 'node pieces/remote.mjs') {
   const v = [...argv], arg = (k) => { const i = v.indexOf(k); if (i < 0) return undefined; const [, x] = v.splice(i, 2); if (x === undefined) throw new Error(`${k} needs a value`); return x }, flag = (k) => { const i = v.indexOf(k); if (i >= 0) v.splice(i, 1); return i >= 0 }
   const site = (arg('--at') ?? 'https://pieces.yoriai-ai.com').replace(/\/$/, ''), dir = resolve(arg('--record') ?? join(HERE, '../records/pieces-1')), keep = resolve(arg('--dir') ?? join(homedir(), '.cache', 'yoriai')), old = arg('--some'), chosen = []
   for (let x; (x = arg('--piece')) !== undefined;) chosen.push(x)
-  const tell = flag('--tell'), end = flag('--end'), numbers = flag('--numbers'), some = Number(v[0] ?? old ?? (chosen.length || 5))
-  if (v.length > 1 || !Number.isInteger(some) || some < 1) throw new Error(`usage: ${cmd} [N] [--piece ID]... [--tell] [--end] [--numbers]`)
+  const tell = flag('--tell'), end = flag('--end'), numbers = flag('--numbers'), marks = flag('--marks'), some = Number(v[0] ?? old ?? (chosen.length || 5))
+  if (v.length > 1 || !Number.isInteger(some) || some < 1) throw new Error(`usage: ${cmd} [N] [--piece ID]... [--tell] [--end] [--marks] [--numbers]`)
   const a = JSON.parse(readFileSync(join(dir, 'answer.json'))), text = readFileSync(join(dir, 'plan.json')), leaves = readFileSync(join(dir, 'leaves.bin')), leaf = (i) => leaves.subarray(i * 32, i * 32 + 32).toString('hex')
   if (sha(text) !== a.plan_sha256 || sha(leaves) !== a.leaves_sha256) throw new Error('the list of pieces is not the one answer.json names')
   const plan = layout(JSON.parse(text)), R = new Runner(await (await import('./modules/yoriai-piece.mjs')).default()); let bytes = 0, near = null
@@ -73,25 +75,44 @@ export async function main (argv, cmd = 'node pieces/remote.mjs') {
     console.log(`the signed record checks: ${w.name} answered ${a.answer.item} inside a locked machine, after Bitcoin block ${r.body.block.height}\n  ${j.choices[0].message.content}\n`)
   } else console.log('this answer is not one of the pinned records, so its signature is not checked here')
 
-  const key = (l) => `${l.weight}:${l.list ?? [l.from, l.count]}`, done = [], odd = []; let told = 0, from = [0, 0]
-  // the map takes 64 numbers at a time and 600 a minute from one address
-  async function send (all) {
-    while (from[0] < done.length || from[1] < odd.length) {
-      const x = done.slice(from[0], from[0] + 64), y = odd.slice(from[1], from[1] + 64); if (!all && x.length < 64 && !y.length) return
-      for (let k = 1; ; k++) {
-        const r = await fetch(`${site}/done`, { method: 'POST', headers: { 'content-type': 'application/json', origin: site }, body: JSON.stringify({ ids: x, odd: y }) }).catch(() => null); await r?.arrayBuffer().catch(() => null)
-        if (r?.ok) { told += x.length + y.length; break } if (k > 5 || (r && r.status !== 429 && r.status < 500)) break; await new Promise((ok) => setTimeout(ok, 15000))
-      }
-      from = [from[0] + x.length, from[1] + y.length]
-    }
-  }
-  for (const id of ids) {
+  const key = (l) => `${l.weight}:${l.list ?? [l.from, l.count]}`, name = (p) => `${p.t.name}, ${p.t.rows === 'token' ? 'tokens' : 'tokens of the answer'} ${p.rows[0] + 1} to ${p.rows[1]}`
+  // one piece with all it needs: `same`, whether its result is the recorded one, and `on`, what a mark with this lot carries
+  async function fetched (id) {
     const p = piece(plan, id), n = needs(p), B = new Map(), W = new Map(), b0 = bytes, t0 = Date.now()
     if (!near && n.weights.length) await get(a.model.url, 4, 4)
     await Promise.all([...n.blocks.map(async (x) => B.set(`${x.t.leaf}:${x.block}`, await block(x.t, x.block))), ...n.weights.map(async (l) => W.set(key(l), await weight(l)))])
-    const t1 = performance.now(), wait = (Date.now() - t0) / 1000, ok = sha(R.run(p, (t, k) => B.get(`${t.leaf}:${k}`), (l) => W.get(key(l)))) === leaf(id); (ok ? done : odd).push(id)
-    console.log(`piece ${id} (${p.t.name}, ${p.t.rows === 'token' ? 'tokens' : 'tokens of the answer'} ${p.rows[0] + 1} to ${p.rows[1]}): ${ok ? 'the same bits' : 'DIFFERENT'}, ${MB(bytes - b0)} in ${wait.toFixed(1)} s, done in ${(performance.now() - t1).toFixed(0)} ms`)
-    if (tell) await send(false)
+    const B1 = (t, k) => B.get(`${t.leaf}:${k}`), W1 = (l) => W.get(key(l)), took = `${MB(bytes - b0)} in ${((Date.now() - t0) / 1000).toFixed(1)} s`
+    return { p, took, same: () => sha(R.run(p, B1, W1)) === leaf(id), on: (x) => carries(R, p, a.leaves_sha256, x, B1, W1) }
+  }
+
+  if (marks) {      // what strangers left: the chain of the whole list, and N of them done again, drawn here
+    const page = async (from) => { for (let k = 1; ; k++) { try { const r = await fetch(`${site}/marks/${from}`); if (!r.ok) throw new Error(`HTTP ${r.status}`); return await r.json() } catch (e) { if (k > 5) throw new Error(`the list of marks: ${e.message}`); await new Promise((ok) => setTimeout(ok, 1000 * k * k)) } } }
+    const one = await page(1), all = [...one.lines]; while (all.length < one.n) { const m = (await page(all.length + 1)).lines; if (!m.length) throw new Error('the list of marks ends too early'); all.push(...m) }
+    all.length = one.n; let h = await start(a.leaves_sha256); for (const l of all) h = await link(h, l)
+    if (h !== one.head) throw new Error('the list of marks does not belong to its head'); console.log(`${one.n} marks, head ${h}`)
+    const drawn = draw(some, all.length); let good = 0
+    for (const i of drawn) {
+      const m = read(all[i], plan.leaves); if (!m) throw new Error(`mark ${i + 1} is not a mark`)
+      const x = await fetched(m.id), shown = await x.on(m.lot) === m.result, same = x.same(); if (shown) good++
+      console.log(`mark ${i + 1}, piece ${m.id} (${name(x.p)}): ${shown ? 'the work was done' : 'THIS IS NOT WHAT THE PIECE GIVES'}; it says the piece ${m.same ? 'comes out' : 'does not come out'}, here it ${same ? 'does' : 'does not'}; ${x.took}`)
+    }
+    console.log(`${good === drawn.length ? 'MARKS_SHOWN' : 'MARKS_NOT_SHOWN'} ${good} of ${drawn.length}`); return good === drawn.length ? 0 : 1
+  }
+
+  const wait = []; let done = 0, told = 0, late = null
+  async function send (all) {          // the page takes 16 marks at a time
+    while (wait.length && (all || wait.length >= 8)) {
+      const x = wait.splice(0, 16)
+      for (let k = 1; ; k++) {
+        const r = await fetch(`${site}/done`, { method: 'POST', headers: { 'content-type': 'application/json', origin: site }, body: JSON.stringify({ marks: x }) }).catch(() => null), j = await r?.json().catch(() => null)
+        if (r?.ok) { told += x.length; late = j; break } if (k > 5 || (r && r.status !== 429 && r.status < 500)) break; await new Promise((ok) => setTimeout(ok, 15000))
+      }
+    }
+  }
+  for (const id of ids) {
+    const x = await fetched(id), t1 = performance.now(), ok = x.same(); if (ok) done++
+    console.log(`piece ${id} (${name(x.p)}): ${ok ? 'the same bits' : 'DIFFERENT'}, ${x.took}, done in ${(performance.now() - t1).toFixed(0)} ms`)
+    if (tell) { const l = lot(); wait.push(write({ id, same: ok, lot: l, result: await x.on(l) })); await send(false) }
   }
   let last = true
   if (end) {
@@ -99,8 +120,8 @@ export async function main (argv, cmd = 'node pieces/remote.mjs') {
     const h = createHash('sha256'), r = answerOf(plan, (x, k) => bs[k], () => ({ update: (b) => h.update(b), hex: () => h.digest('hex') })); last = r.same
     console.log(`the last numbers ${r.same ? 'have the signed fingerprint' : 'DO NOT HAVE THE SIGNED FINGERPRINT'}; ${r.top} of ${plan.response.tokens.length} tokens were the most likely one`)
   }
-  if (tell) { await send(true); console.log(told === ids.length ? `told the map: ${told} pieces` : `the map took ${told} of ${ids.length} pieces`) }
-  const good = done.length === ids.length && last; console.log(`${good ? 'PIECES_SAME' : 'PIECES_DIFFER'} ${done.length} of ${ids.length}`); return good ? 0 : 1
+  if (tell) { await send(true); console.log(told === ids.length ? `left ${told} marks on the map, the last one is number ${late?.n}, head ${late?.head}` : `the map took ${told} of ${ids.length} marks`) }
+  const good = done === ids.length && last; console.log(`${good ? 'PIECES_SAME' : 'PIECES_DIFFER'} ${done} of ${ids.length}`); return good ? 0 : 1
 }
 
 const self = (p) => { try { return realpathSync(p) } catch { return p } }
