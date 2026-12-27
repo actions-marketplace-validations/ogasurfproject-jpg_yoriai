@@ -45,7 +45,7 @@ html{scroll-padding-top:14px}
 .now.bad{border-color:var(--red)}
 .now h2{margin:34px 0 6px;font-size:clamp(21px,2.6vw,28px)}
 .words{font-size:16px;color:var(--mute);overflow-wrap:anywhere;max-width:46em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
-.line{font-family:var(--mono);font-size:13px;overflow-wrap:anywhere}#tell .link{display:inline-block;margin-right:20px}#tell p{margin:0 0 8px}
+.line{font-family:var(--mono);font-size:13px;overflow-wrap:anywhere}#tell .btn,#tell .link{display:inline-block;margin:0 24px 10px 0}#tell p{margin:0 0 8px}#tell #enough{font-weight:650;margin-bottom:14px}
 .facts{padding:0;margin:20px 0 0;border-top:1px solid var(--line)}
 .facts li{list-style:none;display:grid;grid-template-columns:9em 1fr;gap:4px 18px;padding:11px 0;border-bottom:1px solid var(--line);font-size:17px}
 .facts li>span:first-child{color:var(--mute)}
@@ -82,12 +82,13 @@ pre.cmd{font-family:var(--mono);font-size:13.5px;line-height:1.6;white-space:pre
 <h1 data-t="h1"></h1>
 <p class="lede" id="lede"></p>
 
-<div class="act" id="act"><button class="btn" id="go" type="button" disabled></button><button class="link" id="on" type="button" disabled></button></div>
+<div class="act" id="act"><button class="btn" id="go" type="button" disabled></button><button class="link" id="off" type="button" hidden data-t="off"></button></div>
 <p class="small" id="cost"></p>
 
 <section class="now" id="now" hidden>
- <p class="say" id="say" role="status"></p><p id="why"></p>
- <div id="tell" hidden><p><button class="link" id="share" type="button" data-t="share"></button><button class="link" id="copy" type="button"></button><a class="link" id="where" href="https://github.com/ogasurfproject-jpg/yoriai/issues/9" data-t="where"></a></p><p class="small" data-t="tellp"></p><p class="small line" id="line"></p></div>
+ <p class="say" id="say" role="status"></p>
+ <div id="tell" hidden><p id="enough" data-t="enough"></p><p><button class="btn" id="share" type="button" data-t="share"></button><button class="link" id="copy" type="button"></button><a class="link" id="where" href="https://github.com/ogasurfproject-jpg/yoriai/issues/9" data-t="where"></a></p><p class="small line" id="line"></p><p class="small" data-t="tellp"></p></div>
+ <p id="why"></p>
  <h2 id="what"></h2><p class="words" id="words" lang="en"></p>
  <ol class="facts" id="facts"></ol>
  <p><button class="link" id="flip" type="button" hidden data-t="flip"></button> <span class="small" id="flipped" role="status"></span></p>
@@ -96,6 +97,7 @@ pre.cmd{font-family:var(--mono);font-size:13.5px;line-height:1.6;white-space:pre
 
 <section class="map" aria-labelledby="count">
  <p class="count" id="count"></p>
+ <p id="further" hidden><button class="link" id="on" type="button"></button></p>
  <canvas id="map" role="img"></canvas>
  <ul class="key"><li><i style="background:var(--pale)"></i><span data-t="k0"></span></li><li><i style="background:var(--some)"></i><span data-t="k1"></span></li><li><i style="background:var(--ink)"></i><span data-t="k2"></span></li><li id="oddkey" hidden><i style="background:var(--red)"></i><span data-t="k3"></span></li></ul>
  <p id="picked" hidden><button class="btn" id="this" type="button"></button></p>
@@ -117,12 +119,12 @@ const T = {
  en: { langb: '日本語', h1: "Check one piece of an AI's answer.",
   lede: (n) => `An AI model answered a question, and the locked machine it ran in signed the answer. We cut the calculation into ${n} pieces. Do one again here, and see whether it comes out the same to the last bit.`,
   map: (x, n) => `On the way to its answer the model did about ${x} multiplications. Every square is one of the ${n} pieces, in the order the model worked: the question goes in at the top left, the answer comes out at the bottom right. Tap one to choose it.`, pick: (id) => `Check piece ${id}`,
-  yours: (n) => ` Your mark is number ${n} on the map below.`, share: 'Send the result', copy: 'Copy it as one line', copied: 'Copied', hold: 'Hold the line below to copy it', where: 'Reply on GitHub', tellp: 'Send us this line, in a reply to whoever showed you the page or on GitHub, and we put it on the record. With your name or without it.',
+  yours: (n) => ` Your mark is number ${n} on the map below.`, share: 'Send the result', copy: 'Copy it as one line', copied: 'Copied', hold: 'Hold the line below to copy it', where: 'Reply on GitHub', enough: 'That is all. What is left is to send this result.', tellp: 'Send the line above to whoever showed you the page, or on GitHub, and we put it on the record, with your name or without it. Then you can close the page.',
   fetching: (n) => `Fetching: ${n}`, doing: 'Calculating', maker: 'The page of the model\'s maker, huggingface.co, cannot be reached from here. Some networks block it. Another network, or the phone\'s own connection, may do.', old: 'This browser cannot run the calculation. It needs WebAssembly with SIMD: Chrome 91, Firefox 89, Safari 16.4 or newer.',
   big: (n) => (n < 1e12 ? Math.round(n / 1e10) * 10 + ' billion' : (n / 1e12).toFixed(1) + ' trillion'), num: (n) => n.toLocaleString('en-US'), mb: (n) => (n / 1e6).toFixed(1) + ' MB',
   k0: 'nobody yet', k1: 'done by others', k2: 'yours', k3: 'somebody says it does not come out',
   count: (a, b, c) => `${a} of ${b} pieces checked${c ? `, ${c} of them by you` : ''}`, load: 'Loading the list of pieces',
-  go: 'Check a piece', more: 'Check another', busy: 'Working', on: 'Keep going: 100 more, about 240 MB', off: 'Stop', used: (n) => `Fetched so far: ${n}`,
+  go: 'Check a piece', more: 'Check another', busy: 'Working', on: 'With time and Wi-Fi: do 100 more, about 240 MB', off: 'Stop', used: (n) => `Fetched so far: ${n}.`, going: (k) => `Extra piece ${k} of 100. Stop or close the page whenever you like. `,
   cost: 'Fetches 2 to 5 MB the first time, 1 to 4 MB after that. Nothing to install, no account. What is sent back is a mark for the map, without a name.',
   layer: (a, b) => `Layer ${a} of ${b}. `, kind: { embd: 'Turning words into numbers.', Q: 'What each word is looking for.', K: 'What each word can be found by.', V: 'What each word hands on.', kqv: 'Which words look at which.', ffn_inp: 'Adding up what was gathered.', ffn_swiglu: 'The wide step, going out.', l_out: 'The wide step, coming back.', result: (a, b) => `Scoring words ${a} to ${b} of the vocabulary as the next one.` },
   words: 'The piece covers these words: ', f: { sign: 'Signed record', get: 'Fetched', work: 'Done again', here: 'Here', rec: 'Recorded', mark: 'Your mark', other: 'A mark on it' },
@@ -145,12 +147,12 @@ const T = {
  ja: { langb: 'English', h1: 'AI の答えを、|ひとかけら|確かめる。',
   lede: (n) => `AI が問いに答え、AI の入った鍵つきの機械が、その答えに署名しました。計算は ${n} 個のかけらに切ってあります。1 つここでやり直して、最後の 1 bit まで合うか確かめてください。`,
   map: (x, n) => `答えまでに、AI は掛け算を約 ${x}回しています。四角の 1 つが、${n} 個のかけらの 1 つです。AI が計算した順に並んでいて、左上から問いが入り、右下で答えが出ます。触ると、そのかけらを選べます。`, pick: (id) => `かけら ${id} を確かめる`,
-  yours: (n) => `あなたの印は、下の地図の ${n} 番目です。`, share: '結果を送る', copy: '1 行で写す', copied: '写しました', hold: '下の 1 行を長押しして写してください', where: 'GitHub で返事する', tellp: 'この 1 行を、ページを知らせてくれた人への返事か GitHub で送ってもらえれば、公開の記録に載せます。名前は無しでも構いません。',
+  yours: (n) => `あなたの印は、下の地図の ${n} 番目です。`, share: '結果を送る', copy: '1 行で写す', copied: '写しました', hold: '下の 1 行を長押しして写してください', where: 'GitHub で返事する', enough: 'これで終わりです。あとは、この結果を送るだけです。', tellp: '上の 1 行を、ページを知らせてくれた人への返事か GitHub で送ってもらえれば、公開の記録に載せます。名前は無しでも構いません。送ったら、このページは閉じて構いません。',
   fetching: (n) => `取っています ${n}`, doing: '計算しています', maker: 'AI の作り手のページ(huggingface.co)に、ここからつながりません。止めている回線があります。別の回線か、スマートフォンの回線なら通るかもしれません。', old: 'このブラウザーでは計算を動かせません。WebAssembly の SIMD が要ります(Chrome 91、Firefox 89、Safari 16.4 以上)。',
   big: (n) => (n < 1e12 ? (Math.round(n / 1e10) * 100).toLocaleString('ja-JP') + ' 億' : (n / 1e12).toFixed(1) + ' 兆'), num: (n) => n.toLocaleString('ja-JP'), mb: (n) => (n / 1e6).toFixed(1) + ' MB',
   k0: 'まだ誰も', k1: 'ほかの人が計算済み', k2: 'あなた', k3: '合わないという報告あり',
   count: (a, b, c) => `${b} 個のうち ${a} 個が確かめ済み` + (c ? `。そのうち ${c} 個があなた` : ''), load: 'かけらの一覧を読んでいます',
-  go: 'かけらを 1 つ確かめる', more: 'もう 1 つ確かめる', busy: '動いています', on: '続けて 100 個確かめる(240 MB ほど)', off: '止める', used: (n) => `ここまでの通信: ${n}`,
+  go: 'かけらを 1 つ確かめる', more: 'もう 1 つ確かめる', busy: '動いています', on: '時間と Wi-Fi のある人へ: あと 100 個確かめる(240 MB ほど)', off: '止める', used: (n) => `ここまでの通信は ${n} です。`, going: (k) => `続きの ${k} 個目です(100 個で自分で止まります)。いつ止めても、ページを閉じても構いません。`,
   cost: '通信は初めの 1 回が 2〜5 MB、次からは 1〜4 MB。入れる物も、登録も要りません。送るのは地図に付ける印だけで、名前は入りません。',
   layer: (a, b) => `${b} 層のうちの ${a} 層目。`, kind: { embd: '言葉を数に換える所。', Q: 'それぞれの言葉が、何を探しているか。', K: 'それぞれの言葉が、何で見つかるか。', V: 'それぞれの言葉が、何を渡すか。', kqv: 'どの言葉が、どの言葉を見るか。', ffn_inp: '集めた物を足し合わせる所。', ffn_swiglu: '幅の広い計算の、行き。', l_out: '幅の広い計算の、帰り。', result: (a, b) => `次に来る言葉の候補、${a} 番から ${b} 番に点数を付ける所。` },
   words: 'このかけらが受け持つ言葉: ', f: { sign: '署名の記録', get: '取った物', work: 'やり直し', here: 'ここ', rec: '記録', mark: 'あなたの印', other: '先にあった印' },
@@ -173,10 +175,10 @@ const T = {
 }
 let L = new URLSearchParams(location.search).get('lang') || (/^ja/.test(navigator.language || '') ? 'ja' : 'en'); if (!T[L]) L = 'en'
 const t = () => T[L], esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), soft = (s) => esc(s).replace(/\|/g, '<wbr>')
-const S = { a: null, plan: null, words: null, count: null, mine: new Set(), lots: [], odd: new Set(), pick: null, run: false, on: false, sign: null, err: null, cur: null, log: [], flip: null, end: null, bytes: 0 }
+const S = { a: null, plan: null, words: null, count: null, mine: new Set(), lots: [], odd: new Set(), pick: null, run: false, on: 0, told: null, copied: null, sign: null, err: null, cur: null, log: [], flip: null, end: null, bytes: 0 }
 
 const w = new Worker('./work.mjs', { type: 'module' }), waiting = new Map(); let seq = 0
-w.onmessage = ({ data }) => { if (data.ev === 'bytes') { S.bytes += data.n; if (S.run) { facts(); if (S.cur && !S.cur.r) state(); if (S.log.length) $('cost').textContent = t().used(t().mb(S.bytes)) } return } const x = waiting.get(data.id); waiting.delete(data.id); data.error ? x[1](new Error(data.error)) : x[0](data.value) }
+w.onmessage = ({ data }) => { if (data.ev === 'bytes') { S.bytes += data.n; if (S.run) { facts(); if (S.cur && !S.cur.r) state(); cost() } return } const x = waiting.get(data.id); waiting.delete(data.id); data.error ? x[1](new Error(data.error)) : x[0](data.value) }
 w.onerror = (e) => { for (const x of waiting.values()) x[1](new Error(e.message || 'the worker did not start')) }
 const ask = (cmd, arg) => new Promise((ok, no) => { const id = ++seq; waiting.set(id, [ok, no]); w.postMessage({ id, cmd, arg }) })
 
@@ -195,7 +197,7 @@ function draw () {
   const m = S.run ? S.cur?.id : S.pick; if (m != null) { g.strokeStyle = C[3]; g.lineWidth = 2 * d; g.strokeRect((m % cols) * z - gap - d, Math.floor(m / cols) * z - gap - d, z + gap + d, z + gap + d) }
   c.setAttribute('aria-label', $('mapp').textContent)
 }
-$('map').onclick = (e) => { if (S.run || !S.plan) return; const r = $('map').getBoundingClientRect(), i = Math.floor((e.clientY - r.top) / G.cell) * G.cols + Math.floor((e.clientX - r.left) / G.cell); if (i < S.plan.leaves) { S.pick = i; paint() } }
+$('map').onclick = (e) => { if (S.run || S.on || !S.plan) return; const r = $('map').getBoundingClientRect(), i = Math.floor((e.clientY - r.top) / G.cell) * G.cols + Math.floor((e.clientX - r.left) / G.cell); if (i < S.plan.leaves) { S.pick = i; paint() } }
 addEventListener('resize', draw)
 
 // ---- in words ----
@@ -224,6 +226,7 @@ function facts () {
   $('facts').innerHTML = out.map(([a, b]) => `<li><span>${esc(a)}</span><span>${b}</span></li>`).join('')
 }
 // what is going on, or what came out, in the one line that has to be seen
+const cost = () => { $('cost').textContent = S.log.length ? (S.on ? t().going(S.on) : '') + t().used(t().mb(S.bytes)) : t().cost }
 function state () {
   const c = S.cur, x = c?.r, turned = S.flip && S.flip !== true, busy = S.run && !x
   $('say').className = busy ? 'say doing' : 'say'; $('say').setAttribute('aria-busy', busy); $('say').hidden = !busy && !x
@@ -248,14 +251,16 @@ function paint () {
     $('signed').textContent = S.plan.response.content; $('question').textContent = S.question ?? ''
   } else $('count').textContent = S.err ? wrong(S.err) : t().load
   $('oddkey').hidden = !S.odd.size
-  const chosen = S.pick != null && !S.run; $('go').textContent = S.run ? t().busy : chosen ? t().pick(t().num(S.pick)) : S.log.length ? t().more : t().go; $('picked').hidden = !chosen; $('this').textContent = chosen ? t().pick(t().num(S.pick)) : ''; $('go').disabled = !ready || S.run; $('on').textContent = S.on ? t().off : t().on; $('on').disabled = !ready || (S.run && !S.on); $('end').disabled = !ready || S.run
-  $('cost').textContent = S.log.length ? t().used(t().mb(S.bytes)) : t().cost; $('cost').hidden = S.run && !S.log.length; $('on').hidden = !S.on && !S.log.length
+  const chosen = S.pick != null && !S.run; const going = S.run || !!S.on; $('go').className = S.log.length && !going && !chosen ? 'link' : 'btn'; $('go').textContent = going ? t().busy : chosen ? t().pick(t().num(S.pick)) : S.log.length ? t().more : t().go; $('picked').hidden = !chosen; $('this').textContent = chosen ? t().pick(t().num(S.pick)) : ''; $('go').disabled = !ready || going; $('off').hidden = !S.on; $('on').textContent = t().on; $('further').hidden = !S.log.length || going; $('end').disabled = !ready || going
+  cost(); $('cost').hidden = S.run && !S.log.length
   const c = S.cur; $('now').hidden = !c || !(S.run || c.r || S.err)
   if (c && ready) {
     const p = c.p ??= piece(S.plan, c.id), s = covers(p), r = c.r
     const turned = S.flip && S.flip !== true; $('now').className = 'now' + (r && (!r.same || turned) ? ' bad' : ''); $('what').textContent = name(p); $('words').textContent = s ? t().words + s : ''; $('words').hidden = !s; facts()
     state(); $('why').textContent = S.err ? wrong(S.err) : r ? (turned ? t().flipp(t().num(S.flip.bits), t().num(S.flip.changed), t().num(S.flip.of)) : (r.same ? t().samep : t().diffp) + (c.mark?.n ? t().yours(t().num(c.mark.n)) : '')) : ''
-    $('tell').hidden = !r || S.run || turned; if (r && !S.run) { $('line').textContent = line(); $('copy').textContent = c.copied ? t().copied : c.copied === false ? t().hold : t().copy; $('share').hidden = !navigator.share }
+    // the line to send stays while more pieces are done: it is the one of the piece before them
+    if (r && !going && !turned && S.told !== line()) { S.told = line(); S.copied = null }
+    $('tell').hidden = !S.told || !!S.err || turned || (S.run && !S.on); $('enough').hidden = !!S.on; $('line').textContent = S.told ?? ''; $('copy').textContent = S.copied ? t().copied : S.copied === false ? t().hold : t().copy; $('share').hidden = !navigator.share; $('copy').className = navigator.share ? 'link' : 'btn'
     $('flip').hidden = !r || !r.same || S.run; $('flipped').textContent = S.flip === true ? t().flipping : ''
   }
   $('log').innerHTML = S.log.slice(0, 12).map((x) => `<li><span>${esc(t().no(t().num(x.id)))}</span><span>${esc(name(x.p))}</span><b class="${x.r.same ? '' : 'no'}">${esc(x.r.same ? t().yes : t().nope)}</b></li>`).join(''); $('log').hidden = S.log.length < 2
@@ -276,7 +281,7 @@ async function work (id) {
   try {
     if (!S.sign) { const s = await ask('sign'); S.sign = s; S.signing = false; S.cur.from = S.bytes; paint(); if (!s.ok) throw new Error(t().signbad) }
     const r = await ask('one', { id }); S.cur.r = r; S.log.unshift(S.cur); if (r.same) S.mine.add(id); history.replaceState(null, '', '#' + id); S.cur.mark = true; paint(); await leave(id, r.same)
-  } catch (e) { S.err = e.message; S.on = false; S.signing = false }
+  } catch (e) { S.err = e.message; S.on = 0; S.signing = false }
   S.run = false; paint(); window.checked = { id, same: S.cur.r?.same ?? null, error: S.err, done: S.log.length, agent: navigator.userAgent, r: S.cur.r, mark: S.cur.mark }
 }
 // the mark: the work is shown to whoever does it again (marks.mjs). Nothing else is sent, and a map out of reach spoils nothing
@@ -291,12 +296,13 @@ async function leave (id, same) {
 async function tally () { try { const r = await fetch('./map'); if (!r.ok) return; const m = await r.json(); S.count = Uint8Array.from(atob(m.counts), (c) => c.charCodeAt(0)); S.odd = new Set(m.odd); paint() } catch {} }
 $('go').onclick = () => work(S.pick ?? next())
 // it stops by itself after 100 pieces: whoever is on a phone's connection should not find out later what it cost
-$('on').onclick = async () => { S.on = !S.on; paint(); for (let k = 0; k < 100 && S.on && !S.err; k++) { await work(S.pick ?? next()); if (S.cur.r && !S.cur.r.same) S.on = false; if (S.log.length % 20 === 0) await tally() } S.on = false; paint() }
+$('on').onclick = async () => { S.on = 1; S.err = null; paint(); top(); for (let k = 1; k <= 100 && S.on && !S.err; k++) { S.on = k; await work(next()); if (S.cur.r && !S.cur.r.same) S.on = 0; if (S.log.length % 20 === 0) await tally() } S.on = 0; paint() }
+$('off').onclick = () => { S.on = 0; paint() }
 $('flip').onclick = async () => { S.flip = true; S.run = true; paint(); top(); try { S.flip = await ask('flip') } catch (e) { S.flip = null; S.err = e.message } S.run = false; paint() }
 $('end').onclick = async () => { S.end = true; S.run = true; paint(); try { S.end = await ask('end') } catch (e) { S.end = { err: e.message } } S.run = false; paint() }
 $('this').onclick = () => work(S.pick)
 // a browser inside another app may refuse the clipboard: then the older way, and if that fails too, the line is left selected
-$('copy').onclick = async () => { let ok = true; try { await navigator.clipboard.writeText($('line').textContent) } catch { getSelection().selectAllChildren($('line')); ok = document.execCommand('copy') } S.cur.copied = ok; paint(); if (!ok) getSelection().selectAllChildren($('line')) }
+$('copy').onclick = async () => { let ok = true; try { await navigator.clipboard.writeText($('line').textContent) } catch { getSelection().selectAllChildren($('line')); ok = document.execCommand('copy') } S.copied = ok; paint(); if (!ok) getSelection().selectAllChildren($('line')) }
 $('share').onclick = () => navigator.share({ text: $('line').textContent }).catch(() => {})
 $('lang').onclick = () => { L = L === 'en' ? 'ja' : 'en'; paint() }
 paint()
