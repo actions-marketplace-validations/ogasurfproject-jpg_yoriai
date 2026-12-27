@@ -51,9 +51,10 @@ To be listed, copy the line the page shows after the result (or the last lines o
 
 What leaves your device is a mark for the public list: the number of the piece, whether it came out, 16 random bytes and a fingerprint, without a name. The command sends that only with `--tell`. What the page's own requests show to its host and to Hugging Face is what any web page shows.
 
-Not counted here: our own devices, GitHub's machines that we start, and marks nobody has told us about, because we cannot know who left them.
+Not counted here: our own devices and those of our companies' people, GitHub's machines that we start, and marks nobody has told us about, because we cannot know who left them. If somebody listed has ties to us, the row says so.
 
-So far: 0.
+So far: 1.
 
 | Date | Who | Device | Piece | Result | Mark | Report |
 |---|---|---|---|---|---|---|
+| 2026-12-27 | an acquaintance who is a sales partner of ours, no name shown | iPhone | [1,086](https://pieces.yoriai-ai.com/#1086) | the same bits | 8771 | screenshots sent to us; by then the page had counted 3,857 pieces done on that phone |

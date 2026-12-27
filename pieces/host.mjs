@@ -50,6 +50,8 @@ export default {
   async fetch (req, env, ctx) {
     const u = new URL(req.url), v = /^\/v\/(n\d+)\/(\d+)-(\d+)$/.exec(u.pathname), m = /^\/marks\/(of\/)?(\d{1,9})$/.exec(u.pathname)
     if (v && req.method === 'GET') {
+      // The page as it was until 27 December 2026 went on without end once asked to, and may still be open somewhere. It gets no more numbers here, and stops
+      if (!u.search && req.headers.get('sec-fetch-site') === 'same-origin') return new Response('this page is an old one, load it again', { status: 410 })
       const p = PARTS.get(v[1]), at = Number(v[2]), len = Number(v[3]); if (!p || !len || len > 1 << 22 || at + len > p.bytes) return new Response('no such numbers', { status: 404 })
       const key = new Request(u.origin + u.pathname), hit = await caches.default.match(key); if (hit) return hit
       const o = await env.NUMBERS.get(`${A.leaves_sha256.slice(0, 16)}/${p.name}`, { range: { offset: at, length: len } }); if (!o) return new Response('no such numbers', { status: 404 })

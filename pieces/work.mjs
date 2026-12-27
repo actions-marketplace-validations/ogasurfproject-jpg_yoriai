@@ -51,7 +51,7 @@ async function sign () {
 async function block (t, k) {
   const key = `${t.leaf}:${k}`; if (S.blocks.has(key)) return S.blocks.get(key)
   const R = t.D * t.size, n = Math.min(t.n, (k + 1) * ROWS) - k * ROWS, at = t.byte + k * ROWS * R, part = S.a.numbers.parts.find((p) => at >= p.at && at < p.at + p.bytes), out = new Uint8Array(n * R), STEP = 1 << 22
-  await Promise.all([...Array(Math.ceil(out.length / STEP)).keys()].map(async (i) => { const len = Math.min(STEP, out.length - i * STEP); out.set((await get(`./v/${part.name}/${at - part.at + i * STEP}-${len}`, null, len))[0], i * STEP) }))
+  await Promise.all([...Array(Math.ceil(out.length / STEP)).keys()].map(async (i) => { const len = Math.min(STEP, out.length - i * STEP); out.set((await get(`./v/${part.name}/${at - part.at + i * STEP}-${len}?2`, null, len))[0], i * STEP) }))
   for (let i = 0; i < t.tiles; i++) if (await digest(tileOf(t, out, i)) !== leafOf(t.leaf + k * t.tiles + i)) throw new Error('the numbers that came are not the recorded ones')
   S.blocks.set(key, out); while (S.blocks.size > 24) S.blocks.delete(S.blocks.keys().next().value)
   return out
