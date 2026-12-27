@@ -1,45 +1,107 @@
 // SPDX-License-Identifier: Apache-2.0
-// Pieces from the public page, done on this computer without the model's file: node pieces/remote.mjs [--some N] [--at URL] [--record FOLDER]
-//                                                  or, every number the page hands out: node pieces/remote.mjs --numbers
+// Pieces of the signed answer from the public page, done on this computer without the model's file:
+//
+//   node pieces/remote.mjs [N] [--tell] [--end]       N pieces drawn here at random (5 when N is not given)
+//        [--piece ID]...   these pieces    [--at URL] another page    [--record FOLDER] another record    [--dir FOLDER] where fetched records are kept
+//   node pieces/remote.mjs --numbers                  every number the page hands out, about 1 GB
+//
 // The list of pieces is the one in this repository (or FOLDER). The numbers come from the page, each compared with its fingerprint,
-// and the weights from the maker's page, only the part each piece needs: 2 to 4 MB a piece.
+// and the weights from the maker's page, only the part each piece needs: 1 to 4 MB a piece. The signed record is checked first, and
+// that it speaks of this answer. --end also fetches the last numbers (20 MB) and compares them with the signed fingerprint. Nothing is
+// sent, unless --tell adds the numbers of the pieces to the page's map. In the npm package this is `npx yoriai pieces`.
 import { createHash, randomInt } from 'node:crypto'
-import { readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { existsSync, readFileSync, realpathSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { ROWS, Runner, layout, needs, piece, tileOf } from './pieces.mjs'
+import { ROWS, Runner, answerOf, layout, needs, piece, tileOf } from './pieces.mjs'
 
-const arg = (k, d) => (process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : d), HERE = dirname(fileURLToPath(import.meta.url)), sha = (b) => createHash('sha256').update(b).digest('hex')
-const site = arg('--at', 'https://pieces.yoriai-ai.com').replace(/\/$/, ''), dir = arg('--record', join(HERE, '../records/pieces-1')), some = Number(arg('--some', 5))
-const a = JSON.parse(readFileSync(join(dir, 'answer.json'))), text = readFileSync(join(dir, 'plan.json')), leaves = readFileSync(join(dir, 'leaves.bin'))
-if (sha(text) !== a.plan_sha256 || sha(leaves) !== a.leaves_sha256) throw new Error('the list of pieces is not the one answer.json names')
-const plan = layout(JSON.parse(text)), R = new Runner(await (await import('./modules/yoriai-piece.mjs')).default()); let bytes = 0
-async function get (url, headers, len) {
-  for (let k = 1; ; k++) {
-    try { const r = await fetch(url, { headers }); if (r.status !== (headers.range ? 206 : 200)) throw new Error(`HTTP ${r.status}`); const b = new Uint8Array(await r.arrayBuffer()); if (b.length !== len) throw new Error(`${b.length} bytes came, not ${len}`); bytes += len; return b } catch (e) { if (k > 5) throw e; await new Promise((ok) => setTimeout(ok, 1000 * k * k)) }
+const HERE = dirname(fileURLToPath(import.meta.url)), sha = (b) => createHash('sha256').update(b).digest('hex'), MB = (n) => (n / 1e6).toFixed(1) + ' MB'
+
+// N different numbers below n, drawn on this computer: whoever hands out the numbers cannot know beforehand which piece is looked at
+function draw (N, n) { const s = new Set(); while (s.size < Math.min(N, n)) s.add(randomInt(n)); return [...s] }
+
+export async function main (argv, cmd = 'node pieces/remote.mjs') {
+  const v = [...argv], arg = (k) => { const i = v.indexOf(k); if (i < 0) return undefined; const [, x] = v.splice(i, 2); if (x === undefined) throw new Error(`${k} needs a value`); return x }, flag = (k) => { const i = v.indexOf(k); if (i >= 0) v.splice(i, 1); return i >= 0 }
+  const site = (arg('--at') ?? 'https://pieces.yoriai-ai.com').replace(/\/$/, ''), dir = resolve(arg('--record') ?? join(HERE, '../records/pieces-1')), keep = resolve(arg('--dir') ?? join(homedir(), '.cache', 'yoriai')), old = arg('--some'), chosen = []
+  for (let x; (x = arg('--piece')) !== undefined;) chosen.push(x)
+  const tell = flag('--tell'), end = flag('--end'), numbers = flag('--numbers'), some = Number(v[0] ?? old ?? (chosen.length || 5))
+  if (v.length > 1 || !Number.isInteger(some) || some < 1) throw new Error(`usage: ${cmd} [N] [--piece ID]... [--tell] [--end] [--numbers]`)
+  const a = JSON.parse(readFileSync(join(dir, 'answer.json'))), text = readFileSync(join(dir, 'plan.json')), leaves = readFileSync(join(dir, 'leaves.bin')), leaf = (i) => leaves.subarray(i * 32, i * 32 + 32).toString('hex')
+  if (sha(text) !== a.plan_sha256 || sha(leaves) !== a.leaves_sha256) throw new Error('the list of pieces is not the one answer.json names')
+  const plan = layout(JSON.parse(text)), R = new Runner(await (await import('./modules/yoriai-piece.mjs')).default()); let bytes = 0, near = null
+  const ids = chosen.length ? chosen.map(Number) : draw(some, plan.leaves)
+  if (ids.some((x) => !(Number.isInteger(x) && x >= 0 && x < plan.leaves))) throw new Error(`a piece is a number from 0 to ${plan.leaves - 1}`)
+
+  async function get (url, range, len) {
+    for (let k = 1; ; k++) {
+      try {
+        const r = await fetch(range ? near ?? url : url, { headers: range ? { range: `bytes=${range}-${range + len - 1}` } : {} }); if (r.status !== (range ? 206 : 200)) throw new Error(`HTTP ${r.status}`)
+        const b = new Uint8Array(await r.arrayBuffer()); if (b.length !== len) throw new Error(`${b.length} bytes came, not ${len}`); if (range) near = r.url; bytes += len; return b
+      } catch (e) { if (range) near = null; if (k > 5) throw new Error(`${new URL(url).host}: ${e.message}`); await new Promise((ok) => setTimeout(ok, 1000 * k * k)) }
+    }
   }
+  async function block (t, k) {
+    const w = t.D * t.size, n = Math.min(t.n, (k + 1) * ROWS) - k * ROWS, at = t.byte + k * ROWS * w, p = a.numbers.parts.find((x) => at >= x.at && at < x.at + x.bytes), out = new Uint8Array(n * w)
+    for (let o = 0; o < out.length; o += 1 << 22) { const len = Math.min(1 << 22, out.length - o); out.set(await get(`${site}/v/${p.name}/${at - p.at + o}-${len}`, 0, len), o) }
+    for (let i = 0; i < t.tiles; i++) if (sha(tileOf(t, out, i)) !== leaf(t.leaf + k * t.tiles + i)) throw new Error('the numbers that came are not the recorded ones')
+    return out
+  }
+  // the part of a tensor that a piece needs; the file's own beginning is never asked for, so a place is never 0
+  async function weight (l) {
+    const t = plan.weights[l.weight], w = R.row(t.type, l.each); if (!l.list) return get(a.model.url, t.at + l.from * w, l.count * w)
+    const o = new Uint8Array(w * l.list.length), rows = [...new Set(l.list)], got = new Map(); let i = 0
+    await Promise.all([...Array(6)].map(async () => { while (i < rows.length) { const x = rows[i++]; got.set(x, await get(a.model.url, t.at + x * w, w)) } })); l.list.forEach((x, k) => o.set(got.get(x), k * w)); return o
+  }
+  if (numbers) {      // every block of every table, compared with its fingerprints
+    const todo = plan.tables.flatMap((t) => [...Array(t.blocks).keys()].map((k) => [t, k])), t0 = Date.now(); let i = 0
+    await Promise.all([...Array(8)].map(async () => { while (i < todo.length) await block(...todo[i++]) }))
+    if (bytes !== plan.bytes) throw new Error(`${bytes} bytes came, the record has ${plan.bytes}`)
+    console.log(`PIECES_NUMBERS_SAME ${bytes} bytes in ${((Date.now() - t0) / 1000).toFixed(0)} s, ${plan.leaves} fingerprints`); return 0
+  }
+
+  // the signed record: the enclave's signature over the words that went in, the words that came out and the fingerprint of the last numbers
+  const { pinned, pins } = await import('../portable/repeat.mjs'), P = pins(), run = P.runs.find((r) => r.models.some((m) => m.bundle.path === a.answer.bundle))
+  if (run) {
+    const b = JSON.parse((await pinned(run.models.find((m) => m.bundle.path === a.answer.bundle).bundle, P.base, keep, console.log))[1]), policy = JSON.parse((await pinned(run.policy, P.base, keep, console.log))[1])
+    const c = await (await import('../js/attested_judge.js')).checkBundle(b, policy), r = b.records.find((x) => x.seq === a.answer.seq), e = b.exchanges.find((x) => x.seq === a.answer.seq), w = b.records[0].body.weights
+    const q = Buffer.from(e.request_b64, 'base64'), o = Buffer.from(e.response_b64, 'base64'), j = JSON.parse(o), u = plan.response
+    const ok = c.verdict === 'VERIFIED' && r.kind === 'answer' && r.body.item === a.answer.item && sha(q) === r.body.request_sha256 && sha(o) === r.body.response_sha256 && w.sha256 === a.model.sha256 && w.url === a.model.url &&
+      j.portable.prompt_tokens_sha256 === sha(Buffer.from(new Int32Array(plan.tokens.slice(0, u.prompt_tokens)).buffer)) && j.portable.logits_sha256 === u.logits_sha256 && String(j.portable.tokens) === String(u.tokens) &&
+      String(plan.tokens.slice(u.prompt_tokens)) === String(u.tokens.slice(0, -1))
+    if (!ok) throw new Error('the signed record does not check, or it speaks of another answer')
+    console.log(`the signed record checks: ${w.name} answered ${a.answer.item} inside a locked machine, after Bitcoin block ${r.body.block.height}\n  ${j.choices[0].message.content}\n`)
+  } else console.log('this answer is not one of the pinned records, so its signature is not checked here')
+
+  const key = (l) => `${l.weight}:${l.list ?? [l.from, l.count]}`, done = [], odd = []; let told = 0, from = [0, 0]
+  // the map takes 64 numbers at a time and 600 a minute from one address
+  async function send (all) {
+    while (from[0] < done.length || from[1] < odd.length) {
+      const x = done.slice(from[0], from[0] + 64), y = odd.slice(from[1], from[1] + 64); if (!all && x.length < 64 && !y.length) return
+      for (let k = 1; ; k++) {
+        const r = await fetch(`${site}/done`, { method: 'POST', headers: { 'content-type': 'application/json', origin: site }, body: JSON.stringify({ ids: x, odd: y }) }).catch(() => null); await r?.arrayBuffer().catch(() => null)
+        if (r?.ok) { told += x.length + y.length; break } if (k > 5 || (r && r.status !== 429 && r.status < 500)) break; await new Promise((ok) => setTimeout(ok, 15000))
+      }
+      from = [from[0] + x.length, from[1] + y.length]
+    }
+  }
+  for (const id of ids) {
+    const p = piece(plan, id), n = needs(p), B = new Map(), W = new Map(), b0 = bytes, t0 = Date.now()
+    if (!near && n.weights.length) await get(a.model.url, 4, 4)
+    await Promise.all([...n.blocks.map(async (x) => B.set(`${x.t.leaf}:${x.block}`, await block(x.t, x.block))), ...n.weights.map(async (l) => W.set(key(l), await weight(l)))])
+    const t1 = performance.now(), wait = (Date.now() - t0) / 1000, ok = sha(R.run(p, (t, k) => B.get(`${t.leaf}:${k}`), (l) => W.get(key(l)))) === leaf(id); (ok ? done : odd).push(id)
+    console.log(`piece ${id} (${p.t.name}, ${p.t.rows === 'token' ? 'tokens' : 'tokens of the answer'} ${p.rows[0] + 1} to ${p.rows[1]}): ${ok ? 'the same bits' : 'DIFFERENT'}, ${MB(bytes - b0)} in ${wait.toFixed(1)} s, done in ${(performance.now() - t1).toFixed(0)} ms`)
+    if (tell) await send(false)
+  }
+  let last = true
+  if (end) {
+    const t = plan.tables[plan.tables.length - 1], bs = []; for (let k = 0; k < t.blocks; k++) bs.push(await block(t, k))
+    const h = createHash('sha256'), r = answerOf(plan, (x, k) => bs[k], () => ({ update: (b) => h.update(b), hex: () => h.digest('hex') })); last = r.same
+    console.log(`the last numbers ${r.same ? 'have the signed fingerprint' : 'DO NOT HAVE THE SIGNED FINGERPRINT'}; ${r.top} of ${plan.response.tokens.length} tokens were the most likely one`)
+  }
+  if (tell) { await send(true); console.log(told === ids.length ? `told the map: ${told} pieces` : `the map took ${told} of ${ids.length} pieces`) }
+  const good = done.length === ids.length && last; console.log(`${good ? 'PIECES_SAME' : 'PIECES_DIFFER'} ${done.length} of ${ids.length}`); return good ? 0 : 1
 }
-async function block (t, k) {
-  const w = t.D * t.size, n = Math.min(t.n, (k + 1) * ROWS) - k * ROWS, at = t.byte + k * ROWS * w, p = a.numbers.parts.find((x) => at >= x.at && at < x.at + x.bytes), out = new Uint8Array(n * w)
-  for (let o = 0; o < out.length; o += 1 << 22) { const len = Math.min(1 << 22, out.length - o); out.set(await get(`${site}/v/${p.name}/${at - p.at + o}-${len}`, {}, len), o) }
-  for (let i = 0; i < t.tiles; i++) if (sha(tileOf(t, out, i)) !== leaves.subarray((t.leaf + k * t.tiles + i) * 32, (t.leaf + k * t.tiles + i + 1) * 32).toString('hex')) throw new Error('the numbers that came are not the recorded ones')
-  return out
-}
-async function weight (l) {
-  const t = plan.weights[l.weight], w = R.row(t.type, l.each), part = (at, len) => get(a.model.url, { range: `bytes=${at}-${at + len - 1}` }, len); if (!l.list) return part(t.at + l.from * w, l.count * w)
-  const o = new Uint8Array(w * l.list.length); for (const [i, x] of l.list.entries()) o.set(await part(t.at + x * w, w), i * w); return o
-}
-if (process.argv.includes('--numbers')) {      // about 1 GB: every block of every table, compared with its fingerprints
-  const todo = plan.tables.flatMap((t) => [...Array(t.blocks).keys()].map((k) => [t, k])), t0 = Date.now(); let i = 0
-  await Promise.all([...Array(8)].map(async () => { while (i < todo.length) await block(...todo[i++]) }))
-  if (bytes !== plan.bytes) throw new Error(`${bytes} bytes came, the record has ${plan.bytes}`)
-  console.log(`PIECES_NUMBERS_SAME ${bytes} bytes in ${((Date.now() - t0) / 1000).toFixed(0)} s, ${leaves.length / 32} fingerprints`); process.exit(0)
-}
-const key = (l) => `${l.weight}:${l.list ?? [l.from, l.count]}`; let good = 0
-for (let i = 0; i < some; i++) {
-  const id = randomInt(plan.leaves), p = piece(plan, id), n = needs(p), B = new Map(), W = new Map(), b0 = bytes, t0 = Date.now()
-  for (const x of n.blocks) B.set(`${x.t.leaf}:${x.block}`, await block(x.t, x.block)); for (const l of n.weights) W.set(key(l), await weight(l))
-  const t1 = performance.now(), got = sha(R.run(p, (t, k) => B.get(`${t.leaf}:${k}`), (l) => W.get(key(l)))), ok = got === leaves.subarray(id * 32, id * 32 + 32).toString('hex'); good += ok
-  console.log(`piece ${id} (${p.t.name}, ${p.t.rows === 'token' ? 'tokens' : 'tokens of the answer'} ${p.rows[0] + 1} to ${p.rows[1]}): ${ok ? 'the same bits' : 'DIFFERENT'}, ${((bytes - b0) / 1e6).toFixed(1)} MB in ${((t1 && Date.now() - t0) / 1000).toFixed(1)} s, done in ${(performance.now() - t1).toFixed(0)} ms`)
-}
-console.log(good === some ? `PIECES_SAME ${good} of ${some}` : `PIECES_DIFFER ${good} of ${some}`); process.exit(good === some ? 0 : 1)
+
+const self = (p) => { try { return realpathSync(p) } catch { return p } }
+if (process.argv[1] && existsSync(process.argv[1]) && self(process.argv[1]) === self(fileURLToPath(import.meta.url))) main(process.argv.slice(2)).then((c) => process.exit(c), (e) => { console.error('STOP: ' + e.message); process.exit(2) })

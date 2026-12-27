@@ -1,0 +1,67 @@
+{
+ "format": "yoriai-pieces-machines-v1",
+ "what": "node pieces/again.mjs on four machines of GitHub that have nothing in common: the model's file from its maker, the answer again, the list of pieces written again, every piece done again",
+ "workflow": ".github/workflows/pieces.yml",
+ "run": "https://github.com/ogasurfproject-jpg/yoriai/actions/runs/51983293984",
+ "commit": "6c78cb9d7dbc699f4c0d29719c0e2d0c33c3e415",
+ "day": "2026-12-26",
+ "modules": "yoriai-piece, yoriai-trace and yoriai-trace64 built again from source in the same run, the same bytes",
+ "machines": [
+  {
+   "runner": "macos-15",
+   "platform": "darwin",
+   "arch": "arm64",
+   "node": "v24.24.0",
+   "same_list": true,
+   "numbers_sha256": "2588e171d4bcbc92cc1e046a37379d484bf093aac39088c9cc771df7928f609d",
+   "answer_seconds": 221.0,
+   "pieces_same": 13153,
+   "pieces": 13153,
+   "check_seconds": 103.9,
+   "processes": 3,
+   "end": "PIECES_AGAIN_SAME"
+  },
+  {
+   "runner": "ubuntu-24.04",
+   "platform": "linux",
+   "arch": "x64",
+   "node": "v24.24.0",
+   "same_list": true,
+   "numbers_sha256": "2588e171d4bcbc92cc1e046a37379d484bf093aac39088c9cc771df7928f609d",
+   "answer_seconds": 262.1,
+   "pieces_same": 13153,
+   "pieces": 13153,
+   "check_seconds": 144.3,
+   "processes": 4,
+   "end": "PIECES_AGAIN_SAME"
+  },
+  {
+   "runner": "ubuntu-24.04-arm",
+   "platform": "linux",
+   "arch": "arm64",
+   "node": "v24.24.0",
+   "same_list": true,
+   "numbers_sha256": "2588e171d4bcbc92cc1e046a37379d484bf093aac39088c9cc771df7928f609d",
+   "answer_seconds": 292.3,
+   "pieces_same": 13153,
+   "pieces": 13153,
+   "check_seconds": 90.6,
+   "processes": 4,
+   "end": "PIECES_AGAIN_SAME"
+  },
+  {
+   "runner": "windows-2025",
+   "platform": "win32",
+   "arch": "x64",
+   "node": "v24.24.0",
+   "same_list": true,
+   "numbers_sha256": "2588e171d4bcbc92cc1e046a37379d484bf093aac39088c9cc771df7928f609d",
+   "answer_seconds": 145.0,
+   "pieces_same": 13153,
+   "pieces": 13153,
+   "check_seconds": 87.8,
+   "processes": 4,
+   "end": "PIECES_AGAIN_SAME"
+  }
+ ]
+}

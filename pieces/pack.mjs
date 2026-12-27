@@ -2,7 +2,7 @@
 // From what trace.mjs wrote to what is published: node pieces/pack.mjs OUT BUNDLE SEQ RECORD PARTS
 // RECORD (in this repository) gets plan.json, leaves.bin, answer.json and words.json, PARTS gets the numbers in files that a host takes.
 import { createHash } from 'node:crypto'
-import { closeSync, copyFileSync, mkdirSync, openSync, readFileSync, readSync, writeFileSync, writeSync } from 'node:fs'
+import { closeSync, copyFileSync, mkdirSync, openSync, readFileSync, readSync, realpathSync, writeFileSync, writeSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { layout, multiplications, piece } from './pieces.mjs'
@@ -26,7 +26,7 @@ const q = JSON.parse(Buffer.from(b.exchanges.find((x) => x.seq === Number(seq)).
 writeFileSync(join(record, 'words.json'), JSON.stringify({ words: JSON.parse(readFileSync(join(out, 'words.json'))), question: i < 0 || j < 0 ? q : q.slice(i + 8, j) }) + '\n')
 copyFileSync(join(out, 'plan.json'), join(record, 'plan.json')); copyFileSync(join(out, 'leaves.bin'), join(record, 'leaves.bin'))
 writeFileSync(join(record, 'answer.json'), JSON.stringify({
-  format: 'yoriai-pieces-answer-v1', answer: { bundle: relative(ROOT, bundle), seq: Number(seq), item: r.body.item, model: w.name }, model: { url: w.url, size: w.size, sha256: w.sha256 },
+  format: 'yoriai-pieces-answer-v1', answer: { bundle: relative(ROOT, realpathSync(bundle)), seq: Number(seq), item: r.body.item, model: w.name }, model: { url: w.url, size: w.size, sha256: w.sha256 },
   pieces: plan.leaves, multiplications: times, plan_sha256: sha(text), leaves_sha256: sha(leaves),
   numbers: { bytes: plan.bytes, sha256: plan.values_sha256, parts: cut.map(({ name, at, bytes, sha256 }) => ({ name, at, bytes, sha256 })) }
 }, null, 1) + '\n')

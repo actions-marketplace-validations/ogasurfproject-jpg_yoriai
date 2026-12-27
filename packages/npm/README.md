@@ -36,6 +36,17 @@ npx yoriai replay ministral F20    # check the signatures, fetch the model once 
 
 It ends with `PORTABLE_REPLAY_SAME 1 of 1` or says what differs. Every file it fetches has its SHA-256 in the package, and nothing is sent. It takes a few minutes and about 4 GB of free memory; Gemma 4 E2B needs Node 24. The same in a browser, with nothing to install: [replay.yoriai-ai.com](https://replay.yoriai-ai.com).
 
+## Check a small piece of one
+
+One of those answers is also cut into 13,153 pieces: the numbers between the steps of its calculation are written down, and every piece can be done again on its own, without the model.
+
+```
+npx yoriai pieces        # five pieces drawn at random on your computer, 1 to 4 MB each
+npx yoriai pieces 50 --end --tell
+```
+
+It checks the signed record, fetches the numbers a piece starts from and its own part of the model's weights, does the piece again and compares the result to the last bit. It ends with `PIECES_SAME 5 of 5`, or says which piece differs. `--end` also compares the last numbers with the fingerprint that was signed (20 MB). Nothing is sent unless you say `--tell`, which adds the numbers of your pieces to the map everybody sees. On a phone: [pieces.yoriai-ai.com](https://pieces.yoriai-ai.com).
+
 ## Nothing leaves your machine unless you ask
 
 `measure()` runs the reference implementation in the package, the very file that serves yoriai-ai.com. `measureWithReceipt()` and `yoriai measure ... --receipt` send the input to https://yoriai-ai.com, which records salted hashes of the input and the answer in a public append-only log (yoriai-log-v1, its heads timestamped in Bitcoin) and returns a signed receipt; the package checks the receipt itself, the answer computed again included, and with witness records the service's report on them, computed again with the attestors and enclaves the package pins (WITNESS.md section 13). `npx yoriai verify-receipt answer.json` checks one later.

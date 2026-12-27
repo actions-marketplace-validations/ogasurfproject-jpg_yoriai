@@ -30,7 +30,8 @@ recorded one.
 The answer in [`records/pieces-1/`](../records/pieces-1/) is one vote of the council in [`records/attested-judge-3/`](../records/attested-judge-3/): Ministral 3 3B
 on question F20, 403 tokens read and 38 written. That gives 1.13 GB of numbers and 13,153 pieces, 1.36 trillion multiplications in all, about
 100 million in a piece. Half of the pieces need less than 1.7 MB to be fetched, the largest 4.5 MB. On the computer that wrote them
-down, an Apple M3 Pro, all 13,153 came out the same, in 41 seconds on 12 processes.
+down, an Apple M3 Pro, all 13,153 came out the same, in 41 seconds on 12 processes. Four machines of GitHub (Linux on x86-64 and on ARM, macOS,
+Windows) then wrote everything down again from the model's file alone: the same list, the same numbers, and every piece the same.
 
 ## What ties the pieces together
 
@@ -64,8 +65,8 @@ node pieces/check.mjs model.gguf out                 all pieces: PIECES_ALL_SAME
 node pieces/check.mjs model.gguf out --from 1234     one piece
 ```
 
-Without the model's file, `node pieces/remote.mjs --some 5` does five random pieces with the numbers from the page and the weights from the
-maker's page. `node pieces/again.mjs records/pieces-1 work report.json` does everything on your own computer, and compares the list it wrote with the one in this repository.
+Without the model's file, `npx yoriai pieces` (in a clone, `node pieces/remote.mjs`) does five random pieces with the numbers from the page
+and the weights from the maker's page. The pieces are drawn on your computer, so whoever hands out the numbers cannot know which ones you will look at. `node pieces/again.mjs records/pieces-1 work report.json` does everything on your own computer, and compares the list it wrote with the one in this repository.
 
 ## Files
 
