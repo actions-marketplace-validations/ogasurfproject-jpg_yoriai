@@ -69,7 +69,7 @@ async function fetched(url, at, size, say) {
 }
 
 // A pinned file: the repository's own copy, the one kept from last time, or a fresh one from the address.
-async function pinned(p, base, dir, say) {
+export async function pinned(p, base, dir, say) {
   const ok = (b) => b.length === p.size && sha(b) === p.sha256;
   for (const at of [join(ROOT, p.path), join(dir, p.sha256.slice(0, 16) + '-' + p.path.split('/').pop())]) {
     if (existsSync(at) && statSync(at).size === p.size) { const b = readFileSync(at); if (ok(b)) return [at, b]; }

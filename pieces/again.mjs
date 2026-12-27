@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // The whole of a record again, on this computer: node pieces/again.mjs RECORD WORK REPORT.json
-// Fetches the model's file, writes the list of pieces again, compares its fingerprint with the record's, does every piece, and
-// says in REPORT.json what came out. WORK needs about 5 GB.
+// Fetches the model's file, writes the list of pieces again, compares its fingerprint with the record's, does every piece, makes one
+// mark for every piece (marks.mjs), and says in REPORT.json what came out. WORK needs about 5 GB.
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -21,6 +21,7 @@ try {
   const t = run(join(HERE, 'trace.mjs'), model, join(ROOT, a.answer.bundle), String(a.answer.seq), out); r.trace_seconds = t.seconds
   if (t.code || !existsSync(join(out, 'leaves.bin'))) throw new Error(`the recorder ended with ${t.code}`)
   r.again = { leaves_sha256: sha(join(out, 'leaves.bin')), plan_sha256: sha(join(out, 'plan.json')) }; r.same_list = r.again.leaves_sha256 === a.leaves_sha256 && r.again.plan_sha256 === a.plan_sha256; save()
-  const c = run(join(HERE, 'check.mjs'), model, out); r.check_seconds = c.seconds; r.pieces = c.last[0]; r.all_same = c.last[1] === 'PIECES_ALL_SAME'
+  const c = run(join(HERE, 'check.mjs'), model, out); r.check_seconds = c.seconds; r.pieces = c.last[0]; r.all_same = c.last[1] === 'PIECES_ALL_SAME'; save()
+  const m = run(join(HERE, 'check.mjs'), model, out, '--marks'); r.marks_seconds = m.seconds; r.marks_sha256 = /^MARKS_SHA256 ([0-9a-f]{64})$/.exec(m.last[1] ?? '')?.[1] ?? null
 } catch (e) { r.error = String(e.message) }
 save(); console.log(r.same_list && r.all_same ? 'PIECES_AGAIN_SAME' : 'PIECES_AGAIN_NOT_SAME'); process.exit(r.same_list && r.all_same ? 0 : 1)

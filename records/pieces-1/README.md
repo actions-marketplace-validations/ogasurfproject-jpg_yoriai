@@ -11,7 +11,7 @@ wrote down the numbers between the steps.
 | `leaves.bin` | the SHA-256 of each of the 13,153 pieces, 32 bytes each, in the order of the tables |
 | `answer.json` | which answer this is, the model's file, and the SHA-256 of `plan.json`, `leaves.bin` and the numbers |
 | `words.json` | the text of the tokens and the question, for the page. Nothing is checked with it |
-| `machines.json` | what other machines found, when it is there |
+| `machines.json` | what four other machines found |
 
 The numbers themselves, 1.13 GB, are not in this repository. The page hands them out, and `node pieces/trace.mjs` writes them again from the
 model's file. 37 of the 38 tokens of the answer had the largest logit of all. One did not: the answer's grammar ruled the largest one out there.
@@ -21,3 +21,13 @@ node pieces/again.mjs records/pieces-1 work report.json
 ```
 
 ends with `PIECES_AGAIN_SAME` when the list comes out the same and every piece does.
+
+Four machines of GitHub did that on 2026-12-26 (UTC), each from the model's file alone. All four gave the signed answer, wrote the same list of
+pieces and the same 1.13 GB of numbers, and did every piece to the last bit ([the run](https://github.com/ogasurfproject-jpg/yoriai/actions/runs/51983293984)).
+
+| Machine | The answer | Pieces with the recorded bits |
+|---|---|---|
+| macOS, arm64 | 221 s | 13,153 of 13,153, 104 s with 3 processes |
+| Linux, x64 | 262 s | 13,153 of 13,153, 144 s with 4 processes |
+| Linux, arm64 | 292 s | 13,153 of 13,153, 91 s with 4 processes |
+| Windows, x64 | 145 s | 13,153 of 13,153, 88 s with 4 processes |

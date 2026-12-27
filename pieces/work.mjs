@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // What the page asks of this phone or computer, off the page's own thread: check the signed record, fetch what one piece needs,
-// do the piece again and compare its fingerprint.
+// do the piece again and compare its fingerprint, and make the mark for the map.
 import { ROWS, Runner, answerOf, layout, multiplications, needs, piece, tileOf } from './pieces.mjs'
+import { carries, draw, read, write } from './marks.mjs'
 import { checkBundle } from './js/attested_judge.js'
 
 const post = (m) => postMessage(m), hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('')
@@ -10,12 +11,17 @@ const S = { a: null, plan: null, leaves: null, run: null, url: null, blocks: new
 
 async function get (url, range, want) {
   for (let k = 1; ; k++) {
+    let n = 0
     try {
-      const r = await fetch(url, range ? { headers: { range: `bytes=${range[0]}-${range[0] + range[1] - 1}` } } : {})
+      const r = await fetch(url, { signal: AbortSignal.timeout?.(120000), ...(range ? { headers: { range: `bytes=${range[0]}-${range[0] + range[1] - 1}` } } : {}) })      // a connection that died must not hold the page
       if (range ? r.status !== 206 : !r.ok) throw Object.assign(new Error(`HTTP ${r.status}`), { status: r.status })
-      const b = new Uint8Array(await r.arrayBuffer()); if (want !== undefined && b.length !== want) throw new Error(`${b.length} bytes came, not ${want}`)
-      S.bytes += b.length; post({ ev: 'bytes', n: b.length }); return [b, r.url]
-    } catch (e) { if (k > 4 || (e.status >= 400 && e.status < 500 && e.status !== 429 && !range)) throw e; if (range) S.url = null; await new Promise((ok) => setTimeout(ok, 700 * k * k)); if (range && url !== S.a.model.url) url = S.a.model.url }
+      const parts = [], add = (x) => { n += x; S.bytes += x; post({ ev: 'bytes', n: x }) }          // said as they come: on a slow line that is the only sign of life
+      if (r.body) for (let g = r.body.getReader(), x; !(x = await g.read()).done;) { parts.push(x.value); add(x.value.length) } else { parts.push(new Uint8Array(await r.arrayBuffer())); add(parts[0].length) }
+      if (want !== undefined && n !== want) throw new Error(`${n} bytes came, not ${want}`)
+      const b = new Uint8Array(n); let o = 0; for (const x of parts) { b.set(x, o); o += x.length } return [b, r.url]
+    } catch (e) {
+      if (n) { S.bytes -= n; post({ ev: 'bytes', n: -n }) }
+      if (k > 4 || (e.status >= 400 && e.status < 500 && e.status !== 429 && !range)) throw e; if (range) S.url = null; await new Promise((ok) => setTimeout(ok, 700 * k * k)); if (range && url !== S.a.model.url) url = S.a.model.url }
   }
 }
 const leafOf = (id) => hex(S.leaves.subarray(id * 32, id * 32 + 32))
@@ -52,7 +58,7 @@ async function block (t, k) {
 }
 // weights: straight from the maker's page, at the place the file's own table of contents gives
 async function stretch (at, len) {
-  const [b, u] = await get(S.url ?? S.a.model.url, [at, len], len); S.url = u; return b
+  try { const [b, u] = await get(S.url ?? S.a.model.url, [at, len], len); S.url = u; return b } catch (e) { throw new Error('MAKER ' + e.message) }
 }
 async function weight (l) {
   const t = S.plan.weights[l.weight], w = S.run.row(t.type, l.each)
@@ -70,6 +76,14 @@ async function one ({ id }) {
   const t1 = performance.now(), out = S.run.run(p, (t, k) => blocks.get(`${t.leaf}:${k}`), (l) => weights.get(key(l))), t2 = performance.now()
   const got = await digest(out), want = leafOf(id); S.last = { p, blocks, weights, out }
   return { id, same: got === want, got, want, fetched: S.bytes - b0, wait: (t1 - t0) / 1000, seconds: (t2 - t1) / 1000, numbers: out.length / p.t.size, times: multiplications(p) }
+}
+// the mark of the piece just done (marks.mjs), and the newest one a stranger left on the same piece, done again: the numbers and the weights are here already
+async function mark ({ id, same, mine }) {
+  const { p, blocks, weights } = S.last; if (p.id !== id) throw new Error('another piece')
+  const on = async (lot) => await carries(S.run, p, S.a.leaves_sha256, lot, (t, k) => blocks.get(`${t.leaf}:${k}`), (l) => weights.get(key(l)))
+  const lot = draw(), result = await on(lot), r = { lot, result, line: write({ id, same, lot, result }), other: null }
+  try { const o = await (await fetch(`./marks/of/${id}`, { signal: AbortSignal.timeout?.(10000) })).json(), m = o.line && read(o.line, S.a.pieces); if (m && m.id === id && !mine.includes(m.lot)) r.other = { n: o.n, same: m.same, shown: await on(m.lot) === m.result } } catch {}
+  return r
 }
 // the first request finds out where the maker keeps the file; the others go straight there
 async function stretchFirst () { if (!S.url) await stretch(0, 4) }
@@ -93,5 +107,5 @@ async function end () {
   const h = await digest(all), r = answerOf(S.plan, (x, k) => bs[k], () => ({ update () {}, hex: () => h })); S.blocks.clear()
   return { ...r, got: h, want: S.plan.response.logits_sha256, words: S.plan.answers }
 }
-const DO = { open, sign, one, flip, end }
+const DO = { open, sign, one, mark, flip, end }
 onmessage = async ({ data }) => { try { post({ id: data.id, value: await DO[data.cmd](data.arg ?? {}) }) } catch (e) { post({ id: data.id, error: String(e?.message ?? e) }) } }
