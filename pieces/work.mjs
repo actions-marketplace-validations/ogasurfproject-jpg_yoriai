@@ -11,12 +11,17 @@ const S = { a: null, plan: null, leaves: null, run: null, url: null, blocks: new
 
 async function get (url, range, want) {
   for (let k = 1; ; k++) {
+    let n = 0
     try {
       const r = await fetch(url, { signal: AbortSignal.timeout?.(120000), ...(range ? { headers: { range: `bytes=${range[0]}-${range[0] + range[1] - 1}` } } : {}) })      // a connection that died must not hold the page
       if (range ? r.status !== 206 : !r.ok) throw Object.assign(new Error(`HTTP ${r.status}`), { status: r.status })
-      const b = new Uint8Array(await r.arrayBuffer()); if (want !== undefined && b.length !== want) throw new Error(`${b.length} bytes came, not ${want}`)
-      S.bytes += b.length; post({ ev: 'bytes', n: b.length }); return [b, r.url]
-    } catch (e) { if (k > 4 || (e.status >= 400 && e.status < 500 && e.status !== 429 && !range)) throw e; if (range) S.url = null; await new Promise((ok) => setTimeout(ok, 700 * k * k)); if (range && url !== S.a.model.url) url = S.a.model.url }
+      const parts = [], add = (x) => { n += x; S.bytes += x; post({ ev: 'bytes', n: x }) }          // said as they come: on a slow line that is the only sign of life
+      if (r.body) for (let g = r.body.getReader(), x; !(x = await g.read()).done;) { parts.push(x.value); add(x.value.length) } else { parts.push(new Uint8Array(await r.arrayBuffer())); add(parts[0].length) }
+      if (want !== undefined && n !== want) throw new Error(`${n} bytes came, not ${want}`)
+      const b = new Uint8Array(n); let o = 0; for (const x of parts) { b.set(x, o); o += x.length } return [b, r.url]
+    } catch (e) {
+      if (n) { S.bytes -= n; post({ ev: 'bytes', n: -n }) }
+      if (k > 4 || (e.status >= 400 && e.status < 500 && e.status !== 429 && !range)) throw e; if (range) S.url = null; await new Promise((ok) => setTimeout(ok, 700 * k * k)); if (range && url !== S.a.model.url) url = S.a.model.url }
   }
 }
 const leafOf = (id) => hex(S.leaves.subarray(id * 32, id * 32 + 32))
@@ -53,7 +58,7 @@ async function block (t, k) {
 }
 // weights: straight from the maker's page, at the place the file's own table of contents gives
 async function stretch (at, len) {
-  const [b, u] = await get(S.url ?? S.a.model.url, [at, len], len); S.url = u; return b
+  try { const [b, u] = await get(S.url ?? S.a.model.url, [at, len], len); S.url = u; return b } catch (e) { throw new Error('MAKER ' + e.message) }
 }
 async function weight (l) {
   const t = S.plan.weights[l.weight], w = S.run.row(t.type, l.each)

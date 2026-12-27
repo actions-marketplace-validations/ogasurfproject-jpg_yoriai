@@ -1,0 +1,73 @@
+# What somebody meets who comes for the first time and has read nothing: the page at pieces.yoriai-ai.com in the browsers that
+# GitHub's images bring, with a window as small as a phone's, and `npx yoriai pieces` as published, on Windows, macOS and Linux with
+# the oldest and the newest Node.js the package names. Each says how long it took and what it saw. These are our own runs on GitHub's
+# machines and do not count as checks by others (VERIFIED.md). Started by hand only.
+name: first-visit
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  page:
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-15, browser: safari }
+          - { runner: ubuntu-24.04, browser: chrome }
+          - { runner: ubuntu-24.04, browser: firefox }
+          - { runner: windows-2025, browser: edge }
+          - { runner: windows-2025, browser: firefox }
+    name: page, ${{ matrix.browser }}, ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      BROWSER_NAME: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+      # What the page says is a result, not a red job.
+      - continue-on-error: true
+        run: |
+          case "$BROWSER_NAME" in
+            chrome) dir="${CHROMEWEBDRIVER:-C:/SeleniumWebDrivers/ChromeDriver}"; d=chromedriver ;;
+            edge) dir="${EDGEWEBDRIVER:-C:/SeleniumWebDrivers/EdgeDriver}"; d=msedgedriver ;;
+            firefox) dir="${GECKOWEBDRIVER:-C:/SeleniumWebDrivers/GeckoDriver}"; d=geckodriver ;;
+            safari) dir=/usr/bin; d=safaridriver; sudo safaridriver --enable ;;
+          esac
+          if [ "$RUNNER_OS" = Windows ]; then d="$d.exe"; fi
+          if [ -f "$dir/$d" ]; then d="$dir/$d"; else d="$(command -v "$d")"; fi
+          node pieces/visit.mjs https://pieces.yoriai-ai.com/ "$BROWSER_NAME" visit.json --driver "$d"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: page-${{ matrix.runner }}-${{ matrix.browser }}
+          path: visit.json
+          if-no-files-found: warn
+  command:
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [windows-2025, macos-15, ubuntu-24.04, ubuntu-24.04-arm]
+        node: [20.x, 24.x]
+    name: npx, ${{ matrix.runner }}, Node ${{ matrix.node }}
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      # Typed as a person would, in the shell the runner starts with: PowerShell on Windows.
+      - continue-on-error: true
+        run: npx --yes yoriai@latest pieces 3 --end
+      - continue-on-error: true
+        run: npx --yes yoriai@latest pieces 2 --marks

@@ -4,6 +4,7 @@
 //   node pieces/remote.mjs [N] [--tell] [--end]       N pieces drawn here at random (5 when N is not given)
 //        [--piece ID]...   these pieces    [--at URL] another page    [--record FOLDER] another record    [--dir FOLDER] where fetched records are kept
 //   node pieces/remote.mjs [N] --marks                N marks that others left on the page's map, done again (5 when N is not given)
+//        --mark NUMBER...                             these marks, by their number on the list
 //   node pieces/remote.mjs --numbers                  every number the page hands out, about 1 GB
 //
 // The list of pieces is the one in this repository (or FOLDER). The numbers come from the page, each compared with its fingerprint,
@@ -27,7 +28,8 @@ export async function main (argv, cmd = 'node pieces/remote.mjs') {
   const v = [...argv], arg = (k) => { const i = v.indexOf(k); if (i < 0) return undefined; const [, x] = v.splice(i, 2); if (x === undefined) throw new Error(`${k} needs a value`); return x }, flag = (k) => { const i = v.indexOf(k); if (i >= 0) v.splice(i, 1); return i >= 0 }
   const site = (arg('--at') ?? 'https://pieces.yoriai-ai.com').replace(/\/$/, ''), dir = resolve(arg('--record') ?? join(HERE, '../records/pieces-1')), keep = resolve(arg('--dir') ?? join(homedir(), '.cache', 'yoriai')), old = arg('--some'), chosen = []
   for (let x; (x = arg('--piece')) !== undefined;) chosen.push(x)
-  const tell = flag('--tell'), end = flag('--end'), numbers = flag('--numbers'), marks = flag('--marks'), some = Number(v[0] ?? old ?? (chosen.length || 5))
+  const which = []; for (let x; (x = arg('--mark')) !== undefined;) which.push(Number(x) - 1)
+  const tell = flag('--tell'), end = flag('--end'), numbers = flag('--numbers'), marks = flag('--marks') || which.length > 0, some = Number(v[0] ?? old ?? (chosen.length || 5))
   if (v.length > 1 || !Number.isInteger(some) || some < 1) throw new Error(`usage: ${cmd} [N] [--piece ID]... [--tell] [--end] [--marks] [--numbers]`)
   const a = JSON.parse(readFileSync(join(dir, 'answer.json'))), text = readFileSync(join(dir, 'plan.json')), leaves = readFileSync(join(dir, 'leaves.bin')), leaf = (i) => leaves.subarray(i * 32, i * 32 + 32).toString('hex')
   if (sha(text) !== a.plan_sha256 || sha(leaves) !== a.leaves_sha256) throw new Error('the list of pieces is not the one answer.json names')
@@ -90,7 +92,8 @@ export async function main (argv, cmd = 'node pieces/remote.mjs') {
     const one = await page(1), all = [...one.lines]; while (all.length < one.n) { const m = (await page(all.length + 1)).lines; if (!m.length) throw new Error('the list of marks ends too early'); all.push(...m) }
     all.length = one.n; let h = await start(a.leaves_sha256); for (const l of all) h = await link(h, l)
     if (h !== one.head) throw new Error('the list of marks does not belong to its head'); console.log(`${one.n} marks, head ${h}`)
-    const drawn = draw(some, all.length); let good = 0
+    if (which.some((i) => !(Number.isInteger(i) && i >= 0 && i < all.length))) throw new Error(`a mark is a number from 1 to ${all.length}`)
+    const drawn = which.length ? which : draw(some, all.length); let good = 0
     for (const i of drawn) {
       const m = read(all[i], plan.leaves); if (!m) throw new Error(`mark ${i + 1} is not a mark`)
       const x = await fetched(m.id), shown = await x.on(m.lot) === m.result, same = x.same(); if (shown) good++

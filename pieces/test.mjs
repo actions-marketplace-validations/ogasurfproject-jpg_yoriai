@@ -40,6 +40,7 @@ async function overTheNet (model, out, r, c) {
     hold(m.length === r.pieces && m.every((x) => x?.same) && new Set(m.map((x) => x.id)).size === r.pieces && new Set(m.map((x) => x.lot)).size === r.pieces && told.every((x) => x[0] === at && x[1].marks.length <= 16), 'what the map heard')
     for (const x of m) hold(await c.carries(x.id, x.lot) === x.result, `the mark of piece ${x.id}`)
     await chain(); hold(await remote([String(r.pieces), ...marks]) === 0, 'the marks over the net')
+    hold(await remote(['--mark', '3', ...args]) === 0, 'one mark by its number'); hold(await remote(['--mark', String(m.length + 1), ...args]).then(() => false, () => true), 'a mark that is not there')
     // marks without work: the public fingerprint, the mark of another lot, the mark of another piece
     const id = m[7].id, lazy = [c.leaves.subarray(id * 32, id * 32 + 32).toString('hex'), m[7].result, m[8].result].map((result) => ({ id, same: true, lot: draw(), result }))
     for (const x of lazy) { list = [write(x)]; await chain(); hold(await remote(['1', ...marks]) === 1, 'a mark without work was not noticed') }

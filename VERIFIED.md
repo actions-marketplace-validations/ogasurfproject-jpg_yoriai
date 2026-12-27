@@ -28,6 +28,10 @@ Going further:
 - Write a checker in another language from [`WITNESS.md`](WITNESS.md) or [`LOG.md`](LOG.md) alone, and run it on `vectors/witness-v1.json` or `vectors/log-v1.json`. A disagreement is a finding: either your reading of the text, or the text itself, is wrong.
 - Try to make a record that `python/yoriai_witness.py` or `js/witness.js` accepts and should not.
 
+## One small piece, about a minute
+
+One signed answer of a small open model is cut into 13,153 pieces ([`pieces/`](pieces/)). Open [pieces.yoriai-ai.com](https://pieces.yoriai-ai.com) on a phone or a computer and press the button: your device does one piece again and compares it to the last bit. In a terminal with Node 20 or later, `npx yoriai pieces 1 --tell` does the same. Those that people told us about are [listed below](#pieces-done-on-other-peoples-devices).
+
 ## How to report
 
 Reply on [issue #4](https://github.com/ogasurfproject-jpg/yoriai/issues/4), or open a new issue in this repository, with the commit you checked out, your operating system, Python and Node versions, and the last lines each command printed. A failed check is as welcome as a passing one. With your permission we add a row below and keep your report linked.
@@ -38,3 +42,18 @@ Reply on [issue #4](https://github.com/ogasurfproject-jpg/yoriai/issues/4), or o
 |---|---|---|---|---|
 | 2026-12-02 | Federico Blanco Sánchez-Llanos | The ChaosNLI-MNLI comparison | found two points; both fixed in `yoriai-compare-v3` | [Corrections](records/compare-chaosnli-mnli-60-std/README.md#corrections) |
 | 2026-12-04 | Federico Blanco Sánchez-Llanos | The three checks above, from a fresh clone at `783adb4`, each script read before it ran (Linux 6.8.0, Python 3.12.3 with `-I`, Node 22.23.3) | all three hold: 111, 424 and 72 vectors in Python and in JavaScript; the witnessed council `VERIFY_ALL_PASS`; the live receipt `RECEIPT_VERIFIED`, made after Bitcoin block 978738 and anchored in block 978741. His note: check 2 confirms the record against the attestor addresses pinned in `witness/attestors.json`, and the trust left in the attestor is the one [`WITNESS.md`](WITNESS.md) already names | [issue #4](https://github.com/ogasurfproject-jpg/yoriai/issues/4#issuecomment-7417214315) |
+
+## Pieces done on other people's devices
+
+A row here says that somebody who is not us did a piece again on a device of their own and got the recorded bits, or did not. It does not say that the model or its answer is right.
+
+To be listed, copy the line the page shows after the result (or the last lines of the command) into [a new issue](https://github.com/ogasurfproject-jpg/yoriai/issues/new?title=A%20piece%20on%20my%20device&body=Paste%20the%20line%20here.%20Which%20name%20may%20we%20show%3F%20No%20name%20is%20fine%20too.%0A%0A) or a reply to any issue here, and say which name we may show, or none. We then do your mark again (`node pieces/remote.mjs --mark NUMBER`) and add the row. A piece that did not come out, or a page that stopped, is the report we would learn the most from.
+
+What leaves your device is a mark for the public list: the number of the piece, whether it came out, 16 random bytes and a fingerprint, without a name. The command sends that only with `--tell`. What the page's own requests show to its host and to Hugging Face is what any web page shows.
+
+Not counted here: our own devices, GitHub's machines that we start, and marks nobody has told us about, because we cannot know who left them.
+
+So far: 0.
+
+| Date | Who | Device | Piece | Result | Mark | Report |
+|---|---|---|---|---|---|---|

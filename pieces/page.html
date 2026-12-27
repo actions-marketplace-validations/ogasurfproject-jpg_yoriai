@@ -22,35 +22,37 @@ a{color:inherit;text-underline-offset:3px}
 .top b{font-weight:650}
 .link{text-decoration:underline;text-underline-offset:3px;padding:8px 0}
 .link:disabled{color:var(--some);cursor:default}
-h1{font-size:clamp(44px,9.4vw,104px);line-height:.98;letter-spacing:-.045em;font-weight:750;margin:clamp(36px,7vw,76px) 0 26px;text-wrap:balance}
+h1{font-size:clamp(42px,9.4vw,104px);line-height:.98;letter-spacing:-.045em;font-weight:750;margin:clamp(28px,7vw,76px) 0 clamp(16px,2.4vw,26px);text-wrap:balance}
 [lang=ja] h1,[lang=ja] h2,[lang=ja] .say{word-break:keep-all;text-wrap:wrap}
-[lang=ja] h1{font-size:clamp(38px,8vw,84px);line-height:1.16;letter-spacing:-.02em}
+[lang=ja] h1{font-size:clamp(34px,8vw,84px);line-height:1.16;letter-spacing:-.02em}
 h2{font-size:clamp(27px,4.2vw,42px);line-height:1.12;letter-spacing:-.028em;font-weight:700;margin:84px 0 16px;text-wrap:balance}
 [lang=ja] h2{line-height:1.35;letter-spacing:-.01em}
 p{max-width:41em;margin:0 0 16px}
 .lede{font-size:clamp(19px,2.3vw,23px);line-height:1.5;color:#35322c}
 [lang=ja] .lede{line-height:1.7}
 .small{font-size:16px;color:var(--mute)}
-.map{border-top:3px solid var(--ink);margin-top:38px;padding-top:16px}
+.map{border-top:3px solid var(--ink);margin-top:56px;padding-top:16px}
 .map canvas{display:block;width:100%;touch-action:manipulation;cursor:crosshair}
 .key{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:15px;color:var(--mute);margin:12px 0 0;padding:0}
 .key li{list-style:none}.key i{display:inline-block;width:10px;height:10px;margin-right:7px}
-#mapp{margin:14px 0 0}
-.count{font-size:clamp(19px,2.4vw,24px);line-height:1.4;font-weight:650;letter-spacing:-.01em;margin:14px 0 0;font-variant-numeric:tabular-nums}
-.act{display:flex;flex-wrap:wrap;align-items:center;gap:6px 28px;margin:24px 0 10px}
+#mapp,#picked{margin:16px 0 0}
+.count{font-size:clamp(19px,2.4vw,24px);line-height:1.4;font-weight:650;letter-spacing:-.01em;margin:0 0 14px;font-variant-numeric:tabular-nums}
+.act{display:flex;flex-wrap:wrap;align-items:center;gap:6px 28px;margin:22px 0 10px}
 .btn{background:var(--ink);color:#fff;font-weight:650;padding:15px 26px;font-size:19px}
 .btn:hover{background:#000}.btn:disabled{background:#8d877c;cursor:default}
 html{scroll-padding-top:14px}
-.now{border-top:3px solid var(--ink);margin-top:36px;padding-top:18px}
+.now{border-top:3px solid var(--ink);margin-top:22px;padding-top:18px}
 .now.bad{border-color:var(--red)}
-.now h2{margin:0 0 6px;font-size:clamp(24px,3.6vw,36px)}
-.words{font-size:18px;color:var(--mute);overflow-wrap:anywhere;max-width:46em}
+.now h2{margin:34px 0 6px;font-size:clamp(21px,2.6vw,28px)}
+.words{font-size:16px;color:var(--mute);overflow-wrap:anywhere;max-width:46em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.line{font-family:var(--mono);font-size:13px;overflow-wrap:anywhere}#tell .link{display:inline-block;margin-right:20px}
 .facts{padding:0;margin:20px 0 0;border-top:1px solid var(--line)}
 .facts li{list-style:none;display:grid;grid-template-columns:9em 1fr;gap:4px 18px;padding:11px 0;border-bottom:1px solid var(--line);font-size:17px}
 .facts li>span:first-child{color:var(--mute)}
 .facts code{font-family:var(--mono);font-size:clamp(11px,1.62vw,15px);line-height:1.6;overflow-wrap:anywhere;display:block}
 .facts code i{font-style:normal;background:var(--red);color:#fff}
-.say{font-size:clamp(34px,6.4vw,68px);line-height:1.04;letter-spacing:-.04em;font-weight:700;margin:30px 0 14px}
+.say{font-size:clamp(34px,6.4vw,68px);line-height:1.04;letter-spacing:-.04em;font-weight:700;margin:0 0 14px;font-variant-numeric:tabular-nums}
+.say.doing{color:var(--mute);font-size:clamp(24px,4vw,40px);line-height:1.25;letter-spacing:-.02em}
 [lang=ja] .say{line-height:1.25;letter-spacing:-.02em;font-size:clamp(30px,5.4vw,56px)}
 .bad .say{color:var(--red)}
 .log{padding:0;margin:14px 0 0;font-size:16px;font-variant-numeric:tabular-nums}
@@ -80,22 +82,25 @@ pre.cmd{font-family:var(--mono);font-size:13.5px;line-height:1.6;white-space:pre
 <h1 data-t="h1"></h1>
 <p class="lede" id="lede"></p>
 
-<section class="map" aria-labelledby="count">
- <canvas id="map" role="img"></canvas>
- <ul class="key"><li><i style="background:var(--pale)"></i><span data-t="k0"></span></li><li><i style="background:var(--some)"></i><span data-t="k1"></span></li><li><i style="background:var(--ink)"></i><span data-t="k2"></span></li><li id="oddkey" hidden><i style="background:var(--red)"></i><span data-t="k3"></span></li></ul>
- <p class="small" id="mapp" data-t="map"></p>
- <p class="count" id="count"></p>
- <div class="act"><button class="btn" id="go" type="button" disabled></button><button class="link" id="on" type="button" disabled></button></div>
- <p class="small" id="cost"></p>
-</section>
+<div class="act" id="act"><button class="btn" id="go" type="button" disabled></button><button class="link" id="on" type="button" disabled></button></div>
+<p class="small" id="cost"></p>
 
-<section class="now" id="now" hidden aria-live="polite">
+<section class="now" id="now" hidden>
+ <p class="say" id="say" role="status"></p><p id="why"></p>
+ <p id="tell" hidden><button class="link" id="copy" type="button"></button> <a class="link" id="where" href="https://github.com/ogasurfproject-jpg/yoriai/blob/main/VERIFIED.md#pieces-done-on-other-peoples-devices" data-t="where"></a><br><span class="small line" id="line"></span></p>
  <h2 id="what"></h2><p class="words" id="words" lang="en"></p>
  <ol class="facts" id="facts"></ol>
- <p class="say" id="say"></p><p id="why"></p>
  <p><button class="link" id="flip" type="button" hidden data-t="flip"></button> <span class="small" id="flipped" role="status"></span></p>
 </section>
 <ol class="log" id="log"></ol>
+
+<section class="map" aria-labelledby="count">
+ <p class="count" id="count"></p>
+ <canvas id="map" role="img"></canvas>
+ <ul class="key"><li><i style="background:var(--pale)"></i><span data-t="k0"></span></li><li><i style="background:var(--some)"></i><span data-t="k1"></span></li><li><i style="background:var(--ink)"></i><span data-t="k2"></span></li><li id="oddkey" hidden><i style="background:var(--red)"></i><span data-t="k3"></span></li></ul>
+ <p id="picked" hidden><button class="btn" id="this" type="button"></button></p>
+ <p class="small" id="mapp"></p>
+</section>
 
 <section><h2 data-t="ans"></h2><div class="q"><div><h3 data-t="asked"></h3><pre id="question" lang="en"></pre></div><div><h3 data-t="signed"></h3><pre class="said" id="signed" lang="en"></pre></div></div></section>
 <section><h2 data-t="why1"></h2><p data-t="why2"></p><p id="why3"></p><p data-t="why4"></p></section>
@@ -110,13 +115,15 @@ import { layout, piece } from './pieces.mjs'
 const $ = (i) => document.getElementById(i)
 const T = {
  en: { langb: '日本語', h1: "Check one piece of an AI's answer.",
-  lede: (x, n) => `An open AI model answered a question inside a locked machine, and the machine signed what it said. On the way to that answer it did about ${x} multiplications. Here they are cut into ${n} pieces. Your phone can take one, do it again, and compare the result to the last bit.`,
+  lede: (n) => `An AI model answered a question, and the locked machine it ran in signed the answer. We cut the calculation into ${n} pieces. Do one again here, and see whether it comes out the same to the last bit.`,
+  map: (x, n) => `On the way to its answer the model did about ${x} multiplications. Every square is one of the ${n} pieces, in the order the model worked: the question goes in at the top left, the answer comes out at the bottom right. Tap one to choose it.`, pick: (id) => `Check piece ${id}`,
+  yours: (n) => ` Your mark is number ${n} on the map below.`, copy: 'Copy the result as one line', copied: 'Copied', where: 'Add it to the record',
+  fetching: (n) => `Fetching: ${n}`, doing: 'Calculating', maker: 'The page of the model\'s maker, huggingface.co, cannot be reached from here. Some networks block it. Another network, or the phone\'s own connection, may do.', old: 'This browser cannot run the calculation. It needs WebAssembly with SIMD: Chrome 91, Firefox 89, Safari 16.4 or newer.',
   big: (n) => (n < 1e12 ? Math.round(n / 1e10) * 10 + ' billion' : (n / 1e12).toFixed(1) + ' trillion'), num: (n) => n.toLocaleString('en-US'), mb: (n) => (n / 1e6).toFixed(1) + ' MB',
   k0: 'nobody yet', k1: 'done by others', k2: 'yours', k3: 'somebody says it does not come out',
   count: (a, b, c) => `${a} of ${b} pieces checked${c ? `, ${c} of them by you` : ''}`, load: 'Loading the list of pieces',
-  map: 'Every square is a piece, in the order the model worked: the question goes in at the top left, the answer comes out at the bottom right. Tap one to choose it.',
   go: 'Check a piece', more: 'Check another', busy: 'Working', on: 'Keep going', off: 'Stop',
-  cost: 'A piece takes 2 to 4 MB to fetch. The first one takes about 2 MB more, for the signed record and the list of steps. The model\'s numbers come straight from its maker\'s page on Hugging Face.',
+  cost: 'Fetches 2 to 5 MB the first time, 1 to 4 MB after that. Nothing to install, no account. What is sent back is a mark for the map, without a name.',
   layer: (a, b) => `Layer ${a} of ${b}. `, kind: { embd: 'Turning words into numbers.', Q: 'What each word is looking for.', K: 'What each word can be found by.', V: 'What each word hands on.', kqv: 'Which words look at which.', ffn_inp: 'Adding up what was gathered.', ffn_swiglu: 'The wide step, going out.', l_out: 'The wide step, coming back.', result: (a, b) => `Scoring words ${a} to ${b} of the vocabulary as the next one.` },
   words: 'The piece covers these words: ', f: { sign: 'Signed record', get: 'Fetched', work: 'Done again', here: 'Here', rec: 'Recorded', mark: 'Your mark', other: 'A mark on it' },
   signing: 'Checking the signature', signok: (n, b) => `It checks out, ${n} checks passed. Signed after Bitcoin block ${b}. The words that went in and the words that came out are the ones used here.`, signbad: 'The signed record does not check out, or it speaks of another answer.',
@@ -136,18 +143,20 @@ const T = {
   trust: 'What you still have to trust', trustl: ['Us, for the list of steps. Whoever has the model\'s file can write the list again and compare one fingerprint. The commands are below.', 'The map, for how many people are behind it. A mark shows that the work of a piece was done, and one person can leave many. And that the piece came out is what its sender says. For the 7 pieces that turn words into numbers, a mark shows only that its sender had the result.', 'Google, whose signed token says which program ran in the locked machine. No evidence signed by Intel came with this run.', 'Your browser, to do the arithmetic as its specification says.', 'Nobody, for whether the answer is right. A wrong answer is calculated just as exactly.'],
   page: 'Do not trust this page either', pagep: 'A page can lie about itself. On a computer with Node.js, these lines write the list of pieces again from the model\'s file, and then do all of them:', src: 'The code and the record' },
  ja: { langb: 'English', h1: 'AI の答えを、|ひとかけら|確かめる。',
-  lede: (x, n) => `公開の AI が、クラウドの中の鍵のかかった機械で問いに答え、その機械が答えに署名しました。その答えまでに、AI は掛け算を約 ${x}回しています。ここでは、それを ${n} 個のかけらに切ってあります。1 つ受け取って、お手元のスマートフォンでやり直し、最後の 1 bit まで合うかを確かめられます。`,
+  lede: (n) => `AI が問いに答え、AI の入った鍵つきの機械が、その答えに署名しました。計算は ${n} 個のかけらに切ってあります。1 つここでやり直して、最後の 1 bit まで合うか確かめてください。`,
+  map: (x, n) => `答えまでに、AI は掛け算を約 ${x}回しています。四角の 1 つが、${n} 個のかけらの 1 つです。AI が計算した順に並んでいて、左上から問いが入り、右下で答えが出ます。触ると、そのかけらを選べます。`, pick: (id) => `かけら ${id} を確かめる`,
+  yours: (n) => `あなたの印は、下の地図の ${n} 番目です。`, copy: '結果を 1 行で写す', copied: '写しました', where: '記録に載せる',
+  fetching: (n) => `取っています ${n}`, doing: '計算しています', maker: 'AI の作り手のページ(huggingface.co)に、ここからつながりません。止めている回線があります。別の回線か、スマートフォンの回線なら通るかもしれません。', old: 'このブラウザーでは計算を動かせません。WebAssembly の SIMD が要ります(Chrome 91、Firefox 89、Safari 16.4 以上)。',
   big: (n) => (n < 1e12 ? (Math.round(n / 1e10) * 100).toLocaleString('ja-JP') + ' 億' : (n / 1e12).toFixed(1) + ' 兆'), num: (n) => n.toLocaleString('ja-JP'), mb: (n) => (n / 1e6).toFixed(1) + ' MB',
   k0: 'まだ誰も', k1: 'ほかの人が計算済み', k2: 'あなた', k3: '合わないという報告あり',
   count: (a, b, c) => `${b} 個のうち ${a} 個が確かめ済み` + (c ? `。そのうち ${c} 個があなた` : ''), load: 'かけらの一覧を読んでいます',
-  map: '四角の 1 つが、かけら 1 つです。AI が計算した順に並んでいて、左上から問いが入り、右下で答えが出ます。触ると、そのかけらを選べます。',
   go: 'かけらを 1 つ確かめる', more: 'もう 1 つ確かめる', busy: '動いています', on: '続けて確かめる', off: '止める',
-  cost: 'かけら 1 つの通信は 2〜4 MB です。初めの 1 回だけ、署名の記録と計算の手順の分が 2 MB ほど増えます。AI の中身の数は、作り手の Hugging Face のページから直接取ります。',
+  cost: '通信は初めの 1 回が 2〜5 MB、次からは 1〜4 MB。入れる物も、登録も要りません。送るのは地図に付ける印だけで、名前は入りません。',
   layer: (a, b) => `${b} 層のうちの ${a} 層目。`, kind: { embd: '言葉を数に換える所。', Q: 'それぞれの言葉が、何を探しているか。', K: 'それぞれの言葉が、何で見つかるか。', V: 'それぞれの言葉が、何を渡すか。', kqv: 'どの言葉が、どの言葉を見るか。', ffn_inp: '集めた物を足し合わせる所。', ffn_swiglu: '幅の広い計算の、行き。', l_out: '幅の広い計算の、帰り。', result: (a, b) => `次に来る言葉の候補、${a} 番から ${b} 番に点数を付ける所。` },
   words: 'このかけらが受け持つ言葉: ', f: { sign: '署名の記録', get: '取った物', work: 'やり直し', here: 'ここ', rec: '記録', mark: 'あなたの印', other: '先にあった印' },
   signing: '署名を確かめています', signok: (n, b) => `正しい記録です(${n} 項目に合格)。Bitcoin のブロック ${b} の後に署名。入った言葉も出た言葉も、ここで使う物と同じです。`, signbad: '署名の記録の確かめに落ちたか、別の答えの記録です。',
   getting: (n) => `ここまで ${n}`, got: (n, s) => `${n}、${s} 秒。このかけらの出発点の数と、AI の中身のうちの受け持ち分`, work: (n, s, k) => `掛け算 ${n} 回、${s} 秒。出た数は ${k} 個`,
-  same: '最後の|1 bit まで|同じです。', samep: 'お手元の機械は、同じ数と AI の同じ部分から出発して、出た数の全部が、1 bit も違わず記録と同じでした。',
+  same: '最後の |1 bit まで|同じです。', samep: 'お手元の機械は、同じ数と AI の同じ部分から出発して、出た数の全部が、1 bit も違わず記録と同じでした。',
   diff: 'この|かけらは|合いません。', diffp: '記録の計算がここで間違っているか、この機械が計算を間違えたか、どちらかです。このかけら 1 つを確かめれば、誰でも決着をつけられます。このページの住所は、今このかけらを指しています。ほかの人に送ってください。',
   flips: '1 bit で、|合わなく|なりました。', flip: '1 bit だけひっくり返して、もう一度', flipping: 'もう一度計算しています', flipp: (b, c, o) => `入る側の ${b} bit のうち、1 bit だけひっくり返しました。出た数は ${o} 個のうち ${c} 個が変わり、指紋は別の物になりました。記録に嘘の数が混じっていれば、同じように現れます。`,
   marking: '同じかけらを、くじで正負を変えた数でもう 1 回計算しています。計算した事が分かる印を付けるためです', marked: (n, h) => `地図の ${n} 番目の印です。印に入れた結果は ${h}。お手元の機械がくじを引くまで、誰も持っていなかった結果です。`, unmarked: '地図につながらず、印は付きませんでした。上の結果は、そのままで確かです。',
@@ -167,7 +176,7 @@ const t = () => T[L], esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '
 const S = { a: null, plan: null, words: null, count: null, mine: new Set(), lots: [], odd: new Set(), pick: null, run: false, on: false, sign: null, err: null, cur: null, log: [], flip: null, end: null, bytes: 0 }
 
 const w = new Worker('./work.mjs', { type: 'module' }), waiting = new Map(); let seq = 0
-w.onmessage = ({ data }) => { if (data.ev === 'bytes') { S.bytes += data.n; if (S.run) facts(); return } const x = waiting.get(data.id); waiting.delete(data.id); data.error ? x[1](new Error(data.error)) : x[0](data.value) }
+w.onmessage = ({ data }) => { if (data.ev === 'bytes') { S.bytes += data.n; if (S.run) { facts(); if (S.cur && !S.cur.r) state() } return } const x = waiting.get(data.id); waiting.delete(data.id); data.error ? x[1](new Error(data.error)) : x[0](data.value) }
 w.onerror = (e) => { for (const x of waiting.values()) x[1](new Error(e.message || 'the worker did not start')) }
 const ask = (cmd, arg) => new Promise((ok, no) => { const id = ++seq; waiting.set(id, [ok, no]); w.postMessage({ id, cmd, arg }) })
 
@@ -184,9 +193,9 @@ function draw () {
     g.fillStyle = C[S.mine.has(i) ? 2 : S.odd.has(i) ? 3 : S.count?.[i] ? 1 : 0]; g.fillRect(x, y, s, s)
   }
   const m = S.run ? S.cur?.id : S.pick; if (m != null) { g.strokeStyle = C[3]; g.lineWidth = 2 * d; g.strokeRect((m % cols) * z - gap - d, Math.floor(m / cols) * z - gap - d, z + gap + d, z + gap + d) }
-  c.setAttribute('aria-label', t().map)
+  c.setAttribute('aria-label', $('mapp').textContent)
 }
-$('map').onclick = (e) => { if (S.run || !S.plan) return; const r = $('map').getBoundingClientRect(), i = Math.floor((e.clientY - r.top) / G.cell) * G.cols + Math.floor((e.clientX - r.left) / G.cell); if (i < S.plan.leaves) { S.pick = i; S.cur = { id: i }; S.flip = null; paint() } }
+$('map').onclick = (e) => { if (S.run || !S.plan) return; const r = $('map').getBoundingClientRect(), i = Math.floor((e.clientY - r.top) / G.cell) * G.cols + Math.floor((e.clientX - r.left) / G.cell); if (i < S.plan.leaves) { S.pick = i; paint() } }
 addEventListener('resize', draw)
 
 // ---- in words ----
@@ -214,28 +223,43 @@ function facts () {
   if (c.mark?.other) out.push([f.other, esc(t().others(t().num(c.mark.other.n), c.mark.other.shown))])
   $('facts').innerHTML = out.map(([a, b]) => `<li><span>${esc(a)}</span><span>${b}</span></li>`).join('')
 }
+// what is going on, or what came out, in the one line that has to be seen
+function state () {
+  const c = S.cur, x = c?.r, turned = S.flip && S.flip !== true, busy = S.run && !x
+  $('say').className = busy ? 'say doing' : 'say'; $('say').setAttribute('aria-busy', busy); $('say').hidden = !busy && !x
+  $('say').innerHTML = busy ? esc(S.signing ? t().signing : t().fetching(t().mb(S.bytes - (c.from ?? 0)))) : x ? soft(turned ? t().flips : x.same ? t().same : t().diff) : ''
+}
+// one line that says it all, for whoever wants to tell it: nothing of it is sent by this page
+function line () {
+  const u = navigator.userAgent, os = /Android/.test(u) ? 'Android' : /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) || (/Mac OS X/.test(u) && navigator.maxTouchPoints > 1) ? 'iPad' : /Windows/.test(u) ? 'Windows' : /Mac OS X/.test(u) ? 'macOS' : /CrOS/.test(u) ? 'ChromeOS' : /Linux/.test(u) ? 'Linux' : 'another system'
+  const b = [[/Edg\w*\/(\d+)/, 'Edge'], [/SamsungBrowser\/(\d+)/, 'Samsung Internet'], [/OPR\/(\d+)/, 'Opera'], [/(?:Firefox|FxiOS)\/(\d+)/, 'Firefox'], [/(?:Chrome|CriOS)\/(\d+)/, 'Chrome'], [/Version\/(\d+)[\d.]* (?:Mobile\/\w+ )?Safari/, 'Safari']].map(([x, n]) => [x.exec(u)?.[1], n]).find((x) => x[0]), m = S.cur.mark
+  return `https://pieces.yoriai-ai.com/#${S.cur.id} ${S.cur.r.same ? 'same' : 'different'}, ${m?.n ? `mark ${m.n} ${m.result.slice(0, 16)}` : 'no mark'}, ${os}${b ? ` ${b[1]} ${b[0]}` : ''}, ${new Date().toISOString().slice(0, 10)}`
+}
+const wrong = (m) => (/^MAKER/.test(m) ? t().maker : /WebAssembly|CompileError|SIMD|wasm/i.test(m) ? t().old : t().err + m)
 function paint () {
   document.documentElement.lang = L; document.title = t().h1.replace(/\|/g, '') + ' YORIAI'; $('lang').textContent = t().langb
   document.querySelectorAll('[data-t]').forEach((e) => { e.innerHTML = soft(t()[e.dataset.t]) }); $('trust').innerHTML = t().trustl.map((x) => `<li>${esc(x)}</li>`).join('')
   const ready = !!S.plan, n = ready ? S.plan.leaves : 0
+  $('lede').textContent = t().lede(t().num(n || 13153))
   if (S.a) {
-    $('lede').textContent = t().lede(t().big(S.a.multiplications), t().num(n)); $('why3').textContent = t().why3(n)
+    $('mapp').textContent = t().map(t().big(S.a.multiplications), t().num(n)); $('why3').textContent = t().why3(n)
     const done = S.count ? S.count.reduce((x, c, i) => x + (c || S.mine.has(i) ? 1 : 0), 0) : S.mine.size; $('count').textContent = t().count(t().num(done), t().num(n), S.mine.size ? t().num(S.mine.size) : '')
     $('cmd').textContent = `git clone https://github.com/ogasurfproject-jpg/yoriai && cd yoriai\ncurl -L -o model.gguf ${S.a.model.url}\nnode pieces/trace.mjs model.gguf ${S.a.answer.bundle} ${S.a.answer.seq} out\nshasum -a 256 out/leaves.bin     # ${S.a.leaves_sha256}\nnode pieces/check.mjs model.gguf out`
     $('signed').textContent = S.plan.response.content; $('question').textContent = S.question ?? ''
-  } else $('count').textContent = S.err ? t().err + S.err : t().load
+  } else $('count').textContent = S.err ? wrong(S.err) : t().load
   $('oddkey').hidden = !S.odd.size
-  $('go').textContent = S.run ? t().busy : S.log.length ? t().more : t().go; $('go').disabled = !ready || S.run; $('on').textContent = S.on ? t().off : t().on; $('on').disabled = !ready || (S.run && !S.on); $('end').disabled = !ready || S.run
-  $('cost').textContent = t().cost
-  const c = S.cur; $('now').hidden = !c
+  const chosen = S.pick != null && !S.run; $('go').textContent = S.run ? t().busy : chosen ? t().pick(t().num(S.pick)) : S.log.length ? t().more : t().go; $('picked').hidden = !chosen; $('this').textContent = chosen ? t().pick(t().num(S.pick)) : ''; $('go').disabled = !ready || S.run; $('on').textContent = S.on ? t().off : t().on; $('on').disabled = !ready || (S.run && !S.on); $('end').disabled = !ready || S.run
+  $('cost').textContent = t().cost; $('cost').hidden = S.run || S.log.length > 0; $('on').hidden = !S.on && !S.log.length
+  const c = S.cur; $('now').hidden = !c || !(S.run || c.r || S.err)
   if (c && ready) {
     const p = c.p ??= piece(S.plan, c.id), s = covers(p), r = c.r
     const turned = S.flip && S.flip !== true; $('now').className = 'now' + (r && (!r.same || turned) ? ' bad' : ''); $('what').textContent = name(p); $('words').textContent = s ? t().words + s : ''; $('words').hidden = !s; facts()
-    $('say').innerHTML = r ? soft(turned ? t().flips : r.same ? t().same : t().diff) : ''; $('say').hidden = !r; $('why').textContent = S.err ? t().err + S.err : r ? (turned ? t().flipp(t().num(S.flip.bits), t().num(S.flip.changed), t().num(S.flip.of)) : r.same ? t().samep : t().diffp) : ''
+    state(); $('why').textContent = S.err ? wrong(S.err) : r ? (turned ? t().flipp(t().num(S.flip.bits), t().num(S.flip.changed), t().num(S.flip.of)) : (r.same ? t().samep : t().diffp) + (c.mark?.n ? t().yours(t().num(c.mark.n)) : '')) : ''
+    $('tell').hidden = !r || S.run || turned; if (r && !S.run) { $('line').textContent = line(); $('copy').textContent = c.copied ? t().copied : t().copy }
     $('flip').hidden = !r || !r.same || S.run; $('flipped').textContent = S.flip === true ? t().flipping : ''
   }
   $('log').innerHTML = S.log.slice(0, 12).map((x) => `<li><span>${esc(t().no(t().num(x.id)))}</span><span>${esc(name(x.p))}</span><b class="${x.r.same ? '' : 'no'}">${esc(x.r.same ? t().yes : t().nope)}</b></li>`).join(''); $('log').hidden = S.log.length < 2
-  $('ended').textContent = S.end === true ? t().tieing : S.end?.err ? t().err + S.end.err : S.end ? (S.end.same ? t().tieok(S.end.top, S.end.words, S.end.other.length) : t().tiebad) : ''
+  $('ended').textContent = S.end === true ? t().tieing : S.end?.err ? wrong(S.end.err) : S.end ? (S.end.same ? t().tieok(S.end.top, S.end.words, S.end.other.length) : t().tiebad) : ''
   draw()
 }
 
@@ -245,9 +269,10 @@ function next () {          // one that somebody says is wrong, one that nobody 
   const N = S.plan.leaves, odd = [...S.odd].filter((i) => !S.mine.has(i)); if (odd.length && rnd(2)) return odd[rnd(odd.length)]
   const left = S.count && rnd(2) ? [...Array(N).keys()].filter((i) => !S.count[i] && !S.mine.has(i)) : []; return left.length ? left[rnd(left.length)] : rnd(N)
 }
+const top = () => $('act').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
 async function work (id) {
   S.run = true; S.err = null; S.flip = null; S.pick = null; S.cur = { id, from: S.bytes }; S.signing = !S.sign; paint()
-  if (!S.on) $('now').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  if (!S.on) top()
   try {
     if (!S.sign) { const s = await ask('sign'); S.sign = s; S.signing = false; S.cur.from = S.bytes; paint(); if (!s.ok) throw new Error(t().signbad) }
     const r = await ask('one', { id }); S.cur.r = r; S.log.unshift(S.cur); if (r.same) S.mine.add(id); history.replaceState(null, '', '#' + id); S.cur.mark = true; paint(); await leave(id, r.same)
@@ -266,14 +291,16 @@ async function leave (id, same) {
 async function tally () { try { const r = await fetch('./map'); if (!r.ok) return; const m = await r.json(); S.count = Uint8Array.from(atob(m.counts), (c) => c.charCodeAt(0)); S.odd = new Set(m.odd); paint() } catch {} }
 $('go').onclick = () => work(S.pick ?? next())
 $('on').onclick = async () => { S.on = !S.on; paint(); while (S.on && !S.err) { await work(S.pick ?? next()); if (S.cur.r && !S.cur.r.same) S.on = false; if (S.log.length % 20 === 0) await tally() } S.on = false; paint() }
-$('flip').onclick = async () => { S.flip = true; S.run = true; paint(); try { S.flip = await ask('flip') } catch (e) { S.flip = null; S.err = e.message } S.run = false; paint() }
+$('flip').onclick = async () => { S.flip = true; S.run = true; paint(); top(); try { S.flip = await ask('flip') } catch (e) { S.flip = null; S.err = e.message } S.run = false; paint() }
 $('end').onclick = async () => { S.end = true; S.run = true; paint(); try { S.end = await ask('end') } catch (e) { S.end = { err: e.message } } S.run = false; paint() }
+$('this').onclick = () => work(S.pick)
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText($('line').textContent); S.cur.copied = true; paint() } catch { getSelection().selectAllChildren($('line')) } }
 $('lang').onclick = () => { L = L === 'en' ? 'ja' : 'en'; paint() }
 paint()
 try {
   const o = await ask('open'); S.a = o.answer; S.plan = layout(o.plan)
   const x = await fetch('./words.json').then((r) => (r.ok ? r.json() : null)).catch(() => null); if (x) { S.words = x.words; S.question = x.question }
-  const id = Number(decodeURIComponent(location.hash.slice(1))); if (location.hash.length > 1 && Number.isInteger(id) && id >= 0 && id < S.plan.leaves) { S.pick = id; S.cur = { id } }
+  const id = Number(decodeURIComponent(location.hash.slice(1))); if (location.hash.length > 1 && Number.isInteger(id) && id >= 0 && id < S.plan.leaves) S.pick = id
 } catch (e) { S.err = e.message }
 paint(); tally(); window.ready = true
 </script>
