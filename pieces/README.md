@@ -55,8 +55,9 @@ only the number of a piece, would show nothing. A mark carries more (`marks.mjs`
 
 Nobody has that result before the lot is drawn, and we know of no shorter way to it than doing the piece. Anybody can do a mark again and
 see whether it holds what the piece gives: the page does so when somebody has marked your piece before you, `npx yoriai pieces 20 --marks` for 20 marks
-drawn at random (in a clone also `node pieces/remote.mjs --mark NUMBER`, for one of the list), and `node pieces/check.mjs MODEL OUT --marks FILE` for a list of them. A result that was made up, or taken from
-another mark, does not pass.
+drawn at random, `npx yoriai pieces --mark NUMBER` for one of the list, and `node pieces/check.mjs MODEL OUT --marks FILE` for a list of them. A result that was made up, or taken from
+another mark, does not pass. The device does not matter: four machines of GitHub made a mark for each of the 13,153 pieces from the same lots, and all of them came out the same
+([`records/pieces-1/README.md`](../records/pieces-1/README.md)).
 
 The marks are lines of text, `PIECE same|different LOT RESULT`, at `https://pieces.yoriai-ai.com/marks/1`, a thousand from the number asked for. Each line is
 chained to the one before by SHA-256, from a start that names the list of pieces. Whoever has kept a number and a head can see whether a line
@@ -103,7 +104,7 @@ and the weights from the maker's page. The pieces are drawn on your computer, so
 | `again.mjs`, `.github/workflows/pieces.yml` | writes the list again and does all pieces, on Linux, macOS and Windows machines |
 | `page.html`, `work.mjs`, `_headers` | the page, in English and Japanese, and its work off the page's thread |
 | `marks.mjs` | what a mark on the map carries, and the chain of the list. The page, the server, the tools and the test use this one file |
-| `visit.mjs`, `.github/workflows/first-visit.yml` | a first visit by a machine: is the button on the first screen, is the result, how long did it take |
+| `visit.mjs`, `.github/workflows/first-visit.yml` | a first visit by a machine: is the button on the first screen, is the result, how long did it take. [On 2026-12-27](https://github.com/ogasurfproject-jpg/yoriai/actions/runs/52046778135) Safari, Chrome, Firefox and Edge got to the result, and so did `npx yoriai pieces` on Windows, macOS and Linux with Node.js 20 and 24 |
 | `host.mjs` | the server's part: hands out the numbers and keeps the list of marks |
 | `pack.mjs`, `build.mjs`, `serve.mjs` | from the recorder's files to what is published, and the page on your own computer |
 | `tiny.mjs`, `test.mjs` | four small models with random weights: every piece of their answers is done again, and one-bit lies are told and have to be noticed |

@@ -4,7 +4,7 @@
 //   node pieces/remote.mjs [N] [--tell] [--end]       N pieces drawn here at random (5 when N is not given)
 //        [--piece ID]...   these pieces    [--at URL] another page    [--record FOLDER] another record    [--dir FOLDER] where fetched records are kept
 //   node pieces/remote.mjs [N] --marks                N marks that others left on the page's map, done again (5 when N is not given)
-//        --mark NUMBER...                             these marks, by their number on the list
+//        --mark NUMBER                                this mark, by its number on the list; may be given more than once
 //   node pieces/remote.mjs --numbers                  every number the page hands out, about 1 GB
 //
 // The list of pieces is the one in this repository (or FOLDER). The numbers come from the page, each compared with its fingerprint,
@@ -102,7 +102,7 @@ export async function main (argv, cmd = 'node pieces/remote.mjs') {
     console.log(`${good === drawn.length ? 'MARKS_SHOWN' : 'MARKS_NOT_SHOWN'} ${good} of ${drawn.length}`); return good === drawn.length ? 0 : 1
   }
 
-  const wait = []; let done = 0, told = 0, late = null
+  const wait = []; let done = 0, told = 0, late = null, mine = null
   async function send (all) {          // the page takes 16 marks at a time
     while (wait.length && (all || wait.length >= 8)) {
       const x = wait.splice(0, 16)
@@ -115,7 +115,7 @@ export async function main (argv, cmd = 'node pieces/remote.mjs') {
   for (const id of ids) {
     const x = await fetched(id), t1 = performance.now(), ok = x.same(); if (ok) done++
     console.log(`piece ${id} (${name(x.p)}): ${ok ? 'the same bits' : 'DIFFERENT'}, ${x.took}, done in ${(performance.now() - t1).toFixed(0)} ms`)
-    if (tell) { const l = lot(); wait.push(write({ id, same: ok, lot: l, result: await x.on(l) })); await send(false) }
+    if (tell) { const l = lot(); mine = { id, same: ok, lot: l, result: await x.on(l) }; wait.push(write(mine)); await send(false) }
   }
   let last = true
   if (end) {
@@ -124,6 +124,8 @@ export async function main (argv, cmd = 'node pieces/remote.mjs') {
     console.log(`the last numbers ${r.same ? 'have the signed fingerprint' : 'DO NOT HAVE THE SIGNED FINGERPRINT'}; ${r.top} of ${plan.response.tokens.length} tokens were the most likely one`)
   }
   if (tell) { await send(true); console.log(told === ids.length ? `left ${told} marks on the map, the last one is number ${late?.n}, head ${late?.head}` : `the map took ${told} of ${ids.length} marks`) }
+  // the line that the page shows too, for whoever wants to be listed in VERIFIED.md: the last mark, and how many were left with it
+  if (told === ids.length && late?.n) console.log(`\n${site}/#${mine.id} ${mine.same ? 'same' : 'different'}, mark ${late.n} ${mine.result.slice(0, 16)}, ${process.platform} ${process.arch} Node ${process.versions.node.split('.')[0]}, ${new Date().toISOString().slice(0, 10)}${told > 1 ? `, and ${told - 1} more` : ''}\nTo be listed, paste this line into https://github.com/ogasurfproject-jpg/yoriai/issues/9 and say which name to show, or none.\n`)
   const good = done === ids.length && last; console.log(`${good ? 'PIECES_SAME' : 'PIECES_DIFFER'} ${done} of ${ids.length}`); return good ? 0 : 1
 }
 

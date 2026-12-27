@@ -33,11 +33,12 @@ async function overTheNet (model, out, r, c) {
   const at = `http://127.0.0.1:${s.address().port}`, text = readFileSync(join(out, 'plan.json')), say = console.log
   writeFileSync(join(out, 'answer.json'), JSON.stringify({ answer: { bundle: 'none' }, model: { url: at + '/model' }, pieces: r.pieces, plan_sha256: sha(text), leaves_sha256: sha(readFileSync(join(out, 'leaves.bin'))), numbers: { parts: [{ name: 'n0', at: 0, bytes: v.length }] } }))
   try {
-    console.log = () => {}
+    const said = []; console.log = (x) => said.push(x)
     const args = ['--at', at, '--record', out]
     hold(await remote(['--numbers', ...args]) === 0, 'the numbers over the net'); hold(await remote([String(r.pieces), '--end', '--tell', ...args]) === 0, 'the pieces over the net')
     list = told.flatMap((x) => x[1].marks); const m = list.map((l) => read(l, r.pieces)), chain = async () => { let h = await start(c.list); for (const l of list) h = await link(h, l); head = h }, marks = ['--marks', ...args]
     hold(m.length === r.pieces && m.every((x) => x?.same) && new Set(m.map((x) => x.id)).size === r.pieces && new Set(m.map((x) => x.lot)).size === r.pieces && told.every((x) => x[0] === at && x[1].marks.length <= 16), 'what the map heard')
+    const line = (x) => said.some((l) => l.startsWith(`\n${at}/#${x.id} ${x.same ? 'same' : 'different'}, mark 1 ${x.result.slice(0, 16)}, `)); hold(line(m.at(-1)) && !line(m[0]), 'the line for the record')
     for (const x of m) hold(await c.carries(x.id, x.lot) === x.result, `the mark of piece ${x.id}`)
     await chain(); hold(await remote([String(r.pieces), ...marks]) === 0, 'the marks over the net')
     hold(await remote(['--mark', '3', ...args]) === 0, 'one mark by its number'); hold(await remote(['--mark', String(m.length + 1), ...args]).then(() => false, () => true), 'a mark that is not there')
@@ -46,7 +47,7 @@ async function overTheNet (model, out, r, c) {
     for (const x of lazy) { list = [write(x)]; await chain(); hold(await remote(['1', ...marks]) === 1, 'a mark without work was not noticed') }
     list = [write(m[0]), write(m[1])]; await chain(); list.reverse(); hold(await remote(['1', ...marks]).then(() => false, (e) => /head/.test(e.message)), 'a changed list was not noticed')
     const p = [...Array(r.pieces).keys()].find((i) => piece(layout(JSON.parse(text)), i).t.name.startsWith('ffn_swiglu')); lie = true; told.length = 0
-    hold(await remote(['--piece', String(p), '--tell', ...args]) === 1 && read(told[0][1].marks[0], r.pieces).same === false, 'a changed bit in the weights was not noticed')
+    hold(await remote(['--piece', String(p), '--tell', ...args]) === 1 && read(told[0][1].marks[0], r.pieces).same === false && line(read(told[0][1].marks[0], r.pieces)), 'a changed bit in the weights was not noticed')
   } finally { console.log = say; s.close(); s.closeAllConnections() }
 }
 const request = JSON.stringify({ messages: [{ role: 'user', content: 'A question that is long enough for more than one block of rows, so that the pieces that read the running memory have to reach over them.' }], max_tokens: 24, temperature: 0, top_k: 1 })

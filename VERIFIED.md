@@ -47,7 +47,7 @@ Reply on [issue #4](https://github.com/ogasurfproject-jpg/yoriai/issues/4), or o
 
 A row here says that somebody who is not us did a piece again on a device of their own and got the recorded bits, or did not. It does not say that the model or its answer is right.
 
-To be listed, copy the line the page shows after the result (or the last lines of the command) into [a new issue](https://github.com/ogasurfproject-jpg/yoriai/issues/new?title=A%20piece%20on%20my%20device&body=Paste%20the%20line%20here.%20Which%20name%20may%20we%20show%3F%20No%20name%20is%20fine%20too.%0A%0A) or a reply to any issue here, and say which name we may show, or none. We then do your mark again (`node pieces/remote.mjs --mark NUMBER`) and add the row. A piece that did not come out, or a page that stopped, is the report we would learn the most from.
+To be listed, copy the line the page shows after the result (or the last lines of the command) into a reply to [issue #9](https://github.com/ogasurfproject-jpg/yoriai/issues/9), or send it to whichever of us showed you the page, and say which name we may show, or none. We then do your mark again (`npx yoriai pieces --mark NUMBER`, and so can you) and add the row. A piece that did not come out, or a page that stopped, is the report we would learn the most from.
 
 What leaves your device is a mark for the public list: the number of the piece, whether it came out, 16 random bytes and a fingerprint, without a name. The command sends that only with `--tell`. What the page's own requests show to its host and to Hugging Face is what any web page shows.
 

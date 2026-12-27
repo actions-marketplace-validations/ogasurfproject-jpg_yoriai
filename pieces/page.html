@@ -45,7 +45,7 @@ html{scroll-padding-top:14px}
 .now.bad{border-color:var(--red)}
 .now h2{margin:34px 0 6px;font-size:clamp(21px,2.6vw,28px)}
 .words{font-size:16px;color:var(--mute);overflow-wrap:anywhere;max-width:46em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
-.line{font-family:var(--mono);font-size:13px;overflow-wrap:anywhere}#tell .link{display:inline-block;margin-right:20px}
+.line{font-family:var(--mono);font-size:13px;overflow-wrap:anywhere}#tell .link{display:inline-block;margin-right:20px}#tell p{margin:0 0 8px}
 .facts{padding:0;margin:20px 0 0;border-top:1px solid var(--line)}
 .facts li{list-style:none;display:grid;grid-template-columns:9em 1fr;gap:4px 18px;padding:11px 0;border-bottom:1px solid var(--line);font-size:17px}
 .facts li>span:first-child{color:var(--mute)}
@@ -87,7 +87,7 @@ pre.cmd{font-family:var(--mono);font-size:13.5px;line-height:1.6;white-space:pre
 
 <section class="now" id="now" hidden>
  <p class="say" id="say" role="status"></p><p id="why"></p>
- <p id="tell" hidden><button class="link" id="copy" type="button"></button> <a class="link" id="where" href="https://github.com/ogasurfproject-jpg/yoriai/blob/main/VERIFIED.md#pieces-done-on-other-peoples-devices" data-t="where"></a><br><span class="small line" id="line"></span></p>
+ <div id="tell" hidden><p><button class="link" id="share" type="button" data-t="share"></button><button class="link" id="copy" type="button"></button><a class="link" id="where" href="https://github.com/ogasurfproject-jpg/yoriai/issues/9" data-t="where"></a></p><p class="small" data-t="tellp"></p><p class="small line" id="line"></p></div>
  <h2 id="what"></h2><p class="words" id="words" lang="en"></p>
  <ol class="facts" id="facts"></ol>
  <p><button class="link" id="flip" type="button" hidden data-t="flip"></button> <span class="small" id="flipped" role="status"></span></p>
@@ -117,7 +117,7 @@ const T = {
  en: { langb: '日本語', h1: "Check one piece of an AI's answer.",
   lede: (n) => `An AI model answered a question, and the locked machine it ran in signed the answer. We cut the calculation into ${n} pieces. Do one again here, and see whether it comes out the same to the last bit.`,
   map: (x, n) => `On the way to its answer the model did about ${x} multiplications. Every square is one of the ${n} pieces, in the order the model worked: the question goes in at the top left, the answer comes out at the bottom right. Tap one to choose it.`, pick: (id) => `Check piece ${id}`,
-  yours: (n) => ` Your mark is number ${n} on the map below.`, copy: 'Copy the result as one line', copied: 'Copied', where: 'Add it to the record',
+  yours: (n) => ` Your mark is number ${n} on the map below.`, share: 'Send the result', copy: 'Copy it as one line', copied: 'Copied', hold: 'Hold the line below to copy it', where: 'Reply on GitHub', tellp: 'Send us this line, in a reply to whoever showed you the page or on GitHub, and we put it on the record. With your name or without it.',
   fetching: (n) => `Fetching: ${n}`, doing: 'Calculating', maker: 'The page of the model\'s maker, huggingface.co, cannot be reached from here. Some networks block it. Another network, or the phone\'s own connection, may do.', old: 'This browser cannot run the calculation. It needs WebAssembly with SIMD: Chrome 91, Firefox 89, Safari 16.4 or newer.',
   big: (n) => (n < 1e12 ? Math.round(n / 1e10) * 10 + ' billion' : (n / 1e12).toFixed(1) + ' trillion'), num: (n) => n.toLocaleString('en-US'), mb: (n) => (n / 1e6).toFixed(1) + ' MB',
   k0: 'nobody yet', k1: 'done by others', k2: 'yours', k3: 'somebody says it does not come out',
@@ -145,7 +145,7 @@ const T = {
  ja: { langb: 'English', h1: 'AI の答えを、|ひとかけら|確かめる。',
   lede: (n) => `AI が問いに答え、AI の入った鍵つきの機械が、その答えに署名しました。計算は ${n} 個のかけらに切ってあります。1 つここでやり直して、最後の 1 bit まで合うか確かめてください。`,
   map: (x, n) => `答えまでに、AI は掛け算を約 ${x}回しています。四角の 1 つが、${n} 個のかけらの 1 つです。AI が計算した順に並んでいて、左上から問いが入り、右下で答えが出ます。触ると、そのかけらを選べます。`, pick: (id) => `かけら ${id} を確かめる`,
-  yours: (n) => `あなたの印は、下の地図の ${n} 番目です。`, copy: '結果を 1 行で写す', copied: '写しました', where: '記録に載せる',
+  yours: (n) => `あなたの印は、下の地図の ${n} 番目です。`, share: '結果を送る', copy: '1 行で写す', copied: '写しました', hold: '下の 1 行を長押しして写してください', where: 'GitHub で返事する', tellp: 'この 1 行を、ページを知らせてくれた人への返事か GitHub で送ってもらえれば、公開の記録に載せます。名前は無しでも構いません。',
   fetching: (n) => `取っています ${n}`, doing: '計算しています', maker: 'AI の作り手のページ(huggingface.co)に、ここからつながりません。止めている回線があります。別の回線か、スマートフォンの回線なら通るかもしれません。', old: 'このブラウザーでは計算を動かせません。WebAssembly の SIMD が要ります(Chrome 91、Firefox 89、Safari 16.4 以上)。',
   big: (n) => (n < 1e12 ? (Math.round(n / 1e10) * 100).toLocaleString('ja-JP') + ' 億' : (n / 1e12).toFixed(1) + ' 兆'), num: (n) => n.toLocaleString('ja-JP'), mb: (n) => (n / 1e6).toFixed(1) + ' MB',
   k0: 'まだ誰も', k1: 'ほかの人が計算済み', k2: 'あなた', k3: '合わないという報告あり',
@@ -255,7 +255,7 @@ function paint () {
     const p = c.p ??= piece(S.plan, c.id), s = covers(p), r = c.r
     const turned = S.flip && S.flip !== true; $('now').className = 'now' + (r && (!r.same || turned) ? ' bad' : ''); $('what').textContent = name(p); $('words').textContent = s ? t().words + s : ''; $('words').hidden = !s; facts()
     state(); $('why').textContent = S.err ? wrong(S.err) : r ? (turned ? t().flipp(t().num(S.flip.bits), t().num(S.flip.changed), t().num(S.flip.of)) : (r.same ? t().samep : t().diffp) + (c.mark?.n ? t().yours(t().num(c.mark.n)) : '')) : ''
-    $('tell').hidden = !r || S.run || turned; if (r && !S.run) { $('line').textContent = line(); $('copy').textContent = c.copied ? t().copied : t().copy }
+    $('tell').hidden = !r || S.run || turned; if (r && !S.run) { $('line').textContent = line(); $('copy').textContent = c.copied ? t().copied : c.copied === false ? t().hold : t().copy; $('share').hidden = !navigator.share }
     $('flip').hidden = !r || !r.same || S.run; $('flipped').textContent = S.flip === true ? t().flipping : ''
   }
   $('log').innerHTML = S.log.slice(0, 12).map((x) => `<li><span>${esc(t().no(t().num(x.id)))}</span><span>${esc(name(x.p))}</span><b class="${x.r.same ? '' : 'no'}">${esc(x.r.same ? t().yes : t().nope)}</b></li>`).join(''); $('log').hidden = S.log.length < 2
@@ -294,7 +294,9 @@ $('on').onclick = async () => { S.on = !S.on; paint(); while (S.on && !S.err) { 
 $('flip').onclick = async () => { S.flip = true; S.run = true; paint(); top(); try { S.flip = await ask('flip') } catch (e) { S.flip = null; S.err = e.message } S.run = false; paint() }
 $('end').onclick = async () => { S.end = true; S.run = true; paint(); try { S.end = await ask('end') } catch (e) { S.end = { err: e.message } } S.run = false; paint() }
 $('this').onclick = () => work(S.pick)
-$('copy').onclick = async () => { try { await navigator.clipboard.writeText($('line').textContent); S.cur.copied = true; paint() } catch { getSelection().selectAllChildren($('line')) } }
+// a browser inside another app may refuse the clipboard: then the older way, and if that fails too, the line is left selected
+$('copy').onclick = async () => { let ok = true; try { await navigator.clipboard.writeText($('line').textContent) } catch { getSelection().selectAllChildren($('line')); ok = document.execCommand('copy') } S.cur.copied = ok; paint(); if (!ok) getSelection().selectAllChildren($('line')) }
+$('share').onclick = () => navigator.share({ text: $('line').textContent }).catch(() => {})
 $('lang').onclick = () => { L = L === 'en' ? 'ja' : 'en'; paint() }
 paint()
 try {
