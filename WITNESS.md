@@ -29,6 +29,8 @@ Addition of 2026-12-10: section 13 checks raw TDX evidence against Intel's root 
 
 Revision of 2026-12-09: check 8 (whole body) also asks that the body the attestor extracted is not empty. Before, a record whose extracted body was empty passed it, and failed only at reply read (section 3) or service reply read (section 12), as the record of section 13's earlier image did; no verdict changes. Two vectors were added for it. The checks of every earlier vector are the same, and the earlier checkers fail the two new ones only. The measurement service checks this from version 0.24.1.
 
+Addition of 2026-12-28: a boot of the attested judge (section 15) can carry Intel Trust Authority's token in place of Google's, and its checkers read it under a policy that names Intel's root. No earlier record or vector changed.
+
 Words: MUST and MUST NOT are normative. `keccak256` is Keccak-256 with the original Keccak padding (as Ethereum uses), not SHA3-256.
 
 ## 1. How a witness is made
@@ -435,7 +437,7 @@ Every answer is a record signed with the boot's key, in the per-boot chain of se
 
 **What it rests on:**
 
-- **Google's attestation service and the hardware**, as in sections 13 and 14, and, when the raw evidence is checked, Intel's root and the freshness of Intel's TCB information, with MRTD and RTMR0 to RTMR2 pinned (section 13: Intel's root alone does not show the launcher was Google's).
+- **Google's attestation service and the hardware**, as in sections 13 and 14, and, when the raw evidence is checked, Intel's root and the freshness of Intel's TCB information, with MRTD and RTMR0 to RTMR2 pinned (section 13: Intel's root alone does not show the launcher was Google's). A boot whose one verifier was Intel Trust Authority carries Intel's token instead (section 13, Intel's token alone), and its records rest on Intel's service in place of Google's.
 - **The image and its rebuild.** That the code at the listed commit checks the weights before anything else, starts the server only on the checked file, refuses client settings, and signs what it says; and that the listed digest was built from that code and from llama.cpp at the pinned commit. The image is built to be reproducible (`enclave/README.md`): anyone can rebuild it and compare the digest.
 - **llama.cpp.** That the server at the pinned commit runs the model in the file as llama.cpp's public source says. A flaw in it would be a flaw in every answer.
 - **The publisher for what the weights are.** The SHA-256 shows which file answered. That the file is the model the publisher describes, trained as it says, rests on the publisher. The file is not redistributed by YORIAI: anyone can fetch it from the publisher and hash it.

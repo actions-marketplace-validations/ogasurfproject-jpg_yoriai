@@ -25,6 +25,7 @@ any download.
 | `worker.mjs` | the work, off the page's thread |
 | `sha256.mjs` | SHA-256 of a file that arrives in pieces |
 | `_headers` | the headers the host has to send: shared memory needs two of them, and the policy names the only places the page may talk to |
+| `card.png` | the picture a messenger or a feed shows with the address |
 | `build.mjs` | copies the page, the checker, the modules and the bundles into one folder: `node replay/build.mjs OUT` |
 | `serve.mjs` | serves that folder on this computer |
 | `drive.mjs` | opens the page, from here or from its public address, in Chrome, Edge, Firefox or Safari, presses the button and writes down what the page said |

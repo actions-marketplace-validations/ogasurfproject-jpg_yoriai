@@ -35,6 +35,12 @@ of the bits of every logit they were chosen from. The record signs the hash of t
 Google's token is asked for with the nonces `yoriai_keyset:<boot id>` (78 bytes) and `yoriai_weights:<sha256>`
 (79 bytes); the raw evidence (as the attestor serves it, WITNESS.md section 13) with the challenge of the same nonces joined by a newline.
 
+**A token from Intel.** From the image of `enclave/JUDGE_PLAN_5.md` on, a boot can carry Intel Trust Authority's token in place of
+Google's (`TOKEN_FROM=intel`). The launcher asks one verifier per boot, so a boot has one of the two and never both, and it asks
+Intel only in a VM whose metadata names Intel's region and API key. The nonces and the audience are the same. Intel's token
+holds no certificates: the program fetches the ones Intel publishes for the token's `kid` and puts them beside it, and the bundle
+then has `ita: {report, x5c}` where it would have `gcp`. `attestation.token_sha256` of the boot record names the one token there is.
+
 ## Request sent to llama-server
 
 The canonical JSON of `{messages, max_tokens, stream: false, ...generation.request}`. With the image policy:
@@ -53,7 +59,7 @@ is a `system` message (the Ministral 3 template writes today's date into the pro
 ## Bundle
 
 ```
-{ format: "yoriai-attested-judge-bundle-v1", attestation: {gcp, evidence | evidence_error}, records: [...],
+{ format: "yoriai-attested-judge-bundle-v1", attestation: {gcp | ita: {report, x5c}, evidence | evidence_error}, records: [...],
   exchanges: [{seq, request_b64, response_b64}], job_b64? }
 ```
 
@@ -65,8 +71,8 @@ is a `system` message (the Ministral 3 template writes today's date into the pro
 
 The question files are part of the image: `policy.jobs` names each with its path and SHA-256, and the program stops
 before it fetches any weights if the file is not the pinned one. The operator chooses which of the image's question files
-(`JOB_NAME`), which of the pinned models (`WEIGHTS_NAME`) and where the bundle goes (`OUT_GCS`); the image's launch policy
-lets nothing else in. So the image digest in Google's token fixes the questions, the models and the setting together. A
+(`JOB_NAME`), which of the pinned models (`WEIGHTS_NAME`), whose token names the boot (`TOKEN_FROM`) and where the bundle goes
+(`OUT_GCS`); the image's launch policy lets nothing else in. So the image digest in the token fixes the questions, the models and the setting together. A
 checker's policy may pin the question files too (`jobs: [{name, sha256}]`): a job outside the list then fails `complete`.
 
 ## Replaying a run
@@ -98,7 +104,7 @@ For the published runs `npx yoriai replay MODEL QUESTION` fetches everything it 
 | check | passes when |
 |---|---|
 | format | every record has this format and one boot; the first is the only boot record |
-| attestation | the token verifies to the pinned Google root, names the keyset in its nonce, the audience, Confidential Space, debugging disabled, a pinned hardware, STABLE, and an image digest in the pinned list |
+| attestation | there is one token; Google's verifies to the pinned Google root, Intel's (WITNESS.md section 13, with the certificates beside it) to the root in the policy's `ita` part `{root_pem, issuer, hardware}`, and a policy without that part admits no token of Intel's; it names the keyset in its nonce, the audience, Confidential Space, debugging disabled, a pinned hardware, STABLE, and an image digest in the pinned list, which is the same list for both |
 | evidence | (skip when absent, unless required) the raw TDX evidence named by the boot record verifies to Intel's root and binds the token's nonces and image (WITNESS.md section 13) |
 | weights | the boot's weights are in the pinned list with that size, the token names exactly them, every answer names them |
 | signatures | every record is signed by the keyset's key |

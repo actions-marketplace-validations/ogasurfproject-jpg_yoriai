@@ -71,9 +71,35 @@ export class Launcher {
   // A PKI token: its header carries the certificate chain (x5c), which a reader checks against the pinned Confidential Space
   // root (WITNESS.md section 13). The launcher's OIDC token carries no chain, and no pinned root can check it.
   async token (audience, nonces) {
-    const r = await this.post('/v1/token', { audience, token_type: 'PKI', nonces })
-    if (r.status !== 200 || !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(r.body.trim())) throw new Error(`launcher token: HTTP ${r.status}`)
+    return this.askToken('/v1/token', 'PKI', audience, nonces)
+  }
+
+  // The error keeps the start of the launcher's reason, with every long run of token-like characters taken out.
+  async askToken (path, type, audience, nonces) {
+    const r = await this.post(path, { audience, token_type: type, nonces })
+    if (r.status !== 200 || !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(r.body.trim())) throw new Error(`launcher token: HTTP ${r.status}: ${r.body.replace(/[A-Za-z0-9+/=._-]{24,}/g, '(cut)').trim().slice(0, 160)}`)
     return r.body.trim()
+  }
+
+  // Intel Trust Authority's token over the same nonces, as {report, x5c}. The launcher has this path only in a VM started with
+  // Intel as its verifier (metadata ita-region and ita-api-key), and such a boot gets no token from Google. The token carries no
+  // certificates: its kid names the one that signed it, and Intel serves the chains of its keys at certsUrl. x5c is that chain; where
+  // it came from does not matter, since a reader checks it against the pinned root of Intel (WITNESS.md section 13).
+  async itaToken (audience, nonces, certsUrl, { tries = 4, waitMs = 5000 } = {}) {
+    const report = await this.askToken('/v1/intel/token', 'OIDC', audience, nonces)
+    const { kid } = JSON.parse(Buffer.from(report.split('.')[0], 'base64url').toString('utf8'))
+    let why = null
+    for (let k = 0; k < tries; k++) {
+      if (k) await new Promise((resolve) => setTimeout(resolve, waitMs))
+      try {
+        const r = await fetch(certsUrl, { signal: AbortSignal.timeout(20000) })
+        if (r.status !== 200) throw new Error(`HTTP ${r.status}`)
+        const key = ((await r.json()).keys || []).find((x) => x && x.kid === kid)
+        if (!key || !Array.isArray(key.x5c) || !key.x5c.length || !key.x5c.every((c) => typeof c === 'string')) throw new Error('no chain for the key of the token')
+        return { report, x5c: key.x5c }
+      } catch (e) { why = e }
+    }
+    throw new Error('Intel certificates: ' + String(why.message || why).slice(0, 120))
   }
 
   // Raw TDX evidence with the same nonces (the same request as the attestor fork's /tee/attestations): challenge = the nonces joined by "\n".

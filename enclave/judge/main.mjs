@@ -4,6 +4,8 @@
 //   WEIGHTS_NAME  one of policy.models[].name (its URL, size and SHA-256 come from the policy)
 //   JOB_NAME      batch: one of policy.jobs[].name, a yoriai-judge-job-v1 file baked into the image (its path and
 //                 SHA-256 come from the policy), so the image digest in Google's token fixes the questions too
+//   TOKEN_FROM    "google" (default) or "intel": whose token names the boot. The launcher asks Intel Trust Authority only in a VM started
+//                 with Intel as its verifier, and then has no token from Google; the wrong word here ends the run before any answer
 //   OUT_GCS       batch: gs://bucket/prefix/ where the bundle is written (bundle-<boot>.json, then done-<boot>.json)
 //   MODE          "batch" (default) or "serve"; JOB_GCS, batch: a job read from gs://bucket/object instead of the image.
 //                 The image's launch policy lets the operator set neither (Dockerfile), so an image run takes its own jobs.
@@ -59,7 +61,7 @@ export async function main (env = process.env, { testSeed = null } = {}) {
   const mode = env.MODE || 'batch'
   const gcs = new Gcs(policy.test_endpoints || {})
   const launcher = new Launcher(policy.test_endpoints && policy.test_endpoints.launcher_socket ? { socketPath: policy.test_endpoints.launcher_socket } : {})
-  const app = new JudgeEnclave({ launcher, policy, modelName: env.WEIGHTS_NAME, weightsPath: policy.weights_path || '/tmp/weights/model.gguf', llamaPort: policy.llama.port || 8091, testSeed })
+  const app = new JudgeEnclave({ launcher, policy, modelName: env.WEIGHTS_NAME, weightsPath: policy.weights_path || '/tmp/weights/model.gguf', llamaPort: policy.llama.port || 8091, testSeed, tokenFrom: env.TOKEN_FROM || 'google' })
   if (mode === 'serve') {
     await app.start()
     const port = await app.listen(Number(env.PORT || 8080))
