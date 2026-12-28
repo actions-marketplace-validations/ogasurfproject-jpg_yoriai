@@ -2,10 +2,11 @@
 //   fromPromptfoo(doc, { questionVar })   the results file of `promptfoo eval -o results.json`
 //   fromInspect(doc, { scorers })          an Inspect AI eval log as JSON (--log-format json, or `inspect log dump`)
 //   fromDeepeval(doc)                      a DeepEval test run as JSON (test_run_<time>.json in results_folder)
-// All three return {votes: {voter: {question: label}}}, the input of yoriai-measure-v2, and throw Errors with the texts of
+//   fromOtel(doc, { questionAttr, judgeAttr, passAt, scorers })   the gen_ai.evaluation.result events of OpenTelemetry data
+// All return {votes: {voter: {question: label}}}, the input of yoriai-measure-v2, and throw Errors with the texts of
 // CONVERT.md. python/yoriai_convert.py gives the same votes and the same errors on vectors/convert-v1.json.
 // No dependencies beyond js/measure.js (its "%.3f"). Works in browsers, Node 18+ and Cloudflare Workers.
-import { fmt, cpCmp } from "./measure.js";
+import { fmt, cpCmp, put } from "./measure.js";
 
 export const CONVERT_V1 = "yoriai-convert-v1";
 // promptfoo's model-graded assertions: each one is a judge. A "not-" prefix negates an assertion; its verdict is still a vote.
@@ -53,8 +54,8 @@ function numberNames(sources, base) {
 
 function votesOf(sources, base, cells, empty) {
   const names = numberNames(sources, base), votes = {};
-  for (const s of sources) if (!own(votes, names.get(s))) votes[names.get(s)] = {};
-  for (const [s, q, lb] of cells) votes[names.get(s)][q] = lb;
+  for (const s of sources) if (!own(votes, names.get(s))) put(votes, names.get(s), {});
+  for (const [s, q, lb] of cells) put(votes[names.get(s)], q, lb);
   for (const v of Object.keys(votes)) if (!Object.keys(votes[v]).length) delete votes[v];
   if (!Object.keys(votes).length) throw new Error("no judges: " + empty);
   return { votes };
@@ -403,3 +404,169 @@ function pfRules(result) {
   walk(comps, 0);
   return found;
 }
+
+// ---- OpenTelemetry ----
+export const OTEL_EVENT = "gen_ai.evaluation.result";
+
+// The text of an OpenTelemetry file as fromOtel reads it: one JSON value, or, when it is not one, the list of its lines (the
+// file exporter of the OpenTelemetry Collector writes one JSON object per line).
+export function otelLines(t) {
+  try { return JSON.parse(t); } catch { return t.split("\n").filter((l) => /[^ \t\r]/.test(l)).map((l) => JSON.parse(l)); }
+}
+
+// An OTLP attribute value (an object with one of stringValue, boolValue, intValue, doubleValue) as a JSON scalar.
+function otValue(x) {
+  if (!obj(x)) return null;
+  if (typeof x.stringValue === "string") return x.stringValue;
+  if (typeof x.boolValue === "boolean") return x.boolValue;
+  if (typeof x.intValue === "string" && /^-?[0-9]{1,15}$/.test(x.intValue)) return Number(x.intValue);
+  if (whole(x.intValue) !== null) return x.intValue;
+  return typeof x.doubleValue === "number" ? x.doubleValue : null;
+}
+// The attributes of a record as a Map; a key that comes twice has its last value.
+const otAttrs = (x) => new Map((Array.isArray(x.attributes) ? x.attributes : []).filter((a) => obj(a) && text(a.key)).map((a) => [a.key, otValue(a.value)]));
+const otList = (x, ...path) => path.reduce((here, k) => here.flatMap((o) => (Array.isArray(o[k]) ? o[k].filter(obj) : [])), [x]);
+// The span a record belongs to, "<traceId>/<spanId>" in lower case, or null when it names none.
+function otSpan(trace, span) {
+  const ok = (x, n) => typeof x === "string" && x.length === n && /^[0-9a-fA-F]+$/.test(x) && /[^0]/.test(x);
+  return ok(trace, 32) && ok(span, 16) ? `${trace}/${span}`.toLowerCase() : null;
+}
+// A result as it is compared with another: its span and its attributes, each value by its type and its label.
+const otKey = (at, sp) => JSON.stringify([sp, [...at].map(([k, v]) => [k, typeof v === "boolean" ? "b" : typeof v === "string" ? "s" : "n", label(v) || ""]).sort((a, b) => cpCmp(a[0], b[0]))]);
+
+// The evaluation results of the file, in its order, and the attributes of the spans in it by their name.
+function otResults(doc) {
+  const docs = Array.isArray(doc) ? doc : [doc];
+  if (!docs.some((d) => obj(d) && (Array.isArray(d.resourceLogs) || Array.isArray(d.resourceSpans)))) {
+    throw new Error("not OpenTelemetry data: no resourceLogs and no resourceSpans (write it with the file exporter of the OpenTelemetry Collector)");
+  }
+  const results = [], spans = new Map(), logged = new Set(), time = (x) => (text(x) && x !== "0" ? x : null);
+  for (const d of docs) {
+    if (!obj(d)) continue;
+    for (const r of otList(d, "resourceLogs", "scopeLogs", "logRecords")) {
+      const at = otAttrs(r);
+      if (r.eventName === OTEL_EVENT || (!text(r.eventName) && at.get("event.name") === OTEL_EVENT)) {
+        const sp = otSpan(r.traceId, r.spanId);
+        results.push({ at, sp, when: time(r.timeUnixNano) || time(r.observedTimeUnixNano), event: false });
+        logged.add(otKey(at, sp));
+      }
+    }
+    for (const s of otList(d, "resourceSpans", "scopeSpans", "spans")) {
+      const sp = otSpan(s.traceId, s.spanId);
+      if (sp !== null) spans.set(sp, otAttrs(s));
+      for (const e of otList(s, "events")) if (e.name === OTEL_EVENT) results.push({ at: otAttrs(e), sp, when: time(e.timeUnixNano), event: true });
+    }
+  }
+  // openlit writes a result on the span and as a log record: a span event that a log record of that span repeats is left out.
+  return [results.filter((r) => !(r.event && logged.has(otKey(r.at, r.sp)))), spans];
+}
+
+// A JSON object kept in a string attribute, or an empty one.
+function otJson(x) {
+  if (typeof x !== "string") return {};
+  try { const v = JSON.parse(x); return obj(v) ? v : {}; } catch { return {}; }
+}
+// Who gave a result, from the result itself: [evaluator, version, model], each a name or null (CONVERT.md 7.4).
+function otJudge(at) {
+  const pick = (...xs) => xs.find(text) ?? null, get = (o, k) => (obj(o) && own(o, k) ? o[k] : null);
+  const bag = otJson(at.get("internal_properties")); // azure-ai-evaluation
+  const spec = get(otJson(at.get("gen_ai.evaluation.evaluator.source")), "arguments"); // pydantic-evals
+  return [pick(at.get("gen_ai.evaluation.evaluator.id"), get(bag, "gen_ai.evaluation.testing_criteria.name"), get(bag, "gen_ai.evaluator.id"), get(bag, "gen_ai.evaluator.name")),
+    pick(at.get("gen_ai.evaluation.evaluator.version"), get(bag, "gen_ai.evaluator.version")), pick(get(spec, "model"))];
+}
+
+function otRead(doc, { questionAttr = null, judgeAttr = null, passAt = null, scorers = null } = {}) {
+  if (passAt !== null && !(typeof passAt === "number" && Number.isFinite(passAt))) throw new Error("pass_at must be a number");
+  const [results, spans] = otResults(doc);
+  if (scorers !== null) {
+    const have = new Set(results.map((r) => r.at.get("gen_ai.evaluation.name")).filter(text));
+    const missing = scorers.filter((k) => !have.has(k));
+    if (missing.length) throw new Error(`no evaluations named ${missing.join(", ")} in the data (it has ${[...have].sort(cpCmp).join(", ") || "none"})`);
+  }
+  // The output a span produced: the response id on the span itself, else the one id that results on that span give.
+  const ids = new Map(), ofSpan = new Map();
+  for (const { at, sp } of results) {
+    const id = at.get("gen_ai.response.id");
+    if (sp !== null && text(id)) { if (!ids.has(sp)) ids.set(sp, new Set()); ids.get(sp).add(id); }
+  }
+  for (const [sp, x] of ids) if (x.size === 1) ofSpan.set(sp, [...x][0]);
+  for (const [sp, at] of spans) if (text(at.get("gen_ai.response.id"))) ofSpan.set(sp, at.get("gen_ai.response.id"));
+  const base = new Map(), sources = [], cells = [], gone = [], cards = new Map(), rules = new Map(), ran = new Map(), once = new Set(), rows = [];
+  results.forEach(({ at, sp, when }, k) => {
+    const name = at.get("gen_ai.evaluation.name");
+    if (!text(name)) throw new Error(`result ${k} has no gen_ai.evaluation.name`);
+    if (scorers !== null && !scorers.includes(name)) return;
+    let q;
+    if (questionAttr !== null) {
+      q = label(at.get(questionAttr)) || (sp !== null && spans.has(sp) ? label(spans.get(sp).get(questionAttr)) : null);
+      if (!q) throw new Error(`result ${k} has no attribute ${questionAttr}`);
+    } else if (text(at.get("gen_ai.response.id"))) q = at.get("gen_ai.response.id");
+    else if (sp !== null) q = ofSpan.has(sp) ? ofSpan.get(sp) : sp;
+    else throw new Error(`result ${k} names no output: it has no gen_ai.response.id and belongs to no span`);
+    const [evaluator, version, model] = otJudge(at);
+    let who;
+    if (judgeAttr !== null) {
+      who = label(at.get(judgeAttr));
+      if (!who) throw new Error(`result ${k} has no attribute ${judgeAttr}`);
+    } else who = [evaluator || model, version].filter(Boolean).join("@") || null;
+    const voter = who ? `${name} (${who})` : name;
+    let lb = at.get("gen_ai.evaluation.score.label"), score = at.get("gen_ai.evaluation.score.value");
+    if (typeof score !== "number" || label(score) === null) score = null;
+    const kind = at.get("gen_ai.evaluation.evaluator.type");
+    let why = text(at.get("error.type")) ? "error" : null;
+    if (why === null && !text(lb)) {
+      if (score === null) why = "no verdict";
+      else if (passAt !== null) lb = score >= passAt ? "pass" : "fail";
+      else if (whole(score) !== null) lb = label(score);
+      else if (kind === "deterministic") why = "no verdict";
+      else throw new Error(`result ${k} (${voter}) has a score and no label: say which score passes with pass_at`);
+    }
+    if (why !== null) lb = null;
+    const id = JSON.stringify([name, who]);
+    if (when !== null) {
+      const same = JSON.stringify([q, id, when, why, lb]);
+      if (once.has(same)) return; // one result, delivered twice
+      once.add(same);
+    }
+    if (kind === "deterministic") {
+      if (!ran.has(q)) ran.set(q, new Map());
+      rule(rules, ran.get(q), voter, q, lb);
+      return;
+    }
+    rows.push([q, id, who, voter, lb, why]);
+    if (!base.has(id)) { base.set(id, voter); sources.push(id); }
+    card(cards, id, [["metric", name], ["evaluator", evaluator], ["version", version], ["model", model], ["type", kind]]);
+  });
+  const cell = (q, id) => JSON.stringify([q, id]), given = new Map(), n = new Map();
+  for (const [q, id, , , lb] of rows) { const c = cell(q, id); if (!given.has(c)) given.set(c, []); given.get(c).push(lb); }
+  for (const [q, id, who, voter, lb, why] of rows) {
+    const c = cell(q, id), mine = given.get(c), voted = mine.filter((x) => x !== null), many = (who === null ? mine : voted).length;
+    if (judgeAttr === null && many > 1) {
+      throw new Error(`output ${q} has ${many} results of ${voter}, and they do not tell whether one judge answered again or several judges did: give every judge ` +
+        "its own gen_ai.evaluation.evaluator.id or gen_ai.evaluation.evaluator.version, or name the attribute that tells the judges apart with judge_attr");
+    }
+    if (lb === null) { if (!voted.length) gone.push([id, q, why]); continue; } // a judge that failed and was asked again has its vote
+    n.set(c, (n.get(c) || 0) + 1);
+    cells.push([id, n.get(c) === 1 ? q : `${q}#${n.get(c)}`, lb]);
+  }
+  const votes = votesOf(sources, base, cells, `the data hold no ${OTEL_EVENT} with a label or a score`);
+  const voters = Object.keys(votes.votes), seen = new Set();
+  let shared = voters.length < 2;
+  for (const v of voters) for (const q of Object.keys(votes.votes[v])) { if (seen.has(q)) shared = true; seen.add(q); }
+  if (!shared) {
+    throw new Error("no output was judged by two judges: every result names another output (put the results on the span of the output they judge, " +
+      "or set gen_ai.response.id, or name the attribute that holds the question with question_attr)");
+  }
+  return [sources, base, votes, gone, cards, rules];
+}
+
+// The votes of the gen_ai.evaluation.result events in OpenTelemetry data (OTLP as JSON, as the file exporter of the Collector
+// writes it; otelLines() reads the file). A voter is an evaluation by one judge, "<gen_ai.evaluation.name> (<judge>)"; a
+// question is the output that was judged: its gen_ai.response.id, else the span the result belongs to, else the attribute
+// questionAttr. The label is the result's score label, or "pass" and "fail" by passAt. A result with an error is no vote.
+// judgeAttr: the attribute that names the judge, where the results do not name it the usual way.
+export const fromOtel = (doc, options = {}) => otRead(doc, options)[2];
+
+// fromOtel's votes, and beside them: missing (a result with an error or with no verdict), judges (a card each: metric,
+// evaluator, version, model and type, as the results have them) and rules (the results of a deterministic evaluator).
+export const detailsFromOtel = (doc, options = {}) => beside(...otRead(doc, options));

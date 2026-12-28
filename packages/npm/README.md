@@ -25,6 +25,17 @@ From the command line, with one judgement per row (`voter,question,label`):
 npx yoriai measure judgements.csv --gold gold.csv
 ```
 
+## From the file your tools already write
+
+```
+npx yoriai measure results.json --from promptfoo      # promptfoo eval -o results.json
+npx yoriai measure log.json --from inspect            # an Inspect AI eval log as JSON
+npx yoriai measure test_run.json --from deepeval      # a DeepEval test run
+npx yoriai measure telemetry.jsonl --from otel        # any program that records its evaluations with OpenTelemetry
+```
+
+No label is retyped and no verdict is changed. The last one reads the standard event `gen_ai.evaluation.result`, whichever library wrote it. How each file is read is fixed in [`CONVERT.md`](https://github.com/ogasurfproject-jpg/yoriai/blob/main/CONVERT.md), and [`integrations/`](https://github.com/ogasurfproject-jpg/yoriai/tree/main/integrations) shows how to write them.
+
 ## What one number can hide
 
 ```
@@ -68,6 +79,17 @@ npx yoriai pieces --mark 18     # this one of them
 
 It checks the signed record, fetches the numbers a piece starts from and its own part of the model's weights, does the piece again and compares the result to the last bit. It ends with `PIECES_SAME 5 of 5`, or says which piece differs. `--end` also compares the last numbers with the fingerprint that was signed (20 MB). Nothing is sent unless you say `--tell`, which leaves a mark for each piece on the map everybody sees. A mark carries the result of the piece for numbers whose signs your computer drew by lot, so it cannot be copied from the record, and anybody can do it again with `--marks`. On a phone: [pieces.yoriai-ai.com](https://pieces.yoriai-ai.com).
 
+## Follow one number to the bits
+
+The parts above are also one line. Four small open judges hold 2.067 independent votes on 60 questions. This command starts at that number and ends in single steps of a calculation:
+
+```
+npx yoriai chain        # about 20 MB to fetch, no model, nothing is sent
+npx yoriai chain 50     # with 50 pieces instead of 3
+```
+
+It computes the number from the 240 votes, checks that an entry of the public log committed to these votes and this number, follows the log's head into a Bitcoin block as two block explorers show it, reads every vote again from the answers that locked machines signed, compares one judge's answers under Google's word and under Intel's, does pieces of one of those answers again, and does again the marks of people outside our company. It ends with `CHAIN_WHOLE`, or names the link that does not hold. What it does not show: [`records/chain-1/`](https://github.com/ogasurfproject-jpg/yoriai/tree/main/records/chain-1).
+
 ## Nothing leaves your machine unless you ask
 
 `measure()` runs the reference implementation in the package, the very file that serves yoriai-ai.com. `measureWithReceipt()` and `yoriai measure ... --receipt` send the input to https://yoriai-ai.com, which records salted hashes of the input and the answer in a public append-only log (yoriai-log-v1, its heads timestamped in Bitcoin) and returns a signed receipt; the package checks the receipt itself, the answer computed again included, and with witness records the service's report on them, computed again with the attestors and enclaves the package pins (WITNESS.md section 13). `npx yoriai verify-receipt answer.json` checks one later.
@@ -76,7 +98,7 @@ It checks the signed record, fetches the numbers a piece starts from and its own
 
 ```
 npx yoriai provenance   # the commit the files come from; every SHA-256 checked
-npx yoriai selftest     # the repository's own conformance checkers: 120 measurement, 454 log, 217 witness, 54 select, 47 conversion and 58 details vectors, and more
+npx yoriai selftest     # the repository's own conformance checkers: 123 measurement, 455 log, 234 witness, 56 select, 84 conversion and 95 details vectors, and more
 ```
 
 The files under `ref/` are the repository's own, byte for byte. The package adds only `index.js` and `cli.js`. No dependencies, Node 20 or later. Apache-2.0. By YORIAI (Yakumo Co., Ltd.). The Python twin is `pip install yoriai`.

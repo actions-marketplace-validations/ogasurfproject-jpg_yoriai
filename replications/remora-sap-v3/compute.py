@@ -95,7 +95,11 @@ def measure_files():
         try:
             b = subprocess.run(["git", "-C", ROOT, "show", MEASURE_COMMIT + ":" + p], check=True, capture_output=True).stdout
         except (OSError, subprocess.CalledProcessError):
-            raise Stop("the measure in this checkout differs from commit %s and git cannot give that commit's %s" % (MEASURE_COMMIT[:7], p))
+            try:  # a shallow checkout does not have that commit: ask the remote for it
+                subprocess.run(["git", "-C", ROOT, "fetch", "-q", "--depth", "1", "origin", MEASURE_COMMIT], check=True, capture_output=True)
+                b = subprocess.run(["git", "-C", ROOT, "show", MEASURE_COMMIT + ":" + p], check=True, capture_output=True).stdout
+            except (OSError, subprocess.CalledProcessError):
+                raise Stop("the measure in this checkout differs from commit %s and git cannot give that commit's %s" % (MEASURE_COMMIT[:7], p))
         if sha256(b) != h:
             raise Stop("%s at %s does not have the expected SHA-256" % (p, MEASURE_COMMIT[:7]))
         dest = os.path.join(out, p)

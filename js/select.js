@@ -2,7 +2,7 @@
 // For every panel size it lists the sub-panel whose majority is right most often, what removing each voter changes,
 // and whether a sub-panel chosen on half of the questions keeps its accuracy on the other half.
 // No dependencies beyond ./measure.js. Works in Cloudflare Workers, Node 18+ and browsers. Apache-2.0, Yakumo Co., Ltd.
-import { fmt, cpCmp, isAbst, norm, inputError, abstainSet } from "./measure.js";
+import { fmt, cpCmp, isAbst, norm, inputError, abstainSet, own } from "./measure.js";
 
 export const SELECT_V1 = "yoriai-select-v1";
 export const SELECT_VERSION = "0.17.0"; // the YORIAI release that added select; the measurement itself is still measure.js VERSION
@@ -70,7 +70,7 @@ export function select(args) {
   const voters = Object.keys(votes).sort(cpCmp);
   const n = voters.length;
   const full = (1 << n) - 1;
-  const choice = (vid, q) => { const c = votes[vid][q]; return c === undefined || isAbst(c, abst) ? null : String(c); };
+  const choice = (vid, q) => { const c = own(votes[vid], q); return c === undefined || isAbst(c, abst) ? null : String(c); };
 
   // Per question of G: which voters chose each label, which abstained, and which were wrong.
   const qinfo = G.map((q) => {

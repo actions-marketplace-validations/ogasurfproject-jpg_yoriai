@@ -526,6 +526,13 @@ export function cpCmp(a, b) {
   return A.length - B.length
 }
 
+// Names come from the caller or from a reply: a table keyed by them is read by its own keys and written with put.
+const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k)
+export const put = (o, k, v) => {
+  if (k === '__proto__') Object.defineProperty(o, k, { value: v, enumerable: true, configurable: true, writable: true }); else o[k] = v
+  return o
+}
+
 // the votes a reply gives: the "votes" object of the JSON between its first "{" and its last "}"
 export function votesInReply(text) {
   if (typeof text !== 'string') return {}
@@ -537,7 +544,7 @@ export function votesInReply(text) {
   try { obj = JSON.parse(s.slice(a, b + 1)) } catch { return {} }
   if (!obj || typeof obj !== 'object' || Array.isArray(obj) || !obj.votes || typeof obj.votes !== 'object' || Array.isArray(obj.votes)) return {}
   const out = {}
-  for (const [q, v] of Object.entries(obj.votes)) if (typeof v === 'string') out[q] = v
+  for (const [q, v] of Object.entries(obj.votes)) if (typeof v === 'string') put(out, q, v)
   return out
 }
 
@@ -567,21 +574,21 @@ export function witnessReport(witnesses, votes, attestors, endpoints = null, enc
         model_reported: (res.reply && typeof res.reply.model === 'string') ? res.reply.model : null,
         reply_id: (res.reply && typeof res.reply.id === 'string') ? res.reply.id : null,
       })
-      if (held) for (const [q, v] of Object.entries(votesInReply(res.reply.text))) if (!(q in signed)) signed[q] = v
+      if (held) for (const [q, v] of Object.entries(votesInReply(res.reply.text))) if (!has(signed, q)) put(signed, q, v)
     }
-    const mine = votes && typeof votes[voter] === 'object' && votes[voter] ? votes[voter] : {}
+    const mine = votes && has(votes, voter) && typeof votes[voter] === 'object' && votes[voter] ? votes[voter] : {}
     const qs = Object.keys(mine).sort(cpCmp)
     const differ = []
     const missing = []
     let matched = 0
     for (const q of qs) {
-      if (!(q in signed)) missing.push(q)
+      if (!has(signed, q)) missing.push(q)
       else if (sameLabel(signed[q], mine[q])) matched += 1
       else differ.push(q)
     }
     const ok = records.length > 0 && records.every((r) => r.held) && qs.length > 0 && matched === qs.length
     if (ok) witnessed += 1
-    voters[voter] = { records, questions: qs.length, matched, differ, missing, witnessed: ok }
+    put(voters, voter, { records, questions: qs.length, matched, differ, missing, witnessed: ok })
   }
   return { method: WITNESS_VERSION, witnessed_voters: witnessed, voters_with_records: Object.keys(voters).length, voters }
 }

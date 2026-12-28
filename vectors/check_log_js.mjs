@@ -13,10 +13,12 @@ export async function run() {
   });
   const { sha256 } = await import("../js/measure.js");
   doc.canonical.forEach((c, k) => { if (L.hex(sha256(L.canonical(c.value))) !== c.sha256) bad.push("canonical hash " + k); });
-  const cm = doc.commitment;
-  total++;
-  const norm = L.normalizedInput(cm.input);
-  if (JSON.stringify(L.canonical(norm)) !== JSON.stringify(L.canonical(cm.normalized)) || L.commitment(cm.salt, norm) !== cm.input_commitment) bad.push("commitment");
+  for (const name of ["commitment", "commitment_names"]) {
+    const cm = doc[name];
+    total++;
+    const norm = L.normalizedInput(cm.input);
+    if (JSON.stringify(L.canonical(norm)) !== JSON.stringify(L.canonical(cm.normalized)) || L.commitment(cm.salt, norm) !== cm.input_commitment) bad.push(name);
+  }
   const t = doc.tree;
   const leaves = t.bodies.map(L.leafHash);
   total++;

@@ -4286,6 +4286,90 @@
      }
     }
    }
+  },
+  {
+   "name": "test records: a vote on a question no signed reply names is missing, also when the question is named like a property of every object",
+   "witnesses": {
+    "A1": [
+     {
+      "case": 0
+     }
+    ],
+    "constructor": [
+     {
+      "case": 1
+     }
+    ]
+   },
+   "votes": {
+    "A1": {
+     "q1": "yes",
+     "constructor": "yes",
+     "__proto__": "no"
+    },
+    "constructor": {
+     "q1": "yes",
+     "q2": "no",
+     "toString": "yes"
+    }
+   },
+   "attestors": "test",
+   "endpoints": {
+    "anthropic": "https://localhost:8443/v1/messages",
+    "openai": "https://localhost:8443/v1/chat/completions",
+    "xai": "https://localhost:8443/v1/chat/completions",
+    "mistral": "https://localhost:8443/v1/chat/completions",
+    "deepseek": "https://localhost:8443/chat/completions",
+    "gemini": "https://localhost:8443/v1beta/models/{model}:generateContent"
+   },
+   "expected": {
+    "method": "yoriai-witness-v1",
+    "witnessed_voters": 0,
+    "voters_with_records": 2,
+    "voters": {
+     "A1": {
+      "records": [
+       {
+        "provider": "anthropic",
+        "held": true,
+        "failed": [],
+        "signer": "0x8b91fa39354704e89b3fd9f6d02d81c506e8b59e",
+        "model_requested": "claude-test-1",
+        "model_reported": "claude-test-1-20261204",
+        "reply_id": "msg_test_5"
+       }
+      ],
+      "questions": 3,
+      "matched": 1,
+      "differ": [],
+      "missing": [
+       "__proto__",
+       "constructor"
+      ],
+      "witnessed": false
+     },
+     "constructor": {
+      "records": [
+       {
+        "provider": "openai",
+        "held": true,
+        "failed": [],
+        "signer": "0x8b91fa39354704e89b3fd9f6d02d81c506e8b59e",
+        "model_requested": "gpt-test-1",
+        "model_reported": "gpt-test-1-2026-12-04",
+        "reply_id": "chatcmpl-test6"
+       }
+      ],
+      "questions": 3,
+      "matched": 2,
+      "differ": [],
+      "missing": [
+       "toString"
+      ],
+      "witnessed": false
+     }
+    }
+   }
   }
  ],
  "service": {

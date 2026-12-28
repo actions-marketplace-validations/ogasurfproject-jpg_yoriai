@@ -3,15 +3,19 @@
     from_promptfoo(doc, question_var=None)   the results file of `promptfoo eval -o results.json`
     from_inspect(doc, scorers=None)           an Inspect AI eval log as JSON (--log-format json, or `inspect log dump`)
     from_deepeval(doc)                        a DeepEval test run as JSON (test_run_<time>.json in results_folder)
+    from_otel(doc, question_attr, judge_attr, pass_at, scorers)
+                                              the gen_ai.evaluation.result events of OpenTelemetry data (OTLP as JSON)
 
-All three return {"votes": {voter: {question: label}}}, the input of yoriai-measure-v2, and raise ValueError with the
+All return {"votes": {voter: {question: label}}}, the input of yoriai-measure-v2, and raise ValueError with the
 texts of CONVERT.md. js/convert.js gives the same votes and the same errors on vectors/convert-v1.json. No dependencies.
 
     python3 python/yoriai_convert.py promptfoo results.json [--question-var NAME]   prints the votes as JSON
     python3 python/yoriai_convert.py inspect log.json [--scorers a,b]
     python3 python/yoriai_convert.py deepeval test_run.json
+    python3 python/yoriai_convert.py otel telemetry.jsonl [--question-attr NAME] [--judge-attr NAME] [--pass-at 0.5] [--scorers a,b]
 """
 import json
+import re
 import sys
 
 CONVERT_V1 = "yoriai-convert-v1"
@@ -517,11 +521,240 @@ def _pf_rules(result):
     return found
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# OpenTelemetry
+# ---------------------------------------------------------------------------------------------------------------------
+OTEL_EVENT = "gen_ai.evaluation.result"
+
+
+def otel_lines(text):
+    """The text of an OpenTelemetry file as from_otel reads it: one JSON value, or, when it is not one, the list of its
+    lines (the file exporter of the OpenTelemetry Collector writes one JSON object per line)."""
+    try:
+        return _strict(text)
+    except ValueError:
+        return [_strict(line) for line in text.split("\n") if line.strip(" \t\r")]
+
+
+def _strict(text):
+    def refuse(c):
+        raise ValueError("%s is not JSON" % c)                       # NaN and Infinity
+    return json.loads(text, parse_constant=refuse)
+
+
+def _ot_value(x):
+    """An OTLP attribute value (an object with one of stringValue, boolValue, intValue, doubleValue) as a JSON scalar."""
+    if not _obj(x):
+        return None
+    if isinstance(x.get("stringValue"), str):
+        return x["stringValue"]
+    if isinstance(x.get("boolValue"), bool):
+        return x["boolValue"]
+    i = x.get("intValue")
+    if isinstance(i, str) and re.fullmatch(r"-?[0-9]{1,15}", i, re.ASCII):
+        return _whole(int(i))
+    if _whole(i) is not None:
+        return _whole(i)
+    d = x.get("doubleValue")
+    return d if isinstance(d, (int, float)) and not isinstance(d, bool) else None
+
+
+def _ot_attrs(x):
+    """The attributes of a record as a dict; a key that comes twice has its last value."""
+    xs = x.get("attributes")
+    return {a["key"]: _ot_value(a.get("value")) for a in xs if _obj(a) and _text(a.get("key"))} if isinstance(xs, list) else {}
+
+
+def _ot_list(x, *path):
+    """The objects at the end of a path of lists: _ot_list(doc, "resourceLogs", "scopeLogs", "logRecords")."""
+    here = [x]
+    for k in path:
+        here = [y for o in here if isinstance(o.get(k), list) for y in o[k] if _obj(y)]
+    return here
+
+
+def _ot_span(trace, span):
+    """The span a record belongs to, "<traceId>/<spanId>" in lower case, or None when it names none."""
+    ok = all(isinstance(x, str) and re.fullmatch(r"[0-9a-fA-F]{%d}" % n, x) and x.strip("0") for x, n in ((trace, 32), (span, 16)))
+    return ("%s/%s" % (trace, span)).lower() if ok else None
+
+
+def _ot_results(doc):
+    """The evaluation results of the file, in its order, and the attributes of the spans in it by their name."""
+    docs = doc if isinstance(doc, list) else [doc]
+    if not any(_obj(d) and (isinstance(d.get("resourceLogs"), list) or isinstance(d.get("resourceSpans"), list)) for d in docs):
+        raise ValueError("not OpenTelemetry data: no resourceLogs and no resourceSpans (write it with the file exporter of the OpenTelemetry Collector)")
+    results, spans, logged = [], {}, set()
+    for d in docs:
+        if not _obj(d):
+            continue
+        for r in _ot_list(d, "resourceLogs", "scopeLogs", "logRecords"):
+            at = _ot_attrs(r)
+            if r.get("eventName") == OTEL_EVENT or (not _text(r.get("eventName")) and at.get("event.name") == OTEL_EVENT):
+                when = [r.get(k) for k in ("timeUnixNano", "observedTimeUnixNano") if _text(r.get(k)) and r.get(k) != "0"]
+                results.append((at, _ot_span(r.get("traceId"), r.get("spanId")), when[0] if when else None, False))
+                logged.add(_ot_key(*results[-1][:2]))
+        for s in _ot_list(d, "resourceSpans", "scopeSpans", "spans"):
+            sp = _ot_span(s.get("traceId"), s.get("spanId"))
+            if sp is not None:
+                spans[sp] = _ot_attrs(s)
+            for e in _ot_list(s, "events"):
+                if e.get("name") == OTEL_EVENT:
+                    when = e.get("timeUnixNano")
+                    results.append((_ot_attrs(e), sp, when if _text(when) and when != "0" else None, True))
+    # openlit writes a result on the span and as a log record: a span event that a log record of that span repeats is left out.
+    return [r[:3] for r in results if not (r[3] and _ot_key(r[0], r[1]) in logged)], spans
+
+
+def _ot_key(at, sp):
+    """A result as it is compared with another: its span and its attributes, each value by its type and its label."""
+    return sp, tuple(sorted((k, "b" if isinstance(v, bool) else "s" if isinstance(v, str) else "n", label(v) or "") for k, v in at.items()))
+
+
+def _ot_json(x):
+    """A JSON object kept in a string attribute, or an empty one."""
+    if not isinstance(x, str):
+        return {}
+    try:
+        v = _strict(x)
+    except (ValueError, RecursionError):
+        return {}
+    return v if _obj(v) else {}
+
+
+def _ot_judge(at):
+    """Who gave a result, from the result itself: (evaluator, version, model), each a name or None (CONVERT.md 7.4)."""
+    pick = lambda *xs: next((x for x in xs if _text(x)), None)  # noqa: E731
+    bag = _ot_json(at.get("internal_properties"))                                       # azure-ai-evaluation
+    spec = _ot_json(at.get("gen_ai.evaluation.evaluator.source")).get("arguments")      # pydantic-evals
+    return (pick(at.get("gen_ai.evaluation.evaluator.id"), bag.get("gen_ai.evaluation.testing_criteria.name"),
+                 bag.get("gen_ai.evaluator.id"), bag.get("gen_ai.evaluator.name")),
+            pick(at.get("gen_ai.evaluation.evaluator.version"), bag.get("gen_ai.evaluator.version")),
+            pick(spec.get("model")) if _obj(spec) else None)
+
+
+def _ot_read(doc, question_attr=None, judge_attr=None, pass_at=None, scorers=None):
+    if pass_at is not None and (isinstance(pass_at, bool) or not isinstance(pass_at, (int, float)) or pass_at != pass_at or pass_at in (float("inf"), float("-inf"))):
+        raise ValueError("pass_at must be a number")
+    results, spans = _ot_results(doc)
+    if scorers is not None:
+        have = {at["gen_ai.evaluation.name"] for at, _, _ in results if _text(at.get("gen_ai.evaluation.name"))}
+        missing = [k for k in scorers if k not in have]
+        if missing:
+            raise ValueError("no evaluations named %s in the data (it has %s)" % (", ".join(missing), ", ".join(sorted(have)) or "none"))
+    # The output a span produced: the response id on the span itself, else the one id that results on that span give.
+    ids = {}
+    for at, sp, _ in results:
+        if sp is not None and _text(at.get("gen_ai.response.id")):
+            ids.setdefault(sp, set()).add(at["gen_ai.response.id"])
+    of_span = {sp: next(iter(x)) for sp, x in ids.items() if len(x) == 1}
+    of_span.update({sp: at["gen_ai.response.id"] for sp, at in spans.items() if _text(at.get("gen_ai.response.id"))})
+    base, sources, cells, gone, cards, rules, ran = {}, [], [], [], {}, {}, {}
+    once, rows = set(), []
+    for k, (at, sp, when) in enumerate(results):
+        name = at.get("gen_ai.evaluation.name")
+        if not _text(name):
+            raise ValueError("result %d has no gen_ai.evaluation.name" % k)
+        if scorers is not None and name not in scorers:
+            continue
+        if question_attr is not None:
+            q = label(at.get(question_attr))
+            if not q:
+                q = label(spans[sp].get(question_attr)) if sp in spans else None
+            if not q:
+                raise ValueError("result %d has no attribute %s" % (k, question_attr))
+        elif _text(at.get("gen_ai.response.id")):
+            q = at["gen_ai.response.id"]
+        elif sp is not None:
+            q = of_span.get(sp, sp)
+        else:
+            raise ValueError("result %d names no output: it has no gen_ai.response.id and belongs to no span" % k)
+        evaluator, version, model = _ot_judge(at)
+        if judge_attr is not None:
+            who = label(at.get(judge_attr))
+            if not who:
+                raise ValueError("result %d has no attribute %s" % (k, judge_attr))
+        else:
+            who = "@".join(x for x in (evaluator or model, version) if x) or None
+        voter = "%s (%s)" % (name, who) if who else name
+        lb, score = at.get("gen_ai.evaluation.score.label"), at.get("gen_ai.evaluation.score.value")
+        score = None if isinstance(score, (str, bool)) or label(score) is None else score
+        kind = at.get("gen_ai.evaluation.evaluator.type")
+        why = "error" if _text(at.get("error.type")) else None
+        if why is None and not _text(lb):
+            if score is None:
+                why = "no verdict"
+            elif pass_at is not None:
+                lb = "pass" if score >= pass_at else "fail"
+            elif _whole(score) is not None:
+                lb = label(score)
+            elif kind == "deterministic":
+                why = "no verdict"
+            else:
+                raise ValueError("result %d (%s) has a score and no label: say which score passes with pass_at" % (k, voter))
+        s = (name, who)
+        if when is not None:
+            same = (q, s, when, why, None if why else lb)
+            if same in once:
+                continue                                             # one result, delivered twice
+            once.add(same)
+        if kind == "deterministic":
+            _rule(rules, ran.setdefault(q, {}), voter, q, None if why else lb)
+            continue
+        rows.append((q, s, voter, None if why else lb, why))
+        if s not in base:
+            base[s] = voter
+            sources.append(s)
+        _card(cards, s, {"metric": name, "evaluator": evaluator, "version": version, "model": model, "type": kind})
+    given = {}
+    for q, s, _, lb, _ in rows:
+        given.setdefault((q, s), []).append(lb)
+    n = {}
+    for q, s, voter, lb, why in rows:
+        mine = given[(q, s)]
+        voted = [x for x in mine if x is not None]
+        if judge_attr is None and len(mine if s[1] is None else voted) > 1:
+            raise ValueError("output %s has %d results of %s, and they do not tell whether one judge answered again or several judges did: give every judge "
+                             "its own gen_ai.evaluation.evaluator.id or gen_ai.evaluation.evaluator.version, or name the attribute that tells the judges "
+                             "apart with judge_attr" % (q, len(mine if s[1] is None else voted), voter))
+        if lb is None:
+            if not voted:                                            # a judge that failed and was asked again has its vote
+                gone.append((s, q, why))
+            continue
+        n[(q, s)] = n.get((q, s), 0) + 1
+        cells.append((s, q if n[(q, s)] == 1 else "%s#%d" % (q, n[(q, s)]), lb))
+    votes = _votes(sources, base, cells, "the data hold no %s with a label or a score" % OTEL_EVENT)
+    seen, shared = set(), len(votes["votes"]) < 2
+    for row in votes["votes"].values():
+        shared = shared or not seen.isdisjoint(row)
+        seen.update(row)
+    if not shared:
+        raise ValueError("no output was judged by two judges: every result names another output (put the results on the span of the output they judge, "
+                         "or set gen_ai.response.id, or name the attribute that holds the question with question_attr)")
+    return sources, base, votes, gone, cards, rules
+
+
+def from_otel(doc, question_attr=None, judge_attr=None, pass_at=None, scorers=None):
+    """The votes of the gen_ai.evaluation.result events in OpenTelemetry data (OTLP as JSON, as the file exporter of the
+    Collector writes it; otel_lines() reads the file). A voter is an evaluation by one judge, "<gen_ai.evaluation.name>
+    (<judge>)"; a question is the output that was judged: its gen_ai.response.id, else the span the result belongs to, else
+    the attribute question_attr. The label is the result's score label, or "pass" and "fail" by pass_at. A result with an
+    error is no vote. judge_attr: the attribute that names the judge, where the results do not name it the usual way."""
+    return _ot_read(doc, question_attr, judge_attr, pass_at, scorers)[2]
+
+
+def details_from_otel(doc, question_attr=None, judge_attr=None, pass_at=None, scorers=None):
+    """from_otel's votes, and beside them: missing (a result with an error or with no verdict), judges (a card each: metric,
+    evaluator, version, model and type, as the results have them) and rules (the results of a deterministic evaluator)."""
+    return _beside(*_ot_read(doc, question_attr, judge_attr, pass_at, scorers))
+
+
 def main(argv):
-    if len(argv) < 2 or argv[0] not in ("promptfoo", "inspect", "deepeval"):
+    if len(argv) < 2 or argv[0] not in ("promptfoo", "inspect", "deepeval", "otel"):
         print(__doc__.strip())
         return 2
-    doc = json.load(open(argv[1], encoding="utf-8-sig"))
+    with open(argv[1], encoding="utf-8-sig") as f:
+        doc = otel_lines(f.read()) if argv[0] == "otel" else json.load(f)
     opts = dict(zip(argv[2::2], argv[3::2]))
     try:
         if argv[0] == "promptfoo":
@@ -530,7 +763,9 @@ def main(argv):
             out = from_deepeval(doc)
         else:
             sc = opts.get("--scorers")
-            out = from_inspect(doc, [x for x in sc.split(",") if x] if sc else None)
+            sc = [x for x in sc.split(",") if x] if sc else None
+            out = from_inspect(doc, sc) if argv[0] == "inspect" else from_otel(
+                doc, opts.get("--question-attr"), opts.get("--judge-attr"), float(opts["--pass-at"]) if "--pass-at" in opts else None, sc)
     except ValueError as e:
         print("CONVERT_ERROR " + str(e))
         return 1

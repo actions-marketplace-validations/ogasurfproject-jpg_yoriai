@@ -13,7 +13,8 @@ def run():
     for k, c in enumerate(doc["readers"]):
         x = c["input"] if "input" in c else conv[c["convert_case"]]["input"]
         try:
-            got = cv.details_from_deepeval(x) if c["format"] == "deepeval" else cv.details_from_promptfoo(x, c["options"].get("question_var"))
+            got = (cv.details_from_deepeval(x) if c["format"] == "deepeval" else cv.details_from_otel(x, **c["options"]) if c["format"] == "otel"
+                   else cv.details_from_promptfoo(x, c["options"].get("question_var")))
             ok = "expected" in c and got == c["expected"]
         except ValueError as e:
             ok = "error" in c and str(e) == c["error"]

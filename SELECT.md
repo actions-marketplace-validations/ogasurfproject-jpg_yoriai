@@ -4,7 +4,7 @@ Which judges to keep?
 
 Given the votes of a panel and the correct answers to some of its questions, this method scores every sub-panel: how often its majority is right, how often all of its members are wrong together, and how independent their errors are. It lists the best sub-panel of every size, what removing each voter changes, and whether a sub-panel chosen on half of the questions stays as accurate on the other half.
 
-This document fixes the computation so that any language reproduces every digit. Two reference implementations follow it: `python/yoriai_select.py` and `js/select.js`. The file `vectors/select-v1.json` holds 54 inputs with their expected outputs, 14 of them errors. An implementation conforms when it returns the same values for every vector. The measurement it builds on is [`SPEC.md`](SPEC.md) (`yoriai-measure-v2`).
+This document fixes the computation so that any language reproduces every digit. Two reference implementations follow it: `python/yoriai_select.py` and `js/select.js`. The file `vectors/select-v1.json` holds 56 inputs with their expected outputs, 14 of them errors; the last two (2026-12-28) have voters, questions and labels named like properties of every JavaScript object, which `js/select.js` misread before. An implementation conforms when it returns the same values for every vector. The measurement it builds on is [`SPEC.md`](SPEC.md) (`yoriai-measure-v2`).
 
 Words: MUST and MUST NOT are normative. "Sorted" always means sorted by Unicode code point.
 

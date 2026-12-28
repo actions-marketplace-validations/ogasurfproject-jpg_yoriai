@@ -6,10 +6,10 @@ branding:
   color: blue
 inputs:
   votes:
-    description: "The judgements: a JSON file in the yoriai-measure-v2 input format (SPEC.md), or a CSV or JSON Lines file with one judgement per row (columns voter, question, label). With from: the results file of promptfoo eval -o results.json, an Inspect AI eval log as JSON, or a DeepEval test run (test_run_<time>.json from results_folder)."
+    description: "The judgements: a JSON file in the yoriai-measure-v2 input format (SPEC.md), or a CSV or JSON Lines file with one judgement per row (columns voter, question, label). With from: the results file of promptfoo eval -o results.json, an Inspect AI eval log as JSON, a DeepEval test run (test_run_<time>.json from results_folder), or OpenTelemetry data (OTLP JSON, as the Collector's file exporter writes it)."
     required: true
   from:
-    description: "Optional: promptfoo, inspect or deepeval, to read the judges' votes from that tool's file (yoriai-convert-v1, CONVERT.md): every model-graded assertion of a promptfoo run is a judge; every scorer of an Inspect AI log is, and so is every grader of a panel; every metric and classifier of a DeepEval test run that names its evaluation model is (from 0.16.4). Empty: votes is in YORIAI's own format."
+    description: "Optional: promptfoo, inspect, deepeval or otel, to read the judges' votes from that tool's file (yoriai-convert-v1, CONVERT.md): every model-graded assertion of a promptfoo run is a judge; every scorer of an Inspect AI log is, and so is every grader of a panel; every metric and classifier of a DeepEval test run that names its evaluation model is (from 0.16.4); every judge behind the gen_ai.evaluation.result events of OpenTelemetry data is (from 0.16.18). Empty: votes is in YORIAI's own format."
     required: false
     default: ""
   question-var:
@@ -17,7 +17,19 @@ inputs:
     required: false
     default: ""
   scorers:
-    description: "With from: inspect, the score keys to read, separated by commas. Empty: all of them."
+    description: "With from: inspect, the score keys to read, and with from: otel, the evaluation names, separated by commas. Empty: all of them."
+    required: false
+    default: ""
+  pass-at:
+    description: "With from: otel, the score from which a result without a label passes, such as 0.5. Empty: such a result votes its score when that is whole, and is refused otherwise."
+    required: false
+    default: ""
+  judge-attr:
+    description: "With from: otel, the attribute that names the judge of a result, where the results do not name it as CONVERT.md section 7.4 reads it."
+    required: false
+    default: ""
+  question-attr:
+    description: "With from: otel, the attribute that names the question (so that gold can be keyed by it). Empty: the response id or the span of the output that was judged."
     required: false
     default: ""
   gold:
@@ -112,6 +124,9 @@ runs:
         YORIAI_FROM: ${{ inputs.from }}
         YORIAI_QUESTION_VAR: ${{ inputs.question-var }}
         YORIAI_SCORERS: ${{ inputs.scorers }}
+        YORIAI_PASS_AT: ${{ inputs.pass-at }}
+        YORIAI_JUDGE_ATTR: ${{ inputs.judge-attr }}
+        YORIAI_QUESTION_ATTR: ${{ inputs.question-attr }}
         YORIAI_GOLD: ${{ inputs.gold }}
         YORIAI_MIN_EFFECTIVE_VOTERS: ${{ inputs.min-effective-voters }}
         YORIAI_MIN_KISH: ${{ inputs.min-kish-effective-voters }}

@@ -22,6 +22,14 @@ export function inputError(args, seed = true) {
 }
 // abstain_labels, trimmed and lower-cased, when it holds at least one entry; else the default words.
 export const abstainSet = (args) => { const al = (args.abstain_labels || []).map(norm); return al.length ? new Set(al) : ABSTAIN_WORDS; };
+// Names (voters, questions, labels) come from the caller, and a plain object answers to names nobody gave it, such as
+// "constructor", and loses one called "__proto__". So a table keyed by such a name is read with own and written with put.
+const hasOwn = Object.prototype.hasOwnProperty;
+export const own = (o, k) => (o !== null && typeof o === "object" && hasOwn.call(o, k) ? o[k] : undefined);
+export const put = (o, k, v) => {
+  if (k === "__proto__") Object.defineProperty(o, k, { value: v, enumerable: true, configurable: true, writable: true }); else o[k] = v;
+  return o;
+};
 const DRAWS = 2000;
 
 // ---- SHA-256 (synchronous, so the baseline loop stays simple) ----
@@ -310,7 +318,7 @@ export function measure(args) {
   const voters = Object.keys(votes).sort(cpCmp);
   const rows = voters.map((vid) => {
     const row = {};
-    for (const q of qids) { const c = (votes[vid] || {})[q]; row[qmap.get(q)] = isAbst(c === undefined ? null : c, abstW) ? "abstain" : lid.get(String(c)); }
+    for (const q of qids) { const c = own(votes[vid], q); row[qmap.get(q)] = isAbst(c === undefined ? null : c, abstW) ? "abstain" : lid.get(String(c)); }
     return row;
   });
   const seed = args.seed || ("yoriai-mcp|" + sha256hex(seedMaterial(votes)));
@@ -341,9 +349,9 @@ export function measure(args) {
     else if (leaders.length > 1 || nA === top) outcome = "split";
     else outcome = leaders[0];
     const outCounts = {};
-    for (const o of allOpts) if (counts[o] && back.has(o)) outCounts[back.get(o)] = counts[o];
-    tally[q] = { counts: outCounts, outcome: back.has(outcome) ? back.get(outcome) : outcome };
-    kinds[q] = outcome === "abstain" || outcome === "split" ? outcome : "label";
+    for (const o of allOpts) if (counts[o] && back.has(o)) put(outCounts, back.get(o), counts[o]);
+    put(tally, q, { counts: outCounts, outcome: back.has(outcome) ? back.get(outcome) : outcome });
+    put(kinds, q, outcome === "abstain" || outcome === "split" ? outcome : "label");
   }
   const item = itemBaseline(rows, items, real, abstIds, seed);
   const evf = parseFloat(st.effective_voters);
@@ -537,7 +545,7 @@ function referenceBlock(args, votes, voters, qids, labels, lid, qmap, real, rows
   if (gold === undefined || gold === null) return out;
   const GR = R.filter((q) => typeof gold[q] === "string" && !abstW.has(norm(gold[q])));
   const answer = (vid, q) => {
-    const c = (votes[vid] || {})[q];
+    const c = own(votes[vid], q);
     if (c === undefined || isAbst(c, abstW)) return null;
     return String(c);
   };
@@ -626,7 +634,7 @@ const JOINT_METHOD = "questions: questions in gold that two or more voters answe
 function jointBlock(votes, voters, qids, gold, abstW, g) {
   const G = qids.filter((q) => typeof gold[q] === "string" && !abstW.has(norm(gold[q])));
   const err = (vid, q) => {
-    const c = (votes[vid] || {})[q];
+    const c = own(votes[vid], q);
     if (c === undefined || isAbst(c, abstW)) return null;
     return String(c) === gold[q] ? 0 : 1;
   };
@@ -658,7 +666,7 @@ function goldBlock(votes, voters, qids, gold, abstW, tally, kinds) {
   const G = qids.filter((q) => typeof gold[q] === "string" && !abstW.has(norm(gold[q])));
   if (!G.length) return { error: "gold has no usable answer" };
   const err = (vid, q) => {
-    const c = (votes[vid] || {})[q];
+    const c = own(votes[vid], q);
     if (c === undefined || isAbst(c, abstW)) return null;
     return String(c) === gold[q] ? 0 : 1;
   };
@@ -666,7 +674,7 @@ function goldBlock(votes, voters, qids, gold, abstW, tally, kinds) {
   const acc = {}; const accvals = [];
   voters.forEach((v, t) => {
     const ans = E[t].filter((x) => x !== null);
-    if (ans.length) { const a = ans.filter((x) => x === 0).length / ans.length; acc[v] = fmt(a); accvals.push(a); } else acc[v] = null;
+    if (ans.length) { const a = ans.filter((x) => x === 0).length / ans.length; put(acc, v, fmt(a)); accvals.push(a); } else put(acc, v, null);
   });
   const phis = [];
   for (let a = 0; a < voters.length; a++) for (let b = a + 1; b < voters.length; b++) {

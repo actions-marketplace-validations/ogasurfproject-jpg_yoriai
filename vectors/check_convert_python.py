@@ -15,6 +15,8 @@ def run():
                 got = yc.from_promptfoo(c["input"], o.get("question_var"))
             elif c["format"] == "deepeval":
                 got = yc.from_deepeval(c["input"])
+            elif c["format"] == "otel":
+                got = yc.from_otel(c["input"], **o)
             else:
                 got = yc.from_inspect(c["input"], o.get("scorers"))
             ok = "expected" in c and got == c["expected"]

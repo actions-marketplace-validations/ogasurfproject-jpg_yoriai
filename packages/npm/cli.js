@@ -5,9 +5,11 @@ yoriai measure VOTES.csv [--gold GOLD.csv]    long format, one judgement per row
 yoriai measure RESULTS.json --from promptfoo [--question-var NAME]   the judges of a promptfoo run (promptfoo eval -o results.json)
 yoriai measure LOG.json --from inspect [--scorers a,b]   the judges of an Inspect AI eval log as JSON (inspect log dump LOG.eval)
 yoriai measure TEST_RUN.json --from deepeval   the judges of a DeepEval test run (results_folder or DEEPEVAL_RESULTS_FOLDER)
+yoriai measure TELEMETRY.jsonl --from otel [--pass-at 0.5] [--scorers a,b] [--judge-attr NAME] [--question-attr NAME]
+              the judges behind the gen_ai.evaluation.result events of OpenTelemetry data (OTLP JSON, as the Collector's file exporter writes it)
 yoriai measure ... --details [--judges CARDS.json]   also what stands beside the number (yoriai-details-v1): who answered how much,
               the questions every judge answered, every pair, a 95% range, a card per judge, and the rules that ran beside them
-yoriai convert promptfoo|inspect|deepeval FILE [...]   the votes only, as JSON, with the question ids to key gold by
+yoriai convert promptfoo|inspect|deepeval|otel FILE [...]   the votes only, as JSON, with the question ids to key gold by
 yoriai measure ... --receipt                  measure at https://yoriai-ai.com, record it in the public log, check the receipt here
 yoriai measure ... --publish                  the same, and publish the answer (never the input) with a badge; checked here
 yoriai measure ... --out ANSWER.json          also write the answer to a file
@@ -19,6 +21,8 @@ yoriai vouchers [QUESTION ...] [--dir FOLDER]  the same signed answers under Goo
 yoriai pieces [N] [--piece ID] [--end]        do N small pieces of a signed answer again, 1 to 4 MB each, and compare to the last bit
               [--tell] [--dir FOLDER] [--numbers]   (no model to fetch; --tell leaves a mark for each on the map at pieces.yoriai-ai.com)
 yoriai pieces [N] --marks | --mark NUMBER     do marks again that others left on that map: N drawn here, or this one
+yoriai chain [N] [--records] [--dir FOLDER]   one number about four judges followed to the bits: the votes, the log, Bitcoin, the signed answers,
+              two companies' word, N pieces of one answer (3), and the marks of people outside our company
 yoriai selftest                               the repository's conformance checkers, on this package's files
 yoriai provenance                             the commit the files come from, and every SHA-256 checked
 yoriai version
@@ -28,6 +32,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import * as Y from "./index.js";
+import { put } from "./ref/js/measure.js";
 
 function opts(argv, flags = []) {
   const pos = [], o = {};
@@ -69,12 +74,19 @@ function readRows(path) {
 }
 
 function fromTool(path, o, beside = false) {
-  const doc = JSON.parse(readFileSync(path, "utf8").replace(/^\uFEFF/, ""));
+  const text = readFileSync(path, "utf8").replace(/^\uFEFF/, "");
+  if (o["--from"] === "otel") {
+    const at = o["--pass-at"] === undefined ? null : Number(o["--pass-at"].trim() || NaN);
+    if (Number.isNaN(at)) throw new Error(`--pass-at takes a number, not ${o["--pass-at"]}`);
+    const given = { questionAttr: o["--question-attr"] ?? null, judgeAttr: o["--judge-attr"] ?? null, passAt: at, scorers: o["--scorers"] ? o["--scorers"].split(",").filter(Boolean) : null };
+    return beside ? Y.beside(Y.otelLines(text), "otel", given) : Y.fromOtel(Y.otelLines(text), given);
+  }
+  const doc = JSON.parse(text);
   if (beside && ["promptfoo", "deepeval"].includes(o["--from"])) return Y.beside(doc, o["--from"], { questionVar: o["--question-var"] ?? null });
   if (o["--from"] === "promptfoo") return Y.fromPromptfoo(doc, { questionVar: o["--question-var"] ?? null });
   if (o["--from"] === "inspect") return Y.fromInspect(doc, { scorers: o["--scorers"] ? o["--scorers"].split(",").filter(Boolean) : null });
   if (o["--from"] === "deepeval") return Y.fromDeepeval(doc);
-  throw new Error(`--from takes promptfoo, inspect or deepeval, not ${o["--from"]}`);
+  throw new Error(`--from takes promptfoo, inspect, deepeval or otel, not ${o["--from"]}`);
 }
 
 function input(path, o) {
@@ -82,7 +94,7 @@ function input(path, o) {
   const args = o["--from"] ? fromTool(path, o, true) : /\.json$/i.test(path) ? JSON.parse(readFileSync(path, "utf8")) : { votes: Y.votesFromRows(readRows(path), cols) };
   if (o["--gold"]) {
     args.gold = {};
-    for (const r of readRows(o["--gold"])) if (String(r[cols.label] ?? "") !== "") args.gold[String(r[cols.question])] = String(r[cols.label]);
+    for (const r of readRows(o["--gold"])) if (String(r[cols.label] ?? "") !== "") put(args.gold, String(r[cols.question]), String(r[cols.label]));
   }
   if (o["--judges"]) {
     const isObj = (x) => x && typeof x === "object" && !Array.isArray(x), given = JSON.parse(readFileSync(o["--judges"], "utf8")), have = isObj(args.judges) ? args.judges : {};
@@ -138,6 +150,7 @@ async function main(argv) {
   }
   if (cmd === "replay") return (await import("./ref/portable/repeat.mjs")).main(rest, "npx yoriai replay");
   if (cmd === "vouchers") return (await import("./ref/portable/vouchers.mjs")).main(rest, "npx yoriai vouchers");
+  if (cmd === "chain") return (await import("./ref/portable/chain.mjs")).main(rest, "npx yoriai chain");
   if (cmd === "pieces") return (await import("./ref/pieces/remote.mjs")).main(rest, "npx yoriai pieces");
   if (cmd === "selftest") {
     const p = spawnSync(process.execPath, [fileURLToPath(new URL("./ref/vectors/check_js.mjs", import.meta.url))], { encoding: "utf8" });

@@ -11,11 +11,14 @@
                                                   or inspect log dump LOG.eval); a panel's graders are voters
   yoriai measure TEST_RUN.json --from deepeval    the judges of a DeepEval test run (results_folder or
                                                   DEEPEVAL_RESULTS_FOLDER): each metric and classifier with a model
+  yoriai measure TELEMETRY.jsonl --from otel [--pass-at 0.5] [--scorers a,b] [--judge-attr NAME] [--question-attr NAME]
+                                                  the judges behind the gen_ai.evaluation.result events of OpenTelemetry
+                                                  data (OTLP JSON, as the Collector's file exporter writes it)
   yoriai measure ... --details [--judges CARDS.json]
                                                   also what stands beside the number (yoriai-details-v1): who answered
                                                   how much, the questions every judge answered, every pair, a 95% range,
                                                   a card per judge, and the rules that ran beside them
-  yoriai convert promptfoo|inspect|deepeval FILE [...]
+  yoriai convert promptfoo|inspect|deepeval|otel FILE [...]
                                                   the votes only, as JSON, with the question ids to key gold by
   yoriai measure ... --receipt                    measure at https://yoriai-ai.com, record it in the public log,
                                                   and check the signed receipt here (the input is sent)
@@ -61,6 +64,15 @@ def _opts(argv, flags=()):
 
 def _from(path, opts, beside=False):
     src = opts.get("--from")
+    if src == "otel":
+        sc, at = opts.get("--scorers"), opts.get("--pass-at")
+        try:
+            at = None if at is None else float(at)
+        except ValueError:
+            raise ValueError("--pass-at takes a number, not %s" % at)
+        given = {"question_attr": opts.get("--question-attr"), "judge_attr": opts.get("--judge-attr"), "pass_at": at,
+                 "scorers": [x for x in sc.split(",") if x] if sc else None}
+        return yoriai.beside(path, src, **given) if beside else yoriai.from_otel(path, **given)
     if beside and src in ("promptfoo", "deepeval"):
         return yoriai.beside(path, src, opts.get("--question-var"))
     if src == "promptfoo":
@@ -70,7 +82,7 @@ def _from(path, opts, beside=False):
         return yoriai.from_inspect(path, [x for x in sc.split(",") if x] if sc else None)
     if src == "deepeval":
         return yoriai.from_deepeval(path)
-    raise ValueError("--from takes promptfoo, inspect or deepeval, not %s" % src)
+    raise ValueError("--from takes promptfoo, inspect, deepeval or otel, not %s" % src)
 
 
 def _input(path, opts):

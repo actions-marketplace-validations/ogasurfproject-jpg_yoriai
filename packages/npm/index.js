@@ -7,31 +7,33 @@
 // measureWithReceipt() sends the input to https://yoriai-ai.com, which records it in the public measurement log
 // (yoriai-log-v1), and checks the signed receipt here, the answer computed again included; with publish: true the
 // answer (never the input) is also published with a badge for a README, and checked against the log.
-// select() says which judges to keep (yoriai-select-v1). fromPromptfoo(), fromInspect() and fromDeepeval() read the judges'
-// votes from a promptfoo results file, an Inspect AI eval log or a DeepEval test run (yoriai-convert-v1), so a panel already
-// run there can be measured as it is.
+// select() says which judges to keep (yoriai-select-v1). fromPromptfoo(), fromInspect(), fromDeepeval() and fromOtel() read
+// the judges' votes from a promptfoo results file, an Inspect AI eval log, a DeepEval test run or OpenTelemetry data
+// (yoriai-convert-v1; otelLines() parses the Collector's JSON Lines), so a panel already run there can be measured as it is.
 // details() is what stands beside the one number (yoriai-details-v1): coverage, the questions every judge answered, every pair
 // of judges, a 95% range, a card per judge and the rules that ran beside them; beside() reads what it needs from a file.
 // The files under ref/ are the repository's own, byte for byte, at the commit ref/VENDORED.json names.
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { measure, VERSION } from "./ref/js/measure.js";
+import { measure, own, put, VERSION } from "./ref/js/measure.js";
 import * as log from "./ref/js/log.js";
 import * as witness from "./ref/js/witness.js";
 import { select, SELECT_V1 } from "./ref/js/select.js";
-import { fromPromptfoo, fromInspect, fromDeepeval, detailsFromDeepeval, detailsFromPromptfoo, CONVERT_V1 } from "./ref/js/convert.js";
+import { fromPromptfoo, fromInspect, fromDeepeval, fromOtel, otelLines, detailsFromDeepeval, detailsFromPromptfoo, detailsFromOtel, CONVERT_V1 } from "./ref/js/convert.js";
 import { details, missingNote, DETAILS_V1 } from "./ref/js/details.js";
 
-export { measure, VERSION, log, witness, select, SELECT_V1, fromPromptfoo, fromInspect, fromDeepeval, CONVERT_V1, details, missingNote, DETAILS_V1 };
+export { measure, VERSION, log, witness, select, SELECT_V1, fromPromptfoo, fromInspect, fromDeepeval, fromOtel, otelLines, CONVERT_V1, details, missingNote, DETAILS_V1 };
 export const SPEC = "yoriai-measure-v2";
 export const BASE = "https://yoriai-ai.com";
 
-/** The votes of a DeepEval ("deepeval") or promptfoo ("promptfoo") run, parsed, together with what stands beside them: the
- * judges that ran and gave no vote, a card per judge, and the rules that no model graded. The input of details(). */
-export function beside(doc, tool, { questionVar = null } = {}) {
+/** The votes of a DeepEval ("deepeval") or promptfoo ("promptfoo") run or of OpenTelemetry data ("otel", with the options of
+ * fromOtel), parsed, together with what stands beside them: the judges that ran and gave no vote, a card per judge, and the
+ * rules that no model graded. The input of details(). */
+export function beside(doc, tool, { questionVar = null, ...options } = {}) {
+  if (tool === "otel") return detailsFromOtel(doc, options);
   if (tool === "deepeval") return detailsFromDeepeval(doc);
   if (tool === "promptfoo") return detailsFromPromptfoo(doc, { questionVar });
-  throw new Error(`beside() reads deepeval and promptfoo, not ${tool}`);
+  throw new Error(`beside() reads deepeval, promptfoo and otel, not ${tool}`);
 }
 
 const readJson = (rel) => JSON.parse(readFileSync(new URL(rel, import.meta.url), "utf8"));
@@ -118,9 +120,9 @@ export function votesFromRows(rows, { voter = "voter", question = "question", la
     const lb = r[label];
     if (lb === null || lb === undefined || String(lb) === "") return;
     const v = String(r[voter]), q = String(r[question]);
-    votes[v] ??= {};
-    if (q in votes[v]) throw new Error(`voter ${JSON.stringify(v)} answered question ${JSON.stringify(q)} twice`);
-    votes[v][q] = String(lb);
+    if (!own(votes, v)) put(votes, v, {});
+    if (own(votes[v], q) !== undefined) throw new Error(`voter ${JSON.stringify(v)} answered question ${JSON.stringify(q)} twice`);
+    put(votes[v], q, String(lb));
   });
   return votes;
 }
