@@ -50,6 +50,9 @@ RUN cmake -S . -B build \
  && strip --strip-all build/bin/llama-server \
  && mkdir -p /out/bin && cp build/bin/llama-server /out/bin/ && cp LICENSE /out/LICENSE.llama.cpp \
  && sha256sum /out/bin/llama-server > /out/llama-server.sha256
+# The one ioctl that asks an AMD processor for its report (enclave/core/snp_report.c), for a confidential container of Azure.
+COPY enclave/core/snp_report.c /src/snp_report.c
+RUN gcc -O2 -Wall -Wextra -Werror -fno-ident -ffile-prefix-map=/src=. -Wl,--build-id=none -o /out/bin/snp_report /src/snp_report.c && strip --strip-all /out/bin/snp_report
 
 FROM ${BASE}
 ARG SOURCE_DATE_EPOCH=1796213028
@@ -68,10 +71,11 @@ COPY portable/judge.mjs portable/serve.mjs /app/portable/
 COPY portable/modules/ /app/portable/modules/
 # The question files and the plan of the runs: in the image, so its digest, which Google's token names, fixes them.
 COPY enclave/judge/jobs/ /app/jobs/
-COPY enclave/JUDGE_PLAN_1.md enclave/JUDGE_PLAN_2.md enclave/JUDGE_PLAN_3.md enclave/JUDGE_PLAN_4.md enclave/JUDGE_PLAN_5.md /app/
+COPY enclave/JUDGE_PLAN_1.md enclave/JUDGE_PLAN_2.md enclave/JUDGE_PLAN_3.md enclave/JUDGE_PLAN_4.md enclave/JUDGE_PLAN_5.md enclave/JUDGE_PLAN_7.md /app/
 COPY LICENSE /app/LICENSE
 # Confidential Space launch policy: the operator may choose only which of the pinned models and which of the image's question
-# files, whose token names the boot (Google's or Intel's), and where the bundle goes; logs leave only on the debug image.
+# files, whose token names the boot (Google's or Intel's), and where the bundle goes; logs leave only on the debug image. In a
+# confidential container of Azure these labels say nothing: there the rules of enclave/judge/aci/ name every layer, the command and the settings.
 LABEL "tee.launch_policy.allow_env_override"="WEIGHTS_NAME,JOB_NAME,TOKEN_FROM,OUT_GCS" \
       "tee.launch_policy.log_redirect"="debugonly" \
       "tee.launch_policy.monitoring_memory_allow"="always" \

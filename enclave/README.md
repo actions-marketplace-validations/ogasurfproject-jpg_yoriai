@@ -16,6 +16,9 @@ The programs that run inside Google Confidential Space on Intel TDX. Their recor
 | `JUDGE_PLAN_4.md` | the plan of four small models on the portable judge (`portable/`), also inside its image: signed answers that any computer can repeat to the last bit | `ATTESTED_JUDGE.md` |
 | `JUDGE_PLAN_5.md` | the plan of the same answers in two boots of one image, one named by Google's token and one by Intel's, also inside its image | `ATTESTED_JUDGE.md` |
 | `JUDGE_PLAN_6.md` | the plan of the other three portable judges in boots of that same image that Intel's token names | `ATTESTED_JUDGE.md` |
+| `JUDGE_PLAN_7.md` | the plan of the four portable judges in confidential containers of Azure on AMD's processors, inside the image it is about | `ATTESTED_JUDGE.md`, `WITNESS.md` section 16 |
+| `core/snp.mjs`, `core/snp_report.c` | the boot's keys in the report of an AMD processor | `WITNESS.md` section 16 |
+| `judge/aci/` | the confidential container of Azure as a template, and what its rules allow, in words | `WITNESS.md` section 16 |
 
 Status (2026-12-24): the fetch image `sha256:7074777adbf88d81b28e741b877cf0268fef1f008747bf1dc7e5888247dd3f22` (commit `76864c5`, workflow run 48802046773, the program's fourth image, the first that asks the launcher for a PKI token) is built and listed in `programs.json`; the second, which exposed no port, and the third, whose OIDC token carried no certificate chain, were taken out before any run. The fetch program has made three series of real runs with this image; the third counts ([`records/enclave-fetch-h981144-20261223_133544/`](../records/enclave-fetch-h981144-20261223_133544/)). The judge's image is `sha256:69613733e1cb3e2f2d890abe841454453a0dcea9f582d238171014cd1195fcf1` (commit `c856d61`, workflow run 51533559506); its first four boots, by the plan in `JUDGE_PLAN_1.md`, are in [`records/attested-judge-1/`](../records/attested-judge-1/).
 

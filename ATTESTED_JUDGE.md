@@ -41,6 +41,11 @@ Intel only in a VM whose metadata names Intel's region and API key. The nonces a
 holds no certificates: the program fetches the ones Intel publishes for the token's `kid` and puts them beside it, and the bundle
 then has `ita: {report, x5c}` where it would have `gcp`. `attestation.token_sha256` of the boot record names the one token there is.
 
+**A report in place of a token.** From the image of `enclave/JUDGE_PLAN_7.md` on, a boot can run in a confidential container of Azure, where no service signs a token. Its attestation is then
+`{nonces, snp: {report, host_certs, reference_info, security_policy}}`: the report the AMD processor signed, and what is needed to check it (`WITNESS.md` section 16). `attestation.token_sha256` of the boot
+record is the SHA-256 of `report` as it stands in the bundle (base64), and a third nonce, `yoriai_block:<hash>`, names the block of the boot record, whose time stands in place of a token's. A policy names such
+boots with `snp: {roots, vm, policies: [{sha256, image_digest}]}`. `evidence` is skipped, because the report is the raw evidence.
+
 ## Request sent to llama-server
 
 The canonical JSON of `{messages, max_tokens, stream: false, ...generation.request}`. With the image policy:

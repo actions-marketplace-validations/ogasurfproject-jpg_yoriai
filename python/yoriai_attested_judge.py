@@ -23,12 +23,14 @@ import x509ct as X  # noqa: E402
 import yoriai_log as YL  # noqa: E402
 import yoriai_enclave as YE  # noqa: E402
 import yoriai_tdx as YT  # noqa: E402
+import yoriai_snp as YS  # noqa: E402
 
 FORMAT = 'yoriai-attested-judge-v1'
 BUNDLE_FORMAT = 'yoriai-attested-judge-bundle-v1'
 JOB_FORMAT = 'yoriai-judge-job-v1'
 NONCE_PREFIX = 'yoriai_keyset:'
 WEIGHTS_NONCE_PREFIX = 'yoriai_weights:'
+BLOCK_NONCE_PREFIX = 'yoriai_block:'
 KEM_SUITE = 'X25519-HKDF-SHA256-ChaCha20Poly1305'
 ZERO = '0' * 64
 SLACK = 7200
@@ -155,7 +157,8 @@ def _check(bundle, policy, checks, facts):
     w = boot['body'].get('weights') if is_obj(boot['body'].get('weights')) else {}
     facts['boot'] = boot['boot']
 
-    # 2. attestation: one token, Google's (gcp) or Intel Trust Authority's (ita: {report, x5c})
+    # 2. attestation: one token, Google's (gcp) or Intel Trust Authority's (ita: {report, x5c}); or the report that an AMD processor
+    #    signed (snp), which carries no time of its own and names the newest Bitcoin block instead
     att = bundle.get('attestation') if is_obj(bundle.get('attestation')) else {}
     payload = None
     nonces = []
@@ -165,12 +168,28 @@ def _check(bundle, policy, checks, facts):
         errs.append('the boot record has no keyset')
     elif hexsha(YL.canonical(ks)) != boot['boot']:
         errs.append('the boot id is not the hash of the keyset')
-    intel = 'ita' in att
-    token = (att['ita'].get('report') if is_obj(att['ita']) else None) if intel else att.get('gcp')
-    if intel and 'gcp' in att:
+    intel, amd = 'ita' in att, 'snp' in att
+    token = (att['snp'].get('report') if is_obj(att['snp']) else None) if amd else (att['ita'].get('report') if is_obj(att['ita']) else None) if intel else att.get('gcp')
+    if sum(k in att for k in ('gcp', 'ita', 'snp')) > 1:
         errs.append('two tokens')
     elif not isinstance(token, str):
         errs.append('no token')
+    elif amd and not is_obj(policy.get('snp')):
+        errs.append('a report of an AMD processor, which the policy does not name')
+    elif amd:
+        if not is_obj(battest) or battest.get('token_sha256') != hexsha(token.encode('utf-8')):
+            errs.append('the token is not the one the boot record names')
+        bl = boot['body'].get('block')
+        c = X.check_header(bl, max_target) if block_ok(bl) else {'ok': False}
+        v = YS.verify_snp(att['snp'], att.get('nonces'), policy['snp'], c['time'] if c['ok'] else 0)
+        errs += v['reasons']
+        nonces = att['nonces'] if isinstance(att.get('nonces'), list) else []
+        if NONCE_PREFIX + boot['boot'] not in nonces:
+            errs.append('nonce_does_not_name_the_keyset')
+        if not c['ok'] or BLOCK_NONCE_PREFIX + bl['hash'] not in nonces:
+            errs.append('nonce_does_not_name_the_block')
+        facts['token'] = {'iat': c['time'] if c['ok'] else None, 'hwmodel': v['facts'].get('hwmodel'), 'image_digest': (v['facts'].get('policy') or {}).get('image_digest'), 'from': 'amd'}
+        facts['snp'] = v['facts']
     elif intel and not is_obj(policy.get('ita')):
         errs.append('a token of Intel Trust Authority, which the policy does not name')
     else:
@@ -206,11 +225,13 @@ def _check(bundle, policy, checks, facts):
         iat_n = s['iat']
         facts['token'] = {'iat': int(iat_n) if isinstance(iat_n, (int, float)) and not isinstance(iat_n, bool) and iat_n == int(iat_n) else None, 'hwmodel': s['hwmodel'], 'image_digest': s['image_digest'], 'from': 'intel' if intel else 'google'}
     errs = list(dict.fromkeys(errs))
-    add('attestation', 'fail' if errs else 'pass', ', '.join(errs) if errs else "%s's token names keyset %s in pinned image %s" % ('Intel Trust Authority' if intel else 'Google', boot['boot'][:16], facts['token']['image_digest']))
+    add('attestation', 'fail' if errs else 'pass', ', '.join(errs) if errs else "the report of AMD's processor names keyset %s in pinned image %s" % (boot['boot'][:16], facts['token']['image_digest']) if amd else "%s's token names keyset %s in pinned image %s" % ('Intel Trust Authority' if intel else 'Google', boot['boot'][:16], facts['token']['image_digest']))
 
     # 3. evidence
     named = battest.get('evidence_sha256') if is_obj(battest) else None
-    if not is_obj(att.get('evidence')):
+    if 'snp' in att:
+        add('evidence', 'skip', 'the report is the raw evidence')
+    elif not is_obj(att.get('evidence')):
         add('evidence', 'fail' if policy.get('evidence_required') else 'skip', 'no raw evidence, and the policy requires it' if policy.get('evidence_required') else 'no raw evidence')
     elif named != hexsha(YL.canonical(att['evidence'])):
         add('evidence', 'fail', 'the evidence is not the one the boot record names')

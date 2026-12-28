@@ -92,6 +92,16 @@ node pieces/check.mjs model.gguf out --from 1234     one piece
 Without the model's file, `npx yoriai pieces` (in a clone, `node pieces/remote.mjs`) does five random pieces with the numbers from the page
 and the weights from the maker's page. The pieces are drawn on your computer, so whoever hands out the numbers cannot know which ones you will look at. `node pieces/again.mjs records/pieces-1 work report.json` does everything on your own computer, and compares the list it wrote with the one in this repository.
 
+## All the answers behind one number
+
+`records/pieces-1` is one answer. The number that [`records/chain-1/`](../records/chain-1/) follows is about 240 of them, sixty from each of four models of different makers. `council.mjs` cuts all 240
+the same way: it gives each answer once more, down to the fingerprint the enclave signed, writes the numbers between the steps down, does every piece again, and keeps
+the fingerprints. The numbers themselves are some hundred gigabytes, so they are not kept; anybody writes those of one answer again from the model's file:
+
+```
+node pieces/council.mjs granite-4.2-3b-q4_k_m 7/60 work report.json        the seventh answer of Granite, every piece of it
+```
+
 ## Files
 
 | File | What |
@@ -106,6 +116,7 @@ and the weights from the maker's page. The pieces are drawn on your computer, so
 | `card.png`, `card-ja.png` | the picture a messenger or a feed shows with the address. `/ja` is the same page with a Japanese head |
 | `marks.mjs` | what a mark on the map carries, and the chain of the list. The page, the server, the tools and the test use this one file |
 | `visit.mjs`, `.github/workflows/first-visit.yml` | a first visit by a machine: is the button on the first screen, is the result, how long did it take. [On 2026-12-27](https://github.com/ogasurfproject-jpg/yoriai/actions/runs/52046778135) Safari, Chrome, Firefox and Edge got to the result, and so did `npx yoriai pieces` on Windows, macOS and Linux with Node.js 20 and 24 |
+| `council.mjs`, `.github/workflows/council-pieces.yml` | the same for all 240 answers behind the number of [`records/chain-1/`](../records/chain-1/), on four kinds of machine, and whether their lists agree |
 | `host.mjs` | the server's part: hands out the numbers and keeps the list of marks |
 | `pack.mjs`, `build.mjs`, `serve.mjs` | from the recorder's files to what is published, and the page on your own computer |
 | `tiny.mjs`, `test.mjs` | four small models with random weights: every piece of their answers is done again, and one-bit lies are told and have to be noticed |

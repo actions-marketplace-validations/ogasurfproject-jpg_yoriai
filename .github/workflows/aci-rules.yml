@@ -1,0 +1,63 @@
+# The rules under which a judge's image runs in a confidential container of Azure (WITNESS.md section 16). For each of the four models of
+# the council it writes the deployment template (enclave/judge/aci/make_template.py) and lets Microsoft's own tool, at one version named
+# by its SHA-256, compute the rules from the image: the hash of every layer, the command, the settings. It does so twice from nothing and compares.
+# The SHA-256 of these rules is what an AMD processor reports. Anybody can run this again at the same commit. Started by hand only.
+name: aci-rules
+
+on:
+  workflow_dispatch:
+    inputs:
+      image:
+        description: "The judge's image by its digest: ghcr.io/ogasurfproject-jpg/yoriai-enclave-judge@sha256:..."
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  rules:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      IMAGE: ${{ inputs.image }}
+      TOOL: https://azcliprod.blob.core.windows.net/cli-extensions/confcom-2.5.0-py3-none-any.whl
+      TOOL_SHA256: d6bd3e5756fd09ff488a5419cec1822456c796a6582452f2269ed67bf0adb8e6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The image and the tool
+        run: |
+          set -euo pipefail
+          [[ "$IMAGE" =~ ^ghcr\.io/[a-z0-9./-]+@sha256:[0-9a-f]{64}$ ]] || { echo "not an image by its digest: $IMAGE"; exit 1; }
+          curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/$(basename "$TOOL")" "$TOOL"
+          echo "$TOOL_SHA256  $RUNNER_TEMP/$(basename "$TOOL")" | sha256sum -c -
+          az extension add --yes --source "$RUNNER_TEMP/$(basename "$TOOL")"
+          docker pull -q "$IMAGE"
+      - name: The rules, twice
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/rules"; mkdir -p "$out/again"
+          # strict: the judge and the empty container of the platform, nothing else. infra: also what Microsoft signs separately
+          # as part of its platform, in case that a region does not start a container without it.
+          for model in ministral-3-3b-q4_k_m granite-4.2-3b-q4_k_m qwen3-4b-q4_k_m gemma-4-e2b-qat-q4_0; do
+            for kind in strict infra; do
+              for d in "$out" "$out/again"; do
+                t="$d/$model.$kind.json"; more=(); [[ "$kind" == strict ]] && more=(--exclude-default-fragments)
+                python3 enclave/judge/aci/make_template.py "$IMAGE" "$model" > "$t"
+                az confcom acipolicygen -a "$t" --platform linux/amd64 --enable-stdio "${more[@]}" > "$t.sha256"
+              done
+              cmp "$out/$model.$kind.json" "$out/again/$model.$kind.json"
+              python3 enclave/judge/aci/read_rules.py "$out/$model.$kind.json" | tee "$out/$model.$kind.txt" || [[ "$kind" == infra ]]
+            done
+            tail -1 "$out/$model.strict.txt" | grep -qx RULES_AS_EXPECTED
+          done
+          rm -r "$out/again"
+          cd "$out" && for t in *.json; do sha="$(grep -oE '^rules +sha256 [0-9a-f]{64}$' "${t%.json}.txt" | grep -oE '[0-9a-f]{64}')"; grep -qx "$sha" "$t.sha256"; echo "$sha  ${t%.json}"; echo "::notice title=rules::${t%.json} $sha"; done | tee RULES
+          { echo "image: $IMAGE"; echo '```'; grep -v '^::' RULES; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          sed -i '/^::/d' RULES
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: aci-rules
+          path: ${{ runner.temp }}/rules
+          if-no-files-found: error
