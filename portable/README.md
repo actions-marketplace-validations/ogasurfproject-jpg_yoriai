@@ -40,6 +40,7 @@ Apple silicon ([`records/portable-judge-1/`](../records/portable-judge-1/)).
 | `replay.mjs`, `weights.mjs` | asks an enclave's questions again, with the same file and module, on whatever computer it is started on, and compares with the signed answers |
 | `repeat.mjs`, `signed_answers.json` | the same with one command and nothing to prepare: `npx yoriai replay` |
 | `vouchers.mjs`, `two_vouchers.json` | the same signed answers under Google's word and under Intel's, checked and compared with one command: `npx yoriai vouchers` |
+| `chain.mjs` | one number about these judges followed from the public log and Bitcoin to the signed answers and to pieces of one of them: `npx yoriai chain` ([`../records/chain-1/`](../records/chain-1/)) |
 | [`../pieces/`](../pieces/) | one signed answer cut into pieces that can be done again one at a time, with modules this folder's `build.sh` makes |
 | `serve.mjs` | a module behind the addresses of llama-server that the judge's enclave uses |
 | `cross.mjs`, `models.json` | asks small open models from four makers the published questions, and compares reports from different machines |

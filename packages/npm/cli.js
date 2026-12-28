@@ -21,6 +21,8 @@ yoriai vouchers [QUESTION ...] [--dir FOLDER]  the same signed answers under Goo
 yoriai pieces [N] [--piece ID] [--end]        do N small pieces of a signed answer again, 1 to 4 MB each, and compare to the last bit
               [--tell] [--dir FOLDER] [--numbers]   (no model to fetch; --tell leaves a mark for each on the map at pieces.yoriai-ai.com)
 yoriai pieces [N] --marks | --mark NUMBER     do marks again that others left on that map: N drawn here, or this one
+yoriai chain [N] [--records] [--dir FOLDER]   one number about four judges followed to the bits: the votes, the log, Bitcoin, the signed answers,
+              two companies' word, N pieces of one answer (3), and the marks of people outside our company
 yoriai selftest                               the repository's conformance checkers, on this package's files
 yoriai provenance                             the commit the files come from, and every SHA-256 checked
 yoriai version
@@ -148,6 +150,7 @@ async function main(argv) {
   }
   if (cmd === "replay") return (await import("./ref/portable/repeat.mjs")).main(rest, "npx yoriai replay");
   if (cmd === "vouchers") return (await import("./ref/portable/vouchers.mjs")).main(rest, "npx yoriai vouchers");
+  if (cmd === "chain") return (await import("./ref/portable/chain.mjs")).main(rest, "npx yoriai chain");
   if (cmd === "pieces") return (await import("./ref/pieces/remote.mjs")).main(rest, "npx yoriai pieces");
   if (cmd === "selftest") {
     const p = spawnSync(process.execPath, [fileURLToPath(new URL("./ref/vectors/check_js.mjs", import.meta.url))], { encoding: "utf8" });

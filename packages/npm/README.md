@@ -79,6 +79,17 @@ npx yoriai pieces --mark 18     # this one of them
 
 It checks the signed record, fetches the numbers a piece starts from and its own part of the model's weights, does the piece again and compares the result to the last bit. It ends with `PIECES_SAME 5 of 5`, or says which piece differs. `--end` also compares the last numbers with the fingerprint that was signed (20 MB). Nothing is sent unless you say `--tell`, which leaves a mark for each piece on the map everybody sees. A mark carries the result of the piece for numbers whose signs your computer drew by lot, so it cannot be copied from the record, and anybody can do it again with `--marks`. On a phone: [pieces.yoriai-ai.com](https://pieces.yoriai-ai.com).
 
+## Follow one number to the bits
+
+The parts above are also one line. Four small open judges hold 2.067 independent votes on 60 questions. This command starts at that number and ends in single steps of a calculation:
+
+```
+npx yoriai chain        # about 20 MB to fetch, no model, nothing is sent
+npx yoriai chain 50     # with 50 pieces instead of 3
+```
+
+It computes the number from the 240 votes, checks that an entry of the public log committed to these votes and this number, follows the log's head into a Bitcoin block as two block explorers show it, reads every vote again from the answers that locked machines signed, compares one judge's answers under Google's word and under Intel's, does pieces of one of those answers again, and does again the marks of people outside our company. It ends with `CHAIN_WHOLE`, or names the link that does not hold. What it does not show: [`records/chain-1/`](https://github.com/ogasurfproject-jpg/yoriai/tree/main/records/chain-1).
+
 ## Nothing leaves your machine unless you ask
 
 `measure()` runs the reference implementation in the package, the very file that serves yoriai-ai.com. `measureWithReceipt()` and `yoriai measure ... --receipt` send the input to https://yoriai-ai.com, which records salted hashes of the input and the answer in a public append-only log (yoriai-log-v1, its heads timestamped in Bitcoin) and returns a signed receipt; the package checks the receipt itself, the answer computed again included, and with witness records the service's report on them, computed again with the attestors and enclaves the package pins (WITNESS.md section 13). `npx yoriai verify-receipt answer.json` checks one later.

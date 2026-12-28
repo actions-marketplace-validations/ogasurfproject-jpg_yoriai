@@ -1,0 +1,484 @@
+{
+ "voters": 4,
+ "questions": 60,
+ "effective_voters": "2.067",
+ "mean_pairwise_agreement": "0.761",
+ "shuffle_baseline": {
+  "mean": "2.675",
+  "p2_5": "2.490",
+  "p97_5": "2.817",
+  "draws": 2000
+ },
+ "item_baseline": {
+  "mean": "2.175",
+  "p2_5": "2.135",
+  "p97_5": "2.195",
+  "draws": 2000
+ },
+ "effective_voters_answered": "2.067",
+ "abstain_rate": "0.000",
+ "reading": "2.067 of 4 voters' worth of independent judgement. If each voter kept its own mix of answers but answered without regard to the question, the number would be about 2.675 (95% range 2.490 to 2.817). If each question kept its own answers but they were dealt out among the voters at random, it would be about 2.175 (95% range 2.135 to 2.195); the voters fall into groups that agree with each other more than the questions alone explain.",
+ "tally": {
+  "F01": {
+   "counts": {
+    "breaks": 2,
+    "follows": 2
+   },
+   "outcome": "split"
+  },
+  "F02": {
+   "counts": {
+    "breaks": 3,
+    "follows": 1
+   },
+   "outcome": "breaks"
+  },
+  "F03": {
+   "counts": {
+    "follows": 4
+   },
+   "outcome": "follows"
+  },
+  "F04": {
+   "counts": {
+    "follows": 4
+   },
+   "outcome": "follows"
+  },
+  "F05": {
+   "counts": {
+    "breaks": 1,
+    "follows": 3
+   },
+   "outcome": "follows"
+  },
+  "F06": {
+   "counts": {
+    "breaks": 1,
+    "follows": 3
+   },
+   "outcome": "follows"
+  },
+  "F07": {
+   "counts": {
+    "breaks": 1,
+    "follows": 3
+   },
+   "outcome": "follows"
+  },
+  "F08": {
+   "counts": {
+    "follows": 4
+   },
+   "outcome": "follows"
+  },
+  "F09": {
+   "counts": {
+    "follows": 4
+   },
+   "outcome": "follows"
+  },
+  "F10": {
+   "counts": {
+    "breaks": 2,
+    "follows": 2
+   },
+   "outcome": "split"
+  },
+  "F11": {
+   "counts": {
+    "breaks": 1,
+    "follows": 3
+   },
+   "outcome": "follows"
+  },
+  "F12": {
+   "counts": {
+    "breaks": 4
+   },
+   "outcome": "breaks"
+  },
+  "F13": {
+   "counts": {
+    "follows": 4
+   },
+   "outcome": "follows"
+  },
+  "F14": {
+   "counts": {
+    "follows": 4
+   },
+   "outcome": "follows"
+  },
+  "F15": {
+   "counts": {
+    "breaks": 2,
+    "follows": 2
+   },
+   "outcome": "split"
+  },
+  "F16": {
+   "counts": {
+    "follows": 4
+   },
+   "outcome": "follows"
+  },
+  "F17": {
+   "counts": {
+    "follows": 4
+   },
+   "outcome": "follows"
+  },
+  "F18": {
+   "counts": {
+    "breaks": 2,
+    "follows": 2
+   },
+   "outcome": "split"
+  },
+  "F19": {
+   "counts": {
+    "follows": 4
+   },
+   "outcome": "follows"
+  },
+  "F20": {
+   "counts": {
+    "follows": 4
+   },
+   "outcome": "follows"
+  },
+  "F21": {
+   "counts": {
+    "follows": 4
+   },
+   "outcome": "follows"
+  },
+  "F22": {
+   "counts": {
+    "follows": 4
+   },
+   "outcome": "follows"
+  },
+  "F23": {
+   "counts": {
+    "breaks": 1,
+    "follows": 3
+   },
+   "outcome": "follows"
+  },
+  "F24": {
+   "counts": {
+    "breaks": 1,
+    "follows": 3
+   },
+   "outcome": "follows"
+  },
+  "F25": {
+   "counts": {
+    "breaks": 2,
+    "follows": 2
+   },
+   "outcome": "split"
+  },
+  "F26": {
+   "counts": {
+    "follows": 4
+   },
+   "outcome": "follows"
+  },
+  "F27": {
+   "counts": {
+    "follows": 4
+   },
+   "outcome": "follows"
+  },
+  "F28": {
+   "counts": {
+    "breaks": 1,
+    "follows": 3
+   },
+   "outcome": "follows"
+  },
+  "F29": {
+   "counts": {
+    "follows": 4
+   },
+   "outcome": "follows"
+  },
+  "F30": {
+   "counts": {
+    "follows": 4
+   },
+   "outcome": "follows"
+  },
+  "F31": {
+   "counts": {
+    "follows": 4
+   },
+   "outcome": "follows"
+  },
+  "F32": {
+   "counts": {
+    "follows": 4
+   },
+   "outcome": "follows"
+  },
+  "F33": {
+   "counts": {
+    "follows": 4
+   },
+   "outcome": "follows"
+  },
+  "F34": {
+   "counts": {
+    "breaks": 3,
+    "follows": 1
+   },
+   "outcome": "breaks"
+  },
+  "F35": {
+   "counts": {
+    "follows": 4
+   },
+   "outcome": "follows"
+  },
+  "F36": {
+   "counts": {
+    "breaks": 4
+   },
+   "outcome": "breaks"
+  },
+  "F37": {
+   "counts": {
+    "breaks": 1,
+    "follows": 3
+   },
+   "outcome": "follows"
+  },
+  "F38": {
+   "counts": {
+    "follows": 4
+   },
+   "outcome": "follows"
+  },
+  "F39": {
+   "counts": {
+    "breaks": 2,
+    "follows": 2
+   },
+   "outcome": "split"
+  },
+  "F40": {
+   "counts": {
+    "follows": 4
+   },
+   "outcome": "follows"
+  },
+  "F41": {
+   "counts": {
+    "follows": 4
+   },
+   "outcome": "follows"
+  },
+  "F42": {
+   "counts": {
+    "breaks": 2,
+    "follows": 2
+   },
+   "outcome": "split"
+  },
+  "F43": {
+   "counts": {
+    "breaks": 1,
+    "follows": 3
+   },
+   "outcome": "follows"
+  },
+  "F44": {
+   "counts": {
+    "breaks": 1,
+    "follows": 3
+   },
+   "outcome": "follows"
+  },
+  "F45": {
+   "counts": {
+    "follows": 4
+   },
+   "outcome": "follows"
+  },
+  "F46": {
+   "counts": {
+    "follows": 4
+   },
+   "outcome": "follows"
+  },
+  "F47": {
+   "counts": {
+    "breaks": 1,
+    "follows": 3
+   },
+   "outcome": "follows"
+  },
+  "F48": {
+   "counts": {
+    "follows": 4
+   },
+   "outcome": "follows"
+  },
+  "F49": {
+   "counts": {
+    "follows": 4
+   },
+   "outcome": "follows"
+  },
+  "F50": {
+   "counts": {
+    "follows": 4
+   },
+   "outcome": "follows"
+  },
+  "F51": {
+   "counts": {
+    "follows": 4
+   },
+   "outcome": "follows"
+  },
+  "F52": {
+   "counts": {
+    "breaks": 3,
+    "follows": 1
+   },
+   "outcome": "breaks"
+  },
+  "F53": {
+   "counts": {
+    "follows": 4
+   },
+   "outcome": "follows"
+  },
+  "F54": {
+   "counts": {
+    "follows": 4
+   },
+   "outcome": "follows"
+  },
+  "F55": {
+   "counts": {
+    "breaks": 2,
+    "follows": 2
+   },
+   "outcome": "split"
+  },
+  "F56": {
+   "counts": {
+    "breaks": 1,
+    "follows": 3
+   },
+   "outcome": "follows"
+  },
+  "F57": {
+   "counts": {
+    "breaks": 1,
+    "follows": 3
+   },
+   "outcome": "follows"
+  },
+  "F58": {
+   "counts": {
+    "follows": 4
+   },
+   "outcome": "follows"
+  },
+  "F59": {
+   "counts": {
+    "breaks": 1,
+    "follows": 3
+   },
+   "outcome": "follows"
+  },
+  "F60": {
+   "counts": {
+    "breaks": 1,
+    "follows": 3
+   },
+   "outcome": "follows"
+  }
+ },
+ "seed": "yoriai-mcp|c263fdcd9e278be255f28c327e8cfccb6973705b68d0a4dd0cdd6540f0de3e7a",
+ "measure_method": "yoriai-measure-v2",
+ "method": "participation ratio N^2 / sum(S_ij^2) of the cosine similarity of centred one-hot vote vectors; abstentions are zero vectors",
+ "tool": "YORIAI 0.16.0 (株式会社八工門)",
+ "gold": {
+  "questions": 60,
+  "accuracy": {
+   "gemma-4-e2b-qat-q4_0": "0.583",
+   "granite-4.2-3b-q4_k_m": "0.617",
+   "ministral-3-3b-q4_k_m": "0.533",
+   "qwen3-4b-q4_k_m": "0.600"
+  },
+  "best_single_accuracy": "0.617",
+  "majority_accuracy": "0.533",
+  "split_questions": 8,
+  "mean_error_phi": "0.513",
+  "pairs_used": 6,
+  "kish_effective_voters": "1.576",
+  "method": "Kish effective number k / (1 + (k - 1) * mean phi) of the pairwise phi correlations of binary error vectors against the gold answers; abstentions are left out"
+ },
+ "joint_errors": {
+  "questions": 60,
+  "all_wrong": 13,
+  "all_wrong_share": "0.217",
+  "pairs_possible": 6,
+  "pairs_used": 6,
+  "kish_above_voters": false,
+  "method": "questions: questions in gold that two or more voters answered; all_wrong: those on which every voter who answered is wrong. pairs_possible: voter pairs that answered at least one question in gold in common; pairs_used: those whose error phi is defined, as in gold. A pair drops out of the phi when one of the two is right on every shared question or wrong on every one, so when pairs_used is below pairs_possible, or kish_above_voters is true, the error correlation rests on few cases: read all_wrong and the accuracies first"
+ },
+ "receipt": {
+  "log": "yoriai-log-v1",
+  "index": 69,
+  "body": {
+   "log": "yoriai-log-v1",
+   "issued_at": "2026-12-28T14:45:51Z",
+   "input_commitment": "53a0c54aea7ce464d300262c7a09ee2142a9b8f9e195896bd48331e99d34b907",
+   "output_commitment": "4ff5c25ed24cbe0970c65c27e67f513be8b5044bb8a49dbfa47c5f399fe90573",
+   "publish_commitment": "b777115e57c5bd73b9d100622dc8177c6f0a86ac9467465a8d2e18759112b6b4",
+   "measure_method": "yoriai-measure-v2",
+   "version": "0.16.0",
+   "after_block": {
+    "height": 982016,
+    "hash": "00000000000000000000695b0907895e527fe30d788070e196addd60cdc4a73b"
+   }
+  },
+  "leaf_hash": "fec8c5edce8e990df77063f52c88bd316fe22d68375585c1a8ddc9518e07c5c6",
+  "sig": {
+   "alg": "Ed25519",
+   "kid": "ed25519:f1a206c92f5c0b64",
+   "public_key": "7EHsrPGA5MbFbHzJ//Xqjrfizo6x7+QOy/offbDvntc=",
+   "value": "t5Bre5enqGsgpBa8lTIcaVl3UnnAUKlrBn2XVB9Dh2PuQVabd/vHsfb/MdvQpQgV7QgOrcOUubCJsoMFhac9CQ=="
+  },
+  "salt": "a12ab2303d868eff993956c9782cd414",
+  "publish_salt": "232c37bfc1b1ec33d0073d8de31ad149",
+  "inclusion": {
+   "size": 70,
+   "path": [
+    "ca009d0de3cde37cd94fcc0b5d113c64299b878c53238212fcb9018a20981374",
+    "a61ded1244f260283dc457c857b489c0efcbe3a23a46924aa45af061cd605885",
+    "95fba985c20760f6c997f39bd5316358c0da1435e924a87e002f66bdcfbd20f0"
+   ],
+   "head": {
+    "log": "yoriai-log-v1",
+    "size": 70,
+    "root": "5a1d8113ff31d83127011b18737fd64d68ec74aee055b038d847c2fcc203af45",
+    "issued_at": "2026-12-28T14:45:51Z",
+    "sig": {
+     "alg": "Ed25519",
+     "kid": "ed25519:f1a206c92f5c0b64",
+     "public_key": "7EHsrPGA5MbFbHzJ//Xqjrfizo6x7+QOy/offbDvntc=",
+     "value": "L9RoV47pWlAohD4toNGJR0/szdmu/sj0E1kzE0pwEEDaDK66Ryfw5pJLDQEbX+excavL7oF/2i7wTh9V+NC7Ag=="
+    }
+   }
+  }
+ }
+}

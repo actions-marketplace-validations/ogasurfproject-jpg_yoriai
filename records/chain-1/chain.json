@@ -1,0 +1,36 @@
+{
+ "format": "yoriai-chain-v1",
+ "set": "following-60-en",
+ "request": "records/chain-1/request.json",
+ "answer": "records/chain-1/answer.json",
+ "judges": [
+  "gemma-4-e2b-qat-q4_0",
+  "granite-4.2-3b-q4_k_m",
+  "ministral-3-3b-q4_k_m",
+  "qwen3-4b-q4_k_m"
+ ],
+ "two_vouchers": "ministral-3-3b-q4_k_m",
+ "others": [
+  {
+   "mark": 8771,
+   "line": "1086 same d9a9dedbe870682b39ebd5318656dca7 6d4d2f3a8ae20b58e25ee5cf3163b6606a03c49bc3a7b62c096e61c3bf10927b",
+   "who": "an acquaintance who is a sales partner of ours",
+   "device": "iPhone",
+   "date": "2026-12-27"
+  },
+  {
+   "mark": 8772,
+   "line": "10330 same 8815a1cec67dac409bc71e38b259d5e9 c8bc93b912251519eeb3d658311114bf9f7c5c2bc7c484a9c5ccb1d2415ab7ed",
+   "who": "somebody outside our companies, by the owner's AI assistant",
+   "device": "Windows, Chrome 159",
+   "date": "2026-12-27"
+  },
+  {
+   "mark": 8773,
+   "line": "7993 same 7587d8dc7e28e032c7ae63fda2d38531 a286baaa96bd62252bebb57a57c23c37131df5705489d3616ac5de45efdd99b9",
+   "who": "somebody we know from discussions on GitHub",
+   "device": "Android phone, Chrome 147",
+   "date": "2026-12-28"
+  }
+ ]
+}

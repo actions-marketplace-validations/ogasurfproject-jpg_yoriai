@@ -1,0 +1,50 @@
+# One number, followed down to the bits
+
+A number about AI judges usually has to be believed. This one can be followed: from the number, through the votes it is made of and the
+signed answers those votes were read from, down to single steps of the calculation one of the answers came out of. One command does it,
+on any computer with Node.js 20 or later:
+
+```
+npx yoriai chain        # about 20 MB to fetch, no model, nothing is sent
+npx yoriai chain 50     # the same with 50 pieces instead of 3
+```
+
+The number is 2.067: four small open-weights judges (Gemma 4 E2B, Granite 4.2 3B, Ministral 3 3B, Qwen3 4B) on the 60 questions of
+[following 60](../../datasets/following-60-en/) hold about two independent votes, not four.
+
+## The links
+
+Each one starts from what the one before it ends in.
+
+| | What is done on your computer | What it ends in |
+|---|---|---|
+| 1 the number | computed from the 240 votes in `request.json` | the votes |
+| 2 the log | the receipt of entry 69 of the public log is checked: its signature, its place in the log, and that these votes and this number are what the entry committed to | the signed head of the log |
+| 3 Bitcoin | the head is followed to a block, as two block explorers show it; the entry names an earlier block, so it was made between the two | the time |
+| 4 the votes | the four signed records of [`attested-judge-3`](../attested-judge-3/) are fetched and checked, and all 240 votes are read again from the answers in them | the answers, each signed inside a locked machine that names the model's file |
+| 5 two companies | Ministral's answers are compared with those of [`attested-judge-4`](../attested-judge-4/), given in one machine vouched for by Google and in one vouched for by Intel | the same bits, on either company's word |
+| 6 the bits | its answer to question F20 is one of those the votes were read from, and it is cut into 13,153 pieces ([`pieces-1`](../pieces-1/)); some, drawn on your computer, are done again without the model's file | the steps of the calculation |
+| 7 other people | the marks that the three people listed in [`VERIFIED.md`](../../VERIFIED.md#pieces-done-on-other-peoples-devices) left when they did a piece on their own device are done again | work that was not ours |
+
+The last line is `CHAIN_WHOLE`, or `CHAIN_BROKEN` with the link that does not hold. While Bitcoin has not taken the head yet it is
+`CHAIN_WAITS_FOR_BITCOIN`. A server that does not answer is neither: the program stops with `STOP` and can be started again.
+
+In a clone of this repository, without the network, for links 1, 2, 4 and 5:
+
+```
+node portable/chain.mjs --records
+node portable/chain_test.mjs        # copies with one thing changed, each broken at its link
+```
+
+`request.json` is what was measured, `answer.json` the answer with the log's receipt, `chain.json` the names of the parts.
+
+## What a whole chain does not show
+
+- **That the judges are right.** The number is about independence. As a council these four are weak: their majority was right on 53% of these questions.
+- **That the other three judges have two vouchers.** Only Ministral's machine was vouched for by Google and by Intel. For the other three, Google's word says which program ran, until the boots of [`JUDGE_PLAN_6.md`](../../enclave/JUDGE_PLAN_6.md) have been made.
+- **The calculation of the other 239 answers.** One answer is in pieces. The others can be asked again whole, with the model: `npx yoriai replay`.
+- **Every piece of that one.** You draw some. Each is one of 13,153, and a wrong piece shows only to who draws it; `npx yoriai pieces 13153` does them all.
+- **When the votes were cast.** Link 3 is about the entry in the log, made two days after the answers. The signed records name the Bitcoin blocks of their own time.
+- **Who the other people are.** Link 7 shows that the work of their pieces was done. That they did it is their word, given to us.
+- **The hardware.** Both companies' services read what Intel's processor signs, and the machines stand in Google's data centers.
+- **Anything about closed models.** Which model answers behind a company's service stays that company's word ([`WITNESS.md`](../../WITNESS.md), section 8).

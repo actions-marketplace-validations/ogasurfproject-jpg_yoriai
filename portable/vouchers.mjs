@@ -23,7 +23,7 @@ const COMPANY = { google: 'Google', intel: 'Intel' }, PARTS = ['request', 'text'
 export const pins = () => JSON.parse(readFileSync(PINS, 'utf8'));
 
 // {question: {request, text, tokens, numbers, shown}} of a bundle whose check has passed. The check has held the bytes against the signed hashes.
-function answersOf(bundle) {
+export function answersOf(bundle) {
   const ex = new Map(bundle.exchanges.map((e) => [e.seq, e])), out = new Map();
   for (const r of bundle.records) {
     if (r.kind !== 'answer') continue;
