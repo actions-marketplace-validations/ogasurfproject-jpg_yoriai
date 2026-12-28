@@ -68,11 +68,11 @@ COPY portable/judge.mjs portable/serve.mjs /app/portable/
 COPY portable/modules/ /app/portable/modules/
 # The question files and the plan of the runs: in the image, so its digest, which Google's token names, fixes them.
 COPY enclave/judge/jobs/ /app/jobs/
-COPY enclave/JUDGE_PLAN_1.md enclave/JUDGE_PLAN_2.md enclave/JUDGE_PLAN_3.md enclave/JUDGE_PLAN_4.md /app/
+COPY enclave/JUDGE_PLAN_1.md enclave/JUDGE_PLAN_2.md enclave/JUDGE_PLAN_3.md enclave/JUDGE_PLAN_4.md enclave/JUDGE_PLAN_5.md /app/
 COPY LICENSE /app/LICENSE
-# Confidential Space launch policy: the operator may choose only which of the pinned models and which of the image's
-# question files, and where the bundle goes; logs leave only on the debug image.
-LABEL "tee.launch_policy.allow_env_override"="WEIGHTS_NAME,JOB_NAME,OUT_GCS" \
+# Confidential Space launch policy: the operator may choose only which of the pinned models and which of the image's question
+# files, whose token names the boot (Google's or Intel's), and where the bundle goes; logs leave only on the debug image.
+LABEL "tee.launch_policy.allow_env_override"="WEIGHTS_NAME,JOB_NAME,TOKEN_FROM,OUT_GCS" \
       "tee.launch_policy.log_redirect"="debugonly" \
       "tee.launch_policy.monitoring_memory_allow"="always" \
       "org.opencontainers.image.source"="https://github.com/ogasurfproject-jpg/yoriai" \

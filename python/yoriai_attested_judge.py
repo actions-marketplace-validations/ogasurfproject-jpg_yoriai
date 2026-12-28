@@ -155,7 +155,7 @@ def _check(bundle, policy, checks, facts):
     w = boot['body'].get('weights') if is_obj(boot['body'].get('weights')) else {}
     facts['boot'] = boot['boot']
 
-    # 2. attestation
+    # 2. attestation: one token, Google's (gcp) or Intel Trust Authority's (ita: {report, x5c})
     att = bundle.get('attestation') if is_obj(bundle.get('attestation')) else {}
     payload = None
     nonces = []
@@ -165,14 +165,24 @@ def _check(bundle, policy, checks, facts):
         errs.append('the boot record has no keyset')
     elif hexsha(YL.canonical(ks)) != boot['boot']:
         errs.append('the boot id is not the hash of the keyset')
-    if not isinstance(att.get('gcp'), str):
+    intel = 'ita' in att
+    token = (att['ita'].get('report') if is_obj(att['ita']) else None) if intel else att.get('gcp')
+    if intel and 'gcp' in att:
+        errs.append('two tokens')
+    elif not isinstance(token, str):
         errs.append('no token')
+    elif intel and not is_obj(policy.get('ita')):
+        errs.append('a token of Intel Trust Authority, which the policy does not name')
     else:
-        if not is_obj(battest) or battest.get('token_sha256') != hexsha(att['gcp'].encode('utf-8')):
+        if not is_obj(battest) or battest.get('token_sha256') != hexsha(token.encode('utf-8')):
             errs.append('the token is not the one the boot record names')
-        tp = token_payload(att['gcp'])
+        tp = token_payload(token)
         iat = tp.get('iat') if is_obj(tp) else None
-        v = YE.verify_token(att['gcp'], policy['enclave']['root_pem'], now=iat if whole(iat) else 0)
+        at = iat if whole(iat) else 0
+        if intel:
+            v = YE.verify_ita_token(token, att['ita'].get('x5c'), policy['ita']['root_pem'], at, policy['ita'].get('issuer'))
+        else:
+            v = YE.verify_token(token, policy['enclave']['root_pem'], now=at)
         errs += v['errors']
         payload = v.get('payload')
         s = YE.summary(payload or {})
@@ -187,16 +197,16 @@ def _check(bundle, policy, checks, facts):
             errs.append('not_confidential_space')
         if s['dbgstat'] != 'disabled-since-boot':
             errs.append('debugging_not_disabled')
-        if s['hwmodel'] not in (policy['enclave'].get('hardware') or []):
+        if s['hwmodel'] not in (policy['ita' if intel else 'enclave'].get('hardware') or []):
             errs.append('unknown_hardware')
         if not isinstance(s['support_attributes'], list) or 'STABLE' not in s['support_attributes']:
             errs.append('not_the_stable_production_image')
         if s['image_digest'] not in (policy['enclave'].get('image_digests') or []):
             errs.append('image_not_allowed')
         iat_n = s['iat']
-        facts['token'] = {'iat': int(iat_n) if isinstance(iat_n, (int, float)) and not isinstance(iat_n, bool) and iat_n == int(iat_n) else None, 'hwmodel': s['hwmodel'], 'image_digest': s['image_digest']}
+        facts['token'] = {'iat': int(iat_n) if isinstance(iat_n, (int, float)) and not isinstance(iat_n, bool) and iat_n == int(iat_n) else None, 'hwmodel': s['hwmodel'], 'image_digest': s['image_digest'], 'from': 'intel' if intel else 'google'}
     errs = list(dict.fromkeys(errs))
-    add('attestation', 'fail' if errs else 'pass', ', '.join(errs) if errs else "Google's token names keyset %s in pinned image %s" % (boot['boot'][:16], facts['token']['image_digest']))
+    add('attestation', 'fail' if errs else 'pass', ', '.join(errs) if errs else "%s's token names keyset %s in pinned image %s" % ('Intel Trust Authority' if intel else 'Google', boot['boot'][:16], facts['token']['image_digest']))
 
     # 3. evidence
     named = battest.get('evidence_sha256') if is_obj(battest) else None

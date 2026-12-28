@@ -5,7 +5,7 @@ The programs that run inside Google Confidential Space on Intel TDX. Their recor
 
 | Folder | What | Document |
 |---|---|---|
-| `core/` | the skeleton both programs share: keys made at every boot, the boot record with Google's token and the raw TDX evidence, the per-boot hash chain, HPKE (RFC 9180) to open a sealed secret | |
+| `core/` | the skeleton both programs share: keys made at every boot, the boot record with Google's token (or, for the judge, Intel's) and the raw TDX evidence, the per-boot hash chain, HPKE (RFC 9180) to open a sealed secret | |
 | `fetch/` | calls a model provider itself over TLS, with the API key sealed to the boot | `ENCLAVE_FETCH.md`, WITNESS.md section 14 |
 | `judge/` | runs an open-weights model with llama.cpp, the weights fetched at boot and checked by SHA-256 | `ATTESTED_JUDGE.md`, WITNESS.md section 15 |
 | `ct/` | Chrome's Certificate Transparency log list baked into the fetch image | |
@@ -14,6 +14,7 @@ The programs that run inside Google Confidential Space on Intel TDX. Their recor
 | `JUDGE_PLAN_2.md` | a plan of a council of eight open models that could not sit: six of ten models passed its smoke test | `ATTESTED_JUDGE.md` |
 | `JUDGE_PLAN_3.md` | the plan that takes its place, also inside its image: the same council with the form of the answer held fixed; `judge/make_job.py` makes its question file, `judge/smoke.py` asks who can sit | `ATTESTED_JUDGE.md` |
 | `JUDGE_PLAN_4.md` | the plan of four small models on the portable judge (`portable/`), also inside its image: signed answers that any computer can repeat to the last bit | `ATTESTED_JUDGE.md` |
+| `JUDGE_PLAN_5.md` | the plan of the same answers in two boots of one image, one named by Google's token and one by Intel's, also inside its image | `ATTESTED_JUDGE.md` |
 
 Status (2026-12-24): the fetch image `sha256:7074777adbf88d81b28e741b877cf0268fef1f008747bf1dc7e5888247dd3f22` (commit `76864c5`, workflow run 48802046773, the program's fourth image, the first that asks the launcher for a PKI token) is built and listed in `programs.json`; the second, which exposed no port, and the third, whose OIDC token carried no certificate chain, were taken out before any run. The fetch program has made three series of real runs with this image; the third counts ([`records/enclave-fetch-h981144-20261223_133544/`](../records/enclave-fetch-h981144-20261223_133544/)). The judge's image is `sha256:69613733e1cb3e2f2d890abe841454453a0dcea9f582d238171014cd1195fcf1` (commit `c856d61`, workflow run 51533559506); its first four boots, by the plan in `JUDGE_PLAN_1.md`, are in [`records/attested-judge-1/`](../records/attested-judge-1/).
 

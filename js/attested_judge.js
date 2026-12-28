@@ -5,7 +5,7 @@
 // python/yoriai_attested_judge.py; both give the same checks, in the same order, with the same statuses.
 // Written new for YORIAI (Yakumo Co., Ltd.).
 import { canonical, checkSig } from './log.js'
-import { summary, verifyToken } from './enclave.js'
+import { summary, verifyItaToken, verifyToken } from './enclave.js'
 import { verifyEvidenceForToken } from './yoriai_tdx.js'
 import { b64, checkHeader, hex, MAX_TARGET, sha256, unb64 } from './x509ct.js'
 
@@ -37,7 +37,8 @@ export function outputText (bytes) {
   try { const j = JSON.parse(utf8(bytes)); const c = j.choices[0].message.content; return typeof c === 'string' ? c : null } catch { return null }
 }
 
-// policy: { enclave: {root_pem, image_digests, hardware, audience}, intel: {root_der_b64, collateral} | null,
+// policy: { enclave: {root_pem, image_digests, hardware, audience}, ita: {root_pem, issuer, hardware} (optional: Intel Trust
+//   Authority, for a boot whose token came from there; the images and the audience are the enclave's), intel: {root_der_b64, collateral} | null,
 //   evidence_required, models: [{name, size, sha256}], generation: {request, max_tokens_cap} | null, max_target,
 //   jobs: [{name, sha256}] (optional: when present, a job must be one of them) }
 export async function checkBundle (bundle, policy) {
@@ -76,19 +77,24 @@ async function checkInner (bundle, policy, state) {
   const w = isObj(boot.body.weights) ? boot.body.weights : {}
   facts.boot = boot.boot
 
-  // 2. attestation: Google's token over the keyset, in a pinned image
+  // 2. attestation: one token over the keyset, in a pinned image: Google's (gcp), or Intel Trust Authority's (ita: {report, x5c})
   const att = isObj(bundle.attestation) ? bundle.attestation : {}
   let payload = null; let nonces = []
   {
     const errs = []
     if (!isObj(ks) || typeof ks.sign !== 'string' || typeof ks.kem !== 'string' || ks.suite !== FORMAT || ks.kem_suite !== KEM_SUITE) errs.push('the boot record has no keyset')
     else if (keysetHash(ks) !== boot.boot) errs.push('the boot id is not the hash of the keyset')
-    if (typeof att.gcp !== 'string') errs.push('no token')
+    const intel = att.ita !== undefined
+    const token = intel ? (isObj(att.ita) ? att.ita.report : null) : att.gcp
+    if (intel && att.gcp !== undefined) errs.push('two tokens')
+    else if (typeof token !== 'string') errs.push('no token')
+    else if (intel && !isObj(policy.ita)) errs.push('a token of Intel Trust Authority, which the policy does not name')
     else {
-      if (!isObj(boot.body.attestation) || boot.body.attestation.token_sha256 !== shaHex(enc.encode(att.gcp))) errs.push('the token is not the one the boot record names')
-      const tp = tokenPayload(att.gcp)
+      if (!isObj(boot.body.attestation) || boot.body.attestation.token_sha256 !== shaHex(enc.encode(token))) errs.push('the token is not the one the boot record names')
+      const tp = tokenPayload(token)
       const iat = tp ? tp.iat : null
-      const v = verifyToken(att.gcp, policy.enclave.root_pem, Number.isSafeInteger(iat) ? iat : 0)
+      const at = Number.isSafeInteger(iat) ? iat : 0
+      const v = intel ? verifyItaToken(token, att.ita.x5c, policy.ita.root_pem, at, policy.ita.issuer) : verifyToken(token, policy.enclave.root_pem, at)
       errs.push(...v.errors)
       payload = v.payload || null
       const s = summary(payload || {})
@@ -98,13 +104,13 @@ async function checkInner (bundle, policy, state) {
       if (!nonces.includes(NONCE_PREFIX + boot.boot)) errs.push('nonce_does_not_name_the_keyset')
       if (s.swname !== 'CONFIDENTIAL_SPACE') errs.push('not_confidential_space')
       if (s.dbgstat !== 'disabled-since-boot') errs.push('debugging_not_disabled')
-      if (!(policy.enclave.hardware || []).includes(s.hwmodel)) errs.push('unknown_hardware')
+      if (!((intel ? policy.ita : policy.enclave).hardware || []).includes(s.hwmodel)) errs.push('unknown_hardware')
       if (!Array.isArray(s.support_attributes) || !s.support_attributes.includes('STABLE')) errs.push('not_the_stable_production_image')
       if (!(policy.enclave.image_digests || []).includes(s.image_digest)) errs.push('image_not_allowed')
-      facts.token = { iat: Number.isSafeInteger(s.iat) ? s.iat : null, hwmodel: s.hwmodel, image_digest: s.image_digest }
+      facts.token = { iat: Number.isSafeInteger(s.iat) ? s.iat : null, hwmodel: s.hwmodel, image_digest: s.image_digest, from: intel ? 'intel' : 'google' }
     }
     const u = [...new Set(errs)]
-    add('attestation', u.length ? 'fail' : 'pass', u.length ? u.join(', ') : `Google's token names keyset ${boot.boot.slice(0, 16)} in pinned image ${facts.token.image_digest}`)
+    add('attestation', u.length ? 'fail' : 'pass', u.length ? u.join(', ') : `${intel ? 'Intel Trust Authority' : 'Google'}'s token names keyset ${boot.boot.slice(0, 16)} in pinned image ${facts.token.image_digest}`)
   }
 
   // 3. evidence: the raw TDX quote to Intel's root (WITNESS.md section 13), when present

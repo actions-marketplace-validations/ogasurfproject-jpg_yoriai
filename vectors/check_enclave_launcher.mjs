@@ -5,7 +5,10 @@
 //   - Launcher.token posts to /v1/token the audience, the nonces, and token_type "PKI". Only a PKI token carries the
 //     certificate chain (x5c) in its header, which the checkers hold against the pinned root (WITNESS.md section 13);
 //   - the token the launcher answers is returned as it is;
-//   - an answer that is not a token, or not HTTP 200, is an error.
+//   - an answer that is not a token, or not HTTP 200, is an error;
+//   - Launcher.itaToken posts to /v1/intel/token the same audience and nonces, with token_type "OIDC", and returns the token with
+//     the certificates that a key set, served here on this machine as Intel serves its own, lists for the token's kid. A key set that
+//     does not come is asked for again; one without that key is an error.
 import http from 'node:http'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -54,10 +57,35 @@ try {
   await refused('an answer that is not a token')
   answer = { status: 500, body: 'aGVhZA.Ym9keQ.c2ln' }
   await refused('an HTTP 500 answer')
+
+  const kid = 'the-key-of-the-token.RS256'
+  const report = Buffer.from(JSON.stringify({ alg: 'RS256', kid })).toString('base64url') + '.Ym9keQ.c2ln'
+  let keys = [{ kid: 'another.RS256', x5c: ['bm8='] }, { kid, x5c: ['bGVhZg==', 'cm9vdA=='] }]
+  let failures = 1
+  const certs = http.createServer((req, res) => { if (failures-- > 0) { res.writeHead(503); return res.end() } res.end(JSON.stringify({ keys })) })
+  await new Promise((resolve) => certs.listen(0, '127.0.0.1', resolve))
+  const url = `http://127.0.0.1:${certs.address().port}/certs`
+  try {
+    asked.length = 0
+    answer = { status: 200, body: report }
+    const ita = await new Launcher({ socketPath }).itaToken(audience, nonces, url, { waitMs: 1 })
+    if (JSON.stringify(ita) !== JSON.stringify({ report, x5c: ['bGVhZg==', 'cm9vdA=='] })) bad.push('the Intel token does not come back with the certificates of its key')
+    const q = asked[0]
+    if (asked.length !== 1 || q.method !== 'POST' || q.path !== '/v1/intel/token' || q.body !== JSON.stringify({ audience, token_type: 'OIDC', nonces })) bad.push('the request for the Intel token is not the audience, token_type "OIDC" and the nonces at /v1/intel/token')
+    const stops = async (what) => { try { await new Launcher({ socketPath }).itaToken(audience, nonces, url, { tries: 2, waitMs: 1 }); bad.push(what + ' was taken') } catch { /* expected */ } }
+    keys = keys.slice(0, 1)
+    await stops('a key set without the key of the token')
+    keys = [{ kid, x5c: [] }]
+    await stops('a key without certificates')
+    answer = { status: 500, body: 'no ITA verifier client present ' + 'k'.repeat(40) }
+    await stops('an HTTP 500 answer for the Intel token')
+    const why = await new Launcher({ socketPath }).itaToken(audience, nonces, url, { tries: 1 }).then(() => '', (e) => e.message)
+    if (why !== 'launcher token: HTTP 500: no ITA verifier client present (cut)') bad.push('the error does not give the reason of the launcher without what looks like a key')
+  } finally { await new Promise((resolve) => certs.close(resolve)) }
 } finally {
   await new Promise((resolve) => server.close(resolve))
   rmSync(dir, { recursive: true, force: true })
 }
 
-console.log('js enclave launcher: ' + (bad.length ? bad.join('; ') : 'the token request names the audience, the nonces and token_type PKI'))
+console.log('js enclave launcher: ' + (bad.length ? bad.join('; ') : 'the token requests, for Google\'s and for Intel\'s, name the audience, the nonces and their token_type'))
 process.exit(bad.length ? 1 : 0)

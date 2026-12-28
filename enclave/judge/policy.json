@@ -1,6 +1,7 @@
 {
   "format": "yoriai-attested-judge-policy-v1",
   "audience": "https://yoriai-ai.com/attested-judge",
+  "ita_certs": "https://portal.trustauthority.intel.com/certs",
   "explorers": [
     "https://mempool.space/api",
     "https://blockstream.info/api"
