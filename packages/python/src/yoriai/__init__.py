@@ -11,8 +11,9 @@ it in the public measurement log (yoriai-log-v1), then checks the signed receipt
 what this package computes; the input leaves your machine only in that case. measure(..., publish=True) also
 publishes the answer (never the input) with a badge for a README, and checks the publication against the log.
 compare() puts two answers side by side, for a panel measured again a month later; select() says which judges to keep.
-from_promptfoo(), from_inspect() and from_deepeval() read the judges' votes from a promptfoo results file, an Inspect AI
-eval log or a DeepEval test run (yoriai-convert-v1), so a panel already run in those tools can be measured as it is.
+from_promptfoo(), from_inspect(), from_deepeval() and from_otel() read the judges' votes from a promptfoo results file, an
+Inspect AI eval log, a DeepEval test run or OpenTelemetry data (yoriai-convert-v1), so a panel already run there can be
+measured as it is.
 
 The files under yoriai/_repo are the repository's own (https://github.com/ogasurfproject-jpg/yoriai), byte for
 byte, at the commit _repo/VENDORED.json names; `python -m yoriai provenance` checks every SHA-256, and
@@ -28,10 +29,10 @@ import sys
 import urllib.error
 import urllib.request
 
-__version__ = "0.16.17"
+__version__ = "0.16.18"
 SPEC = "yoriai-measure-v2"
 BASE = "https://yoriai-ai.com"
-__all__ = ["measure", "details", "missing_note", "beside", "published", "compare", "select", "from_promptfoo", "from_inspect", "from_deepeval", "verify_receipt", "verify_witness",
+__all__ = ["measure", "details", "missing_note", "beside", "published", "compare", "select", "from_promptfoo", "from_inspect", "from_deepeval", "from_otel", "verify_receipt", "verify_witness",
            "votes_from_rows", "read_rows", "selftest", "provenance", "REPO", "SPEC", "BASE", "__version__"]
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
@@ -253,12 +254,29 @@ def from_deepeval(source):
     return _ref("yoriai_convert").from_deepeval(_doc(source))
 
 
+def from_otel(source, question_attr=None, judge_attr=None, pass_at=None, scorers=None):
+    """The votes of the gen_ai.evaluation.result events in OpenTelemetry data: OTLP as JSON, one object per line, as the file
+    exporter of the OpenTelemetry Collector writes it (a path, or parsed JSON). A voter is an evaluation by one judge, named
+    "<gen_ai.evaluation.name> (<judge>)"; a question is the output that was judged, by its gen_ai.response.id, else by the
+    span the result belongs to. The label is the result's own, or "pass" and "fail" from its score by pass_at. judge_attr and
+    question_attr name the attributes that hold the judge and the question where the results do not say them the usual way;
+    scorers: the evaluation names to read (all by default). Returns {"votes": ...}, the input of measure()."""
+    return _ref("yoriai_convert").from_otel(_otel(source), question_attr, judge_attr, pass_at, scorers)
+
+
+def _otel(source):
+    if isinstance(source, (dict, list)):
+        return source
+    with open(source, encoding="utf-8-sig") as f:
+        return _ref("yoriai_convert").otel_lines(f.read())
+
+
 def details(args):
     """What stands beside the one number (yoriai-details-v1, DETAILS.md), from the input of measure(): how much each judge
     answered and why it did not, the numbers on the questions every judge answered, the missing answers filled in both ways,
     every pair of judges, a 95% range from drawing the questions again. args may also hold "missing" (voter -> question ->
     reason), "judges" (voter -> card: provider, model, revision, ...) and "rules" (rule -> question -> pass, fail or null);
-    beside() reads all three from a DeepEval or promptfoo file."""
+    beside() reads all three from a DeepEval or promptfoo file or from OpenTelemetry data."""
     return _ref("yoriai_details").details(args)
 
 
@@ -267,14 +285,17 @@ def missing_note(args):
     return _ref("yoriai_details").missing_note(args)
 
 
-def beside(source, tool, question_var=None):
-    """The votes of a DeepEval ("deepeval") or promptfoo ("promptfoo") run together with what stands beside them: the judges
-    that ran and gave no vote, a card per judge, and the rules that no model graded. The input of details()."""
+def beside(source, tool, question_var=None, **options):
+    """The votes of a DeepEval ("deepeval") or promptfoo ("promptfoo") run or of OpenTelemetry data ("otel", with the options
+    of from_otel) together with what stands beside them: the judges that ran and gave no vote, a card per judge, and the
+    rules that no model graded. The input of details()."""
+    if tool == "otel":
+        return _ref("yoriai_convert").details_from_otel(_otel(source), **options)
     if tool == "deepeval":
         return _ref("yoriai_convert").details_from_deepeval(_doc(source))
     if tool == "promptfoo":
         return _ref("yoriai_convert").details_from_promptfoo(_doc(source), question_var)
-    raise ValueError("beside() reads deepeval and promptfoo, not %s" % tool)
+    raise ValueError("beside() reads deepeval, promptfoo and otel, not %s" % tool)
 
 
 def selftest():

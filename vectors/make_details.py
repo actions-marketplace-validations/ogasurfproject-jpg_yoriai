@@ -108,7 +108,8 @@ def build():
     for r in readers:
         x = r["input"] if "input" in r else doc["cases"][r["convert_case"]]["input"]
         try:
-            r["expected"] = cv.details_from_deepeval(x) if r["format"] == "deepeval" else cv.details_from_promptfoo(x, r["options"].get("question_var"))
+            r["expected"] = (cv.details_from_deepeval(x) if r["format"] == "deepeval" else cv.details_from_otel(x, **r["options"]) if r["format"] == "otel"
+                             else cv.details_from_promptfoo(x, r["options"].get("question_var")))
         except ValueError as e:
             r["error"] = str(e)
     return {"name": "yoriai-details-v1 vectors", "method": yd.DETAILS_V1, "generated_by": "vectors/make_details.py",

@@ -4,14 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "yoriai"
-version = "0.16.17"
+version = "0.16.18"
 description = "How many independent judgements does a panel of AI judges hold? The YORIAI reference implementation, its conformance vectors, and checkers for its signed records."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.9"
 authors = [{ name = "Yakumo Co., Ltd." }]
-keywords = ["llm-as-a-judge", "evaluation", "ai-judges", "effective-voters", "inter-rater-reliability", "transparency-log", "conformance"]
+keywords = ["llm-as-a-judge", "evaluation", "ai-judges", "effective-voters", "inter-rater-reliability", "transparency-log", "opentelemetry", "conformance"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",

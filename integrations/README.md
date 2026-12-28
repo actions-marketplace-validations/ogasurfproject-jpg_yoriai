@@ -1,6 +1,6 @@
-# A panel you already run in promptfoo, Inspect AI or DeepEval
+# A panel you already run in promptfoo, Inspect AI or DeepEval, or record with OpenTelemetry
 
-If your judges already grade in promptfoo, Inspect AI or DeepEval, measure them from the file the run leaves. No label is retyped and no verdict is changed: [`CONVERT.md`](../CONVERT.md) (`yoriai-convert-v1`) fixes how the file becomes the `votes` of a measurement, and the Python and JavaScript packages, their command lines and the GitHub Action all read it the same way.
+If your judges already grade in promptfoo, Inspect AI or DeepEval, measure them from the file the run leaves; if their verdicts go out as OpenTelemetry data, from that. No label is retyped and no verdict is changed: [`CONVERT.md`](../CONVERT.md) (`yoriai-convert-v1`) fixes how the file becomes the `votes` of a measurement, and the Python and JavaScript packages, their command lines and the GitHub Action all read it the same way.
 
 To see your judges against people, run them on [`grounding-60/`](grounding-60/): 60 answers that 50 people judged, with a ready promptfoo config and Inspect task, and a script that measures your judges against those people.
 
@@ -68,9 +68,20 @@ python -m yoriai measure runs/test_run_<time>.json --from deepeval --gold gold.c
 
 A judge that fails on the hard cases makes a panel look more independent than it is, so a missing verdict is named on the error stream also without `--details`. DeepEval does not write the provider or the revision of a model: put what you know in a file and add `--judges cards.json` (`{"Correctness [GEval] (gpt-4.1)": {"provider": "openai", "revision": "2025-04-14", "temperature": 0}}`). `--details` works the same way with `--from promptfoo`, and with votes from anywhere else.
 
+## OpenTelemetry
+
+Any program that records evaluations as the standard event `gen_ai.evaluation.result` can be read, from the JSON Lines file that the OpenTelemetry Collector's file exporter writes (0.16.18 or later):
+
+```sh
+python -m yoriai measure telemetry.jsonl --from otel            # pip install yoriai
+npx yoriai measure telemetry.jsonl --from otel                  # or with npm
+```
+
+[`otel/`](otel/) says how to write the file, which released packages emit the event, and what each of them says about its judges: two of the four name them, in private ways that this reader knows, one leaves it to the caller, and one cannot.
+
 ## In CI
 
-`from:` takes `promptfoo`, `inspect` or `deepeval`, as `--from` does:
+`from:` takes `promptfoo`, `inspect`, `deepeval` or `otel`, as `--from` does:
 
 ```yaml
       - uses: ogasurfproject-jpg/yoriai@v0.16.6
@@ -87,5 +98,6 @@ A judge that fails on the hard cases makes a panel look more independent than it
 - `promptfoo/`: `npx promptfoo@0.127.0 eval -c promptfooconfig.yaml -o results.json`, and the same with `two.yaml` (two prompts, two providers, and a grader that breaks). The judges are `judge.js` and `judge_bad.js`, which answer as a grading model would, from a fixed table.
 - `inspect/`: `python make_logs.py` with inspect-ai 0.3.295 writes the logs, with mock graders that give fixed grades: a panel of three graders inside one scorer, as JSON and as `.eval`, and three separate scorers. `inspect log dump` of the `.eval` log gives the same votes as the JSON one.
 - `deepeval/`: `python make_runs.py` with deepeval 4.3.7 writes three test runs, with stand-in judges that answer from a fixed table: three `GEval` judges (two share a metric name on different models; one fails on a case), the same metric on the same model twice, and two classifiers (one fails on a case).
+- `otel/`: `python make_runs.py` runs one panel through four packages that emit OpenTelemetry evaluation results.
 
 The files were trimmed to the fields the method reads; the other cases are edits of them.

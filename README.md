@@ -16,7 +16,7 @@ Identical voters count as 1. A panel of N voters reaches N only when their vote 
 
 ## Use it
 
-**From promptfoo or Inspect AI:** a panel you already run there is measured from the file the run leaves: `python -m yoriai measure results.json --from promptfoo`, or `--from inspect` for an Inspect AI eval log; every model-graded assertion, and every grader of a panel, is a judge ([`integrations/`](integrations/), [`CONVERT.md`](CONVERT.md)). From 0.16.4, `--from deepeval` reads a DeepEval test run the same way: each metric and classifier that names its model is a judge. To measure your judges against 50 people, run them on the 60 answers of grounding 60 with the config and task in [`integrations/grounding-60/`](integrations/grounding-60/).
+**From promptfoo or Inspect AI:** a panel you already run there is measured from the file the run leaves: `python -m yoriai measure results.json --from promptfoo`, or `--from inspect` for an Inspect AI eval log; every model-graded assertion, and every grader of a panel, is a judge ([`integrations/`](integrations/), [`CONVERT.md`](CONVERT.md)). From 0.16.4, `--from deepeval` reads a DeepEval test run the same way: each metric and classifier that names its model is a judge. From 0.16.18, `--from otel` reads any program that records its evaluations with OpenTelemetry, as the standard event `gen_ai.evaluation.result` ([`integrations/otel/`](integrations/otel/)). To measure your judges against 50 people, run them on the 60 answers of grounding 60 with the config and task in [`integrations/grounding-60/`](integrations/grounding-60/).
 
 **In a browser:** paste your judges' labels at [yoriai-ai.com/try](https://yoriai-ai.com/try), from a spreadsheet, as CSV or as JSON. The page computes the numbers in your browser with the file the service runs, served at [yoriai-ai.com/js/measure.js](https://yoriai-ai.com/js/measure.js), byte for byte [`js/measure.js`](js/measure.js) of this repository. Nothing is sent unless you ask for a receipt.
 
@@ -333,9 +333,9 @@ node vectors/check_js.mjs           # VECTORS_PASS
 
 [`SELECT.md`](SELECT.md) fixes the choice of a panel (`yoriai-select-v1`). [`vectors/select-v1.json`](vectors/select-v1.json) holds 56 inputs, 14 of them errors, one of them round 1 of grounding 60, and the same two commands run them.
 
-[`CONVERT.md`](CONVERT.md) fixes how the votes are read from a promptfoo results file, an Inspect AI eval log or a DeepEval test run (`yoriai-convert-v1`). [`vectors/convert-v1.json`](vectors/convert-v1.json) holds 48 cases, 12 of them errors, built from real runs of promptfoo 0.127.0, inspect-ai 0.3.295 and deepeval 4.3.7 ([`integrations/`](integrations/) holds what made them) and from edits of them, and the same two commands run them.
+[`CONVERT.md`](CONVERT.md) fixes how the votes are read from a promptfoo results file, an Inspect AI eval log, a DeepEval test run or OpenTelemetry data (`yoriai-convert-v1`). [`vectors/convert-v1.json`](vectors/convert-v1.json) holds 84 cases, 28 of them errors, built from real runs of promptfoo 0.127.0, inspect-ai 0.3.295, deepeval 4.3.7 and four packages that emit OpenTelemetry evaluation results ([`integrations/`](integrations/) holds what made them) and from edits of them, and the same two commands run them.
 
-[`DETAILS.md`](DETAILS.md) fixes what stands beside the number (`yoriai-details-v1`): coverage per judge and per question, the questions every judge answered, the missing answers filled in both ways, every pair of judges, a 95% range from drawing the questions again, a card per judge, and the rules that ran beside them. [`vectors/details-v1.json`](vectors/details-v1.json) holds 24 inputs, 8 of them errors, and 35 files of DeepEval and promptfoo, and the same two commands run them.
+[`DETAILS.md`](DETAILS.md) fixes what stands beside the number (`yoriai-details-v1`): coverage per judge and per question, the questions every judge answered, the missing answers filled in both ways, every pair of judges, a 95% range from drawing the questions again, a card per judge, and the rules that ran beside them. [`vectors/details-v1.json`](vectors/details-v1.json) holds 24 inputs, 8 of them errors, and 71 files of DeepEval, promptfoo and OpenTelemetry, and the same two commands run them.
 
 If you write an implementation in another language and it passes the vectors, open an issue and we will list it. Sections 9a and 9b of the spec describe the index of an issue and the comparisons with known answers.
 
@@ -463,7 +463,7 @@ ChaosNLI-MNLI の 60 組では、Kohli(2026)の聞き方にできるだけ合わ
 
 どの審査役を残すかも測れます(2026-12-05、`SELECT.md`、`yoriai-select-v1`)。正解の分かっている問いで、12 体までの全ての組み合わせについて、多数決の正解の数、全員がそろって外した問いの数、誤りの相関(Kish の数)を出し、大きさごとに一番よい組と同点の組の数、1 体ずつ外した時の変化、問いの半分で選んで残り半分で数えた結果を返します。grounding 60 の 1 回目では、どちらの半分で選んでも、いちばん良い 1 体が残り半分で 8 体の合議と同じかそれ以上に当たりました(59 問中 58 対 57)。この問いでは 8 体を並べても足しになっていない、ということで、実効票数 1.09 が言っていた事と同じです。これは後から見つけた事で、grounding 60 の事前登録の数字ではありません。`python3 python/yoriai_select.py votes.json`、`POST https://yoriai-ai.com/select`、MCP の道具 `select_panel` で同じ計算が回ります。
 
-promptfoo や Inspect AI で審査役を回しているなら、その結果のファイルのまま測れます(`python -m yoriai measure results.json --from promptfoo`、Inspect AI は `--from inspect`、DeepEval は `--from deepeval`。`integrations/` と `CONVERT.md`)。
+promptfoo や Inspect AI で審査役を回しているなら、その結果のファイルのまま測れます(`python -m yoriai measure results.json --from promptfoo`、Inspect AI は `--from inspect`、DeepEval は `--from deepeval`、評価を OpenTelemetry で記録しているなら `--from otel`。`integrations/` と `CONVERT.md`)。
 
 数字 1 つでは分からない事も、`--details` で横に出ます(2026-12-28、`DETAILS.md`、`yoriai-details-v1`)。審査役ごとの答えた数と落ちた数、全員が答えた問いだけの数、落ちた答えをほかの審査役と同じ・逆に埋めた時の数、2 体ずつの一致と「一緒に間違えた数」、問いを引き直した 95% の幅、審査役の名札、AI を使わない検査の合格率です。難しい問いで 1 体が動かなくなると、票が減っただけで独立して見える(作った例で 1.199 が 1.450)ので、答えが欠けている時は `--details` を付けなくても 1 行で知らせます。
 

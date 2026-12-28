@@ -86,7 +86,8 @@ def run():
             "--label": env("YORIAI_LABEL_COLUMN", "label")}
     if env("YORIAI_GOLD"):
         opts["--gold"] = env("YORIAI_GOLD")
-    for name, flag in (("YORIAI_FROM", "--from"), ("YORIAI_QUESTION_VAR", "--question-var"), ("YORIAI_SCORERS", "--scorers")):
+    for name, flag in (("YORIAI_FROM", "--from"), ("YORIAI_QUESTION_VAR", "--question-var"), ("YORIAI_SCORERS", "--scorers"),
+                       ("YORIAI_PASS_AT", "--pass-at"), ("YORIAI_JUDGE_ATTR", "--judge-attr"), ("YORIAI_QUESTION_ATTR", "--question-attr")):
         if env(name):
             opts[flag] = env(name)
     out_path = env("YORIAI_OUT", "yoriai-answer.json") or "yoriai-answer.json"

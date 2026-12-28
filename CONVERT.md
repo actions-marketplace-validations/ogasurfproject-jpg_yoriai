@@ -2,9 +2,9 @@
 
 The votes of a judge panel, read from the files that evaluation tools write.
 
-Teams already run panels of AI judges inside their evaluation tools: several `llm-rubric` graders in promptfoo, `model_graded_qa` with a list of grader models in Inspect AI, or several metrics or classifiers on different models in DeepEval. This method reads the file such a run leaves and returns the `votes` object of `yoriai-measure-v2` ([`SPEC.md`](SPEC.md), section 1), so the panel can be measured as it is, without retyping a label.
+Teams already run panels of AI judges inside their evaluation tools: several `llm-rubric` graders in promptfoo, `model_graded_qa` with a list of grader models in Inspect AI, or several metrics or classifiers on different models in DeepEval. Others record every evaluation as OpenTelemetry data. This method reads the file such a run leaves and returns the `votes` object of `yoriai-measure-v2` ([`SPEC.md`](SPEC.md), section 1), so the panel can be measured as it is, without retyping a label.
 
-Two reference implementations follow it: `python/yoriai_convert.py` and `js/convert.js`. The file `vectors/convert-v1.json` holds 48 cases, 12 of them errors, built from real output of promptfoo 0.127.0, inspect-ai 0.3.295 and deepeval 4.3.7 (the runs are in [`integrations/`](integrations/)) and from edits of it. An implementation conforms for a tool when it returns the same votes, compared as JSON values, and the same error texts for every case of that tool's format (`promptfoo`, `inspect`, `deepeval`). Section 6 (DeepEval) was added in YORIAI 0.16.4; sections 1 to 5 and their 31 cases did not change. In YORIAI 0.16.5, section 6.3 reads the labels of a multi-label classifier as DeepEval 4.3.7 writes them, with the evaluation model on the first label only; before, such a classifier voted its first label where it gave two. Two cases fix it, one from a real run (`run4` of [`integrations/deepeval/make_runs.py`](integrations/deepeval/make_runs.py)); the 45 earlier cases did not change.
+Two reference implementations follow it: `python/yoriai_convert.py` and `js/convert.js`. The file `vectors/convert-v1.json` holds 84 cases, 28 of them errors, built from real output of promptfoo 0.127.0, inspect-ai 0.3.295, deepeval 4.3.7 and four packages that write OpenTelemetry data (the runs are in [`integrations/`](integrations/)) and from edits of it. An implementation conforms for a tool when it returns the same votes, compared as JSON values, and the same error texts for every case of that tool's format (`promptfoo`, `inspect`, `deepeval`, `otel`). Section 6 (DeepEval) was added in YORIAI 0.16.4; sections 1 to 5 and their 31 cases did not change. In YORIAI 0.16.5, section 6.3 reads the labels of a multi-label classifier as DeepEval 4.3.7 writes them, with the evaluation model on the first label only; before, such a classifier voted its first label where it gave two. Two cases fix it, one from a real run (`run4` of [`integrations/deepeval/make_runs.py`](integrations/deepeval/make_runs.py)); the 45 earlier cases did not change.
 
 Words: MUST and MUST NOT are normative. "Sorted" always means sorted by Unicode code point.
 
@@ -105,3 +105,59 @@ When no vote is found: `no judges: the test run holds no metric or classifier wi
 - Scores are not read: a metric's verdict is its `success` against its own threshold, as DeepEval decided it.
 - The rules, the errors and the settings of the judges are not votes. [`DETAILS.md`](DETAILS.md) section 8 reads them, to stand beside the measurement.
 - DeepEval's expected outputs are not right answers for the judges' verdicts. Give `gold` separately, keyed by the test case names.
+
+## 7. OpenTelemetry
+
+Added in YORIAI 0.16.18; sections 1 to 6 and their 48 cases did not change. This format is not one tool's: any program that records evaluations as the event `gen_ai.evaluation.result` of the OpenTelemetry conventions for generative AI can be read. The variables are `question_attr`, `judge_attr`, `pass_at` and `scorers`, all optional. Errors come in this order: `pass_at`, the data, `scorers`, then each result in turn (its name, its question, its judge, its vote), then the judges with more than one vote, then what is left at the end.
+
+### 7.1 The data
+
+The input is OpenTelemetry data in the JSON encoding of OTLP: an object with a list `resourceLogs` or a list `resourceSpans`, or a list of such objects (other entries are skipped). A file is read as one JSON value, or, when it is not one, as one JSON value per line, blank lines skipped, which is how the file exporter of the OpenTelemetry Collector writes. When no object has either list, the conversion fails with `not OpenTelemetry data: no resourceLogs and no resourceSpans (write it with the file exporter of the OpenTelemetry Collector)`.
+
+The value of an attribute is its `stringValue`, its `boolValue`, its `intValue` (a whole number, or a string of at most 15 digits with an optional minus sign) or its `doubleValue` (a number). Any other value is missing. When a key comes twice, the last one counts.
+
+The span of a record is `<traceId>/<spanId>` in lower case. It is missing unless the first is 32 and the second 16 hexadecimal digits, neither all zeros.
+
+### 7.2 The results
+
+The results are, for each object in order, first its log records whose `eventName` is `gen_ai.evaluation.result` (or, when `eventName` is not a name, whose attribute `event.name` is), then the events of that name on its spans. The span of a log record is the one it names; the span of an event is the one it is on. `<k>` below counts the results from 0.
+
+- An event on a span is left out when a log record of the same span has the same attributes: some programs write each result both ways. Attributes are the same when they have the same keys and, for each, values of the same kind (string, boolean, or anything else) with the same label (section 1).
+- The time of a result is its `timeUnixNano`, else, for a log record, its `observedTimeUnixNano`; each only when it is a name other than `0`. A result with the same time, question, voter (section 7.4) and vote (or the same reason for having none) as an earlier one is the same result delivered twice, and counts once.
+
+When `scorers`, a list of evaluation names, is given, only the results whose `gen_ai.evaluation.name` is in it are read. When one of them names no result, the conversion fails with `no evaluations named <the missing names, joined by ", "> in the data (it has <the names present, sorted, joined by ", ", or none>)`.
+
+### 7.3 Questions
+
+A question is the output that was judged. The first of these names it:
+
+1. When `question_attr` is given: the label (section 1) of that attribute of the result, else of its span, when the data hold the span. When there is none, or it is empty: `result <k> has no attribute <question_attr>`.
+2. The result's `gen_ai.response.id`.
+3. The `gen_ai.response.id` of the result's span: the one on the span itself, when the data hold the span and it has one, else the one that the results of that span name, when they name exactly one.
+4. The result's span.
+
+When there is none: `result <k> names no output: it has no gen_ai.response.id and belongs to no span`.
+
+### 7.4 Judges
+
+Every result MUST have a `gen_ai.evaluation.name` that is a name; otherwise `result <k> has no gen_ai.evaluation.name`. A result whose `gen_ai.evaluation.evaluator.type` is `deterministic` comes from a rule, not a judge, and is no vote. A person (`human`) is a voter like any other.
+
+The judge of a result is, when `judge_attr` is given, the label of that attribute; when there is none, or it is empty, `result <k> has no attribute <judge_attr>`. Otherwise it is its evaluator and its version joined by `@`, or the one that is there. The first of these that is a name is the evaluator:
+
+1. the attribute `gen_ai.evaluation.evaluator.id`;
+2. `gen_ai.evaluation.testing_criteria.name`, `gen_ai.evaluator.id`, then `gen_ai.evaluator.name` in the JSON object that the attribute `internal_properties` holds as a string (azure-ai-evaluation);
+3. `arguments.model` in the JSON object that the attribute `gen_ai.evaluation.evaluator.source` holds as a string (pydantic-evals).
+
+The version is `gen_ai.evaluation.evaluator.version`, else `gen_ai.evaluator.version` in `internal_properties`.
+
+A voter's name is `<gen_ai.evaluation.name> (<judge>)`, or the evaluation's name alone when nothing names the judge. `gen_ai.request.model` and `gen_ai.response.model` on a result are not read: nothing says whether they mean the model that judged or the model that was judged, and a wrong guess would make one judge two. A program that puts the judge there can be read with `judge_attr`.
+
+### 7.5 Votes
+
+A result with an `error.type` that is a name has no vote. Otherwise the vote is its `gen_ai.evaluation.score.label`, when that is a name. Otherwise its `gen_ai.evaluation.score.value`, a number with a label (section 1), decides: with `pass_at`, `pass` when it is at least `pass_at` and else `fail`; without it, a whole number votes its label, and any other number fails with `result <k> (<voter>) has a score and no label: say which score passes with pass_at`. A result with neither has no vote. `pass_at` MUST be a finite number: `pass_at must be a number`.
+
+One judge has one vote for one output. When a voter has more than one, or more than one result where nothing names the judge, the conversion fails with `output <question> has <how many> results of <voter>, and they do not tell whether one judge answered again or several judges did: give every judge its own gen_ai.evaluation.evaluator.id or gen_ai.evaluation.evaluator.version, or name the attribute that tells the judges apart with judge_attr`. Three judges that write the same name are three votes on record and one in the measurement, and no order of arrival can tell them apart. With `judge_attr` the caller has said who is who, and the further votes of a judge are its votes on `<question>#2`, `<question>#3`, and so on. A judge that is named, failed and was asked again has the vote it gave.
+
+When no vote is found: `no judges: the data hold no gen_ai.evaluation.result with a label or a score`. When there are two voters or more and no question has votes of two: `no output was judged by two judges: every result names another output (put the results on the span of the output they judge, or set gen_ai.response.id, or name the attribute that holds the question with question_attr)`. That is what results look like when each evaluation writes to a span of its own.
+
+[`integrations/otel/`](integrations/otel/) holds the runs of the packages these rules were written from, and what each of them says about its judges.

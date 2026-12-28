@@ -25,6 +25,17 @@ From the command line, with one judgement per row (`voter,question,label`):
 yoriai measure judgements.csv --gold gold.csv
 ```
 
+## From the file your tools already write
+
+```
+yoriai measure results.json --from promptfoo      # promptfoo eval -o results.json
+yoriai measure log.json --from inspect            # an Inspect AI eval log as JSON
+yoriai measure test_run.json --from deepeval      # a DeepEval test run
+yoriai measure telemetry.jsonl --from otel        # any program that records its evaluations with OpenTelemetry
+```
+
+No label is retyped and no verdict is changed. The last one reads the standard event `gen_ai.evaluation.result`, whichever library wrote it. How each file is read is fixed in [`CONVERT.md`](https://github.com/ogasurfproject-jpg/yoriai/blob/main/CONVERT.md), and [`integrations/`](https://github.com/ogasurfproject-jpg/yoriai/tree/main/integrations) shows how to write them.
+
 ## What one number can hide
 
 ```
@@ -41,7 +52,7 @@ Three judges share ten mistakes on the hard cases: 1.199 independent judgements.
 
 ```
 yoriai provenance   # the commit the files come from; every SHA-256 checked
-yoriai selftest     # the repository's own conformance checkers: 123 measurement, 455 log, 234 witness, 56 select, 48 conversion and 59 details vectors, and more
+yoriai selftest     # the repository's own conformance checkers: 123 measurement, 455 log, 234 witness, 56 select, 84 conversion and 95 details vectors, and more
 ```
 
 The files under `yoriai/_repo` are the repository's own, byte for byte: the reference implementation, the conformance vectors and their checkers, the pinned log key and attestor addresses, and the three specifications. The package adds only `yoriai/__init__.py` and `yoriai/__main__.py`.

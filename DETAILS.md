@@ -4,7 +4,7 @@ What stands beside the one number.
 
 `yoriai-measure-v2` ([`SPEC.md`](SPEC.md)) says how many independent judgements a panel holds. One number can hide who answered, which pair carries it, and how far it would move with other questions. This method reports those next to it: coverage per judge and per question, the same numbers on the questions every judge answered, the missing answers filled in both ways, every pair of judges, a range from drawing the questions again, a card per judge, and the rules that ran beside the judges. Nothing in `yoriai-measure-v2` changes.
 
-Two reference implementations follow it: `python/yoriai_details.py` and `js/details.js`. The file `vectors/details-v1.json` holds 24 inputs with their expected outputs, 8 of them errors, and 35 files of DeepEval and promptfoo with what is read beside the votes. An implementation conforms when it returns the same JSON values for all of them. `python3 vectors/make_details.py --check` writes the file again and compares.
+Two reference implementations follow it: `python/yoriai_details.py` and `js/details.js`. The file `vectors/details-v1.json` holds 24 inputs with their expected outputs, 8 of them errors, and 71 files of DeepEval, promptfoo and OpenTelemetry with what is read beside the votes. An implementation conforms when it returns the same JSON values for all of them. `python3 vectors/make_details.py --check` writes the file again and compares.
 
 Words: MUST is normative. "Sorted" always means sorted by Unicode code point. Numbers with decimals are strings with three decimals, as in SPEC.md section 7. Sums run strictly left to right.
 
@@ -78,11 +78,13 @@ For each rule, sorted: `questions` = passes and fails together, `passed`, and `p
 
 ## 8. From the file of an evaluation tool
 
-`details_from_deepeval` and `details_from_promptfoo` (`detailsFromDeepeval`, `detailsFromPromptfoo`) return the votes of CONVERT.md, unchanged, and beside them `missing`, `judges` and `rules`. The names of the judges and the questions are those of CONVERT.md, also for a judge that never gave a vote.
+`details_from_deepeval`, `details_from_promptfoo` and `details_from_otel` (`detailsFromDeepeval`, `detailsFromPromptfoo`, `detailsFromOtel`) return the votes of CONVERT.md, unchanged, and beside them `missing`, `judges` and `rules`. The names of the judges and the questions are those of CONVERT.md, also for a judge that never gave a vote.
 
 **DeepEval.** A metric with an evaluation model that has a recorded error is missing with the reason `error`, and one whose `success` is not a boolean with `no verdict`. A classifier is missing with `error`, `no label` or `more than one label`. A card holds `metric`, `model`, `threshold` and `strict_mode`; a field that changes from test case to test case is left out. The entries of `metricsData` that name no evaluation model are rules, `null` where they recorded an error.
 
 **promptfoo.** A grader error is missing with the reason `error`, and a verdict that is not a boolean with `no verdict`. A card holds `type`, `metric` and `model`, the id of the grading provider; an id that is a program or an address (it holds `://`, or starts with `exec:` or `python:`) stands in `provider` instead, because it does not name a model. The assertions that no model graded are rules, named by their `metric`, else their type.
+
+**OpenTelemetry.** A result with an `error.type` is missing with the reason `error`, and one with neither a label nor a score with `no verdict`; a judge that has a vote for that output is not missing there. A card holds `metric` (the evaluation's name), `evaluator`, `version`, `model` and `type`, as CONVERT.md section 7.4 reads them. The results of a `deterministic` evaluator are rules, named as a voter would be, `null` where they have an error or no verdict; a score that is not whole is one of those without `pass_at`.
 
 A rule met a second time in one test case is `<rule> #2`, and so on. The files do not say the provider or the exact revision behind a model's name. Give what you know with `--judges CARDS.json`; its fields are added to the cards read from the file.
 
