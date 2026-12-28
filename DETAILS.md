@@ -4,7 +4,7 @@ What stands beside the one number.
 
 `yoriai-measure-v2` ([`SPEC.md`](SPEC.md)) says how many independent judgements a panel holds. One number can hide who answered, which pair carries it, and how far it would move with other questions. This method reports those next to it: coverage per judge and per question, the same numbers on the questions every judge answered, the missing answers filled in both ways, every pair of judges, a range from drawing the questions again, a card per judge, and the rules that ran beside the judges. Nothing in `yoriai-measure-v2` changes.
 
-Two reference implementations follow it: `python/yoriai_details.py` and `js/details.js`. The file `vectors/details-v1.json` holds 24 inputs with their expected outputs, 8 of them errors, and 34 files of DeepEval and promptfoo with what is read beside the votes. An implementation conforms when it returns the same JSON values for all of them. `python3 vectors/make_details.py --check` writes the file again and compares.
+Two reference implementations follow it: `python/yoriai_details.py` and `js/details.js`. The file `vectors/details-v1.json` holds 24 inputs with their expected outputs, 8 of them errors, and 35 files of DeepEval and promptfoo with what is read beside the votes. An implementation conforms when it returns the same JSON values for all of them. `python3 vectors/make_details.py --check` writes the file again and compares.
 
 Words: MUST is normative. "Sorted" always means sorted by Unicode code point. Numbers with decimals are strings with three decimals, as in SPEC.md section 7. Sums run strictly left to right.
 

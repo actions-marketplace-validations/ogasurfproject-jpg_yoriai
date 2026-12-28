@@ -303,7 +303,7 @@ def details(args):
                           "error_phi": ac.fmt(phi) if phi is not None else None})
             pairs.append(p)
     out = {"voters": len(voters),
-           "coverage": {"questions": len(asked), "complete_questions": len(full), "voters": cov, "answers_per_question": per,
+           "coverage": {"questions": len(asked), "complete_questions": len(full), "voters": cov, "answers_per_question": {n: per[n] for n in sorted(per, key=int)},
                         "incomplete": incomplete, "never_answered": silent},
            "all_questions": everything, "complete_questions": complete, "missing_filled": filled, "pairs": pairs,
            "question_bootstrap": _bootstrap(rows, errs, qids, k, m["seed"])}

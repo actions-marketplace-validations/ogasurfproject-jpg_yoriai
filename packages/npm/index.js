@@ -15,7 +15,7 @@
 // The files under ref/ are the repository's own, byte for byte, at the commit ref/VENDORED.json names.
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { measure, VERSION } from "./ref/js/measure.js";
+import { measure, own, put, VERSION } from "./ref/js/measure.js";
 import * as log from "./ref/js/log.js";
 import * as witness from "./ref/js/witness.js";
 import { select, SELECT_V1 } from "./ref/js/select.js";
@@ -118,9 +118,9 @@ export function votesFromRows(rows, { voter = "voter", question = "question", la
     const lb = r[label];
     if (lb === null || lb === undefined || String(lb) === "") return;
     const v = String(r[voter]), q = String(r[question]);
-    votes[v] ??= {};
-    if (q in votes[v]) throw new Error(`voter ${JSON.stringify(v)} answered question ${JSON.stringify(q)} twice`);
-    votes[v][q] = String(lb);
+    if (!own(votes, v)) put(votes, v, {});
+    if (own(votes[v], q) !== undefined) throw new Error(`voter ${JSON.stringify(v)} answered question ${JSON.stringify(q)} twice`);
+    put(votes[v], q, String(lb));
   });
   return votes;
 }

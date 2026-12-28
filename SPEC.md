@@ -2,7 +2,7 @@
 
 How many independent judgements does a panel of voters really hold?
 
-This document fixes the computation so that any language reproduces every digit. Two reference implementations follow it: `python/yoriai_measure.py` and `js/measure.js`. The file `vectors/measure-v2.json` holds 120 inputs with their expected outputs, 43 of them with known answers and 16 with a reference group. An implementation conforms when it returns the same values for every vector.
+This document fixes the computation so that any language reproduces every digit. Two reference implementations follow it: `python/yoriai_measure.py` and `js/measure.js`. The file `vectors/measure-v2.json` holds 123 inputs with their expected outputs, 45 of them with known answers and 17 with a reference group. An implementation conforms when it returns the same values for every vector.
 
 Receipts for measurements and the public measurement log they go into are fixed separately, in [`LOG.md`](LOG.md) (`yoriai-log-v1`).
 
@@ -21,6 +21,8 @@ Second revision of 2026-12-04 (YORIAI 0.13.0): section 6c adds the input `refere
 Revision of 2026-12-07 (YORIAI 0.16.5): in section 6a, a question counts toward `majority_accuracy` only when its tally names a winning label that is exactly the gold text, and `split_questions` counts only the questions whose tally is a split. Before, both compared the outcome text, so a real label spelled `split` or `abstain` (the second possible when `abstain_labels` leaves it out) could turn a tie or no majority into a right answer, or a win of that label into a split. No output changes unless a real label is exactly `split` or `abstain`; two vectors with known answers fix it. The review of this section's port to DeepEval found it.
 
 Second revision of 2026-12-07 (YORIAI 0.16.5): section 1 now checks the types of `seed`, `options` and `abstain_labels`, trims the entries of `abstain_labels` as it trims choices, and names the characters that trimming removes, so that the two reference implementations agree on every input. Before, a `seed` that was not a string, or an entry of `options` or `abstain_labels` that was not a string, made one implementation fail and the other compute; an entry of `abstain_labels` with spaces around it never matched; the JavaScript implementation refused an input whose every vote abstains even when `options` names the labels, although L always included the entries of `options`; and the two languages trimmed different characters (Python also removed U+001C to U+001F and U+0085, JavaScript also U+FEFF). Where `seed`, `options` and `abstain_labels` have the right types, an output changes only when an entry of `abstain_labels` has a character that trimming removes at either end, or when a choice, an entry of `options` or a gold answer begins or ends with U+001C to U+001F, U+0085 or U+FEFF. A review of 2026-12-01 had reported the type differences, and they were left open until now. Seven vectors fix this, with three of `yoriai-select-v1` and one of `yoriai-witness-v1`, which use this section.
+
+Note of 2026-12-28 (YORIAI 0.16.17): no rule changes. Names of voters, questions and labels are any strings, but `js/measure.js` read a question named like a property of every JavaScript object, such as `constructor`, as voted on by a voter that had no vote for it, and lost a name spelled `__proto__`. The Python implementation was right. Both now give the same numbers for such names, and three vectors hold them to it. An output of the JavaScript implementation changes only for an input with such a name.
 
 ## 1. Input
 

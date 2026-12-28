@@ -165,6 +165,14 @@ function inputError(args, seed = true) {
 }
 // abstain_labels, trimmed and lower-cased, when it holds at least one entry; else the default words.
 const abstainSet = (args) => { const al = (args.abstain_labels || []).map(norm); return al.length ? new Set(al) : ABSTAIN_WORDS; };
+// Names (voters, questions, labels) come from the caller, and a plain object answers to names nobody gave it, such as
+// "constructor", and loses one called "__proto__". So a table keyed by such a name is read with own and written with put.
+const hasOwn = Object.prototype.hasOwnProperty;
+const own = (o, k) => (o !== null && typeof o === "object" && hasOwn.call(o, k) ? o[k] : undefined);
+const put = (o, k, v) => {
+  if (k === "__proto__") Object.defineProperty(o, k, { value: v, enumerable: true, configurable: true, writable: true }); else o[k] = v;
+  return o;
+};
 const DRAWS = 2000;
 
 // ---- SHA-256 (synchronous, so the baseline loop stays simple) ----
@@ -453,7 +461,7 @@ function measure(args) {
   const voters = Object.keys(votes).sort(cpCmp);
   const rows = voters.map((vid) => {
     const row = {};
-    for (const q of qids) { const c = (votes[vid] || {})[q]; row[qmap.get(q)] = isAbst(c === undefined ? null : c, abstW) ? "abstain" : lid.get(String(c)); }
+    for (const q of qids) { const c = own(votes[vid], q); row[qmap.get(q)] = isAbst(c === undefined ? null : c, abstW) ? "abstain" : lid.get(String(c)); }
     return row;
   });
   const seed = args.seed || ("yoriai-mcp|" + sha256hex(seedMaterial(votes)));
@@ -484,9 +492,9 @@ function measure(args) {
     else if (leaders.length > 1 || nA === top) outcome = "split";
     else outcome = leaders[0];
     const outCounts = {};
-    for (const o of allOpts) if (counts[o] && back.has(o)) outCounts[back.get(o)] = counts[o];
-    tally[q] = { counts: outCounts, outcome: back.has(outcome) ? back.get(outcome) : outcome };
-    kinds[q] = outcome === "abstain" || outcome === "split" ? outcome : "label";
+    for (const o of allOpts) if (counts[o] && back.has(o)) put(outCounts, back.get(o), counts[o]);
+    put(tally, q, { counts: outCounts, outcome: back.has(outcome) ? back.get(outcome) : outcome });
+    put(kinds, q, outcome === "abstain" || outcome === "split" ? outcome : "label");
   }
   const item = itemBaseline(rows, items, real, abstIds, seed);
   const evf = parseFloat(st.effective_voters);
@@ -680,7 +688,7 @@ function referenceBlock(args, votes, voters, qids, labels, lid, qmap, real, rows
   if (gold === undefined || gold === null) return out;
   const GR = R.filter((q) => typeof gold[q] === "string" && !abstW.has(norm(gold[q])));
   const answer = (vid, q) => {
-    const c = (votes[vid] || {})[q];
+    const c = own(votes[vid], q);
     if (c === undefined || isAbst(c, abstW)) return null;
     return String(c);
   };
@@ -769,7 +777,7 @@ const JOINT_METHOD = "questions: questions in gold that two or more voters answe
 function jointBlock(votes, voters, qids, gold, abstW, g) {
   const G = qids.filter((q) => typeof gold[q] === "string" && !abstW.has(norm(gold[q])));
   const err = (vid, q) => {
-    const c = (votes[vid] || {})[q];
+    const c = own(votes[vid], q);
     if (c === undefined || isAbst(c, abstW)) return null;
     return String(c) === gold[q] ? 0 : 1;
   };
@@ -801,7 +809,7 @@ function goldBlock(votes, voters, qids, gold, abstW, tally, kinds) {
   const G = qids.filter((q) => typeof gold[q] === "string" && !abstW.has(norm(gold[q])));
   if (!G.length) return { error: "gold has no usable answer" };
   const err = (vid, q) => {
-    const c = (votes[vid] || {})[q];
+    const c = own(votes[vid], q);
     if (c === undefined || isAbst(c, abstW)) return null;
     return String(c) === gold[q] ? 0 : 1;
   };
@@ -809,7 +817,7 @@ function goldBlock(votes, voters, qids, gold, abstW, tally, kinds) {
   const acc = {}; const accvals = [];
   voters.forEach((v, t) => {
     const ans = E[t].filter((x) => x !== null);
-    if (ans.length) { const a = ans.filter((x) => x === 0).length / ans.length; acc[v] = fmt(a); accvals.push(a); } else acc[v] = null;
+    if (ans.length) { const a = ans.filter((x) => x === 0).length / ans.length; put(acc, v, fmt(a)); accvals.push(a); } else put(acc, v, null);
   });
   const phis = [];
   for (let a = 0; a < voters.length; a++) for (let b = a + 1; b < voters.length; b++) {
@@ -836,7 +844,7 @@ function goldBlock(votes, voters, qids, gold, abstW, tally, kinds) {
   };
 }
 
-return { VERSION, MEASURE_V2, ABSTAIN_WORDS, norm, inputError, abstainSet, sha256, sha256hex, cpCmp, fmt, seedMaterial, isAbst, measure }
+return { VERSION, MEASURE_V2, ABSTAIN_WORDS, norm, inputError, abstainSet, own, put, sha256, sha256hex, cpCmp, fmt, seedMaterial, isAbst, measure }
 })();
 // ---- enclave.js
 const m_enclave_js = (() => {
@@ -2103,6 +2111,13 @@ function cpCmp(a, b) {
   return A.length - B.length
 }
 
+// Names come from the caller or from a reply: a table keyed by them is read by its own keys and written with put.
+const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k)
+const put = (o, k, v) => {
+  if (k === '__proto__') Object.defineProperty(o, k, { value: v, enumerable: true, configurable: true, writable: true }); else o[k] = v
+  return o
+}
+
 // the votes a reply gives: the "votes" object of the JSON between its first "{" and its last "}"
 function votesInReply(text) {
   if (typeof text !== 'string') return {}
@@ -2114,7 +2129,7 @@ function votesInReply(text) {
   try { obj = JSON.parse(s.slice(a, b + 1)) } catch { return {} }
   if (!obj || typeof obj !== 'object' || Array.isArray(obj) || !obj.votes || typeof obj.votes !== 'object' || Array.isArray(obj.votes)) return {}
   const out = {}
-  for (const [q, v] of Object.entries(obj.votes)) if (typeof v === 'string') out[q] = v
+  for (const [q, v] of Object.entries(obj.votes)) if (typeof v === 'string') put(out, q, v)
   return out
 }
 
@@ -2144,32 +2159,32 @@ function witnessReport(witnesses, votes, attestors, endpoints = null, enclaves =
         model_reported: (res.reply && typeof res.reply.model === 'string') ? res.reply.model : null,
         reply_id: (res.reply && typeof res.reply.id === 'string') ? res.reply.id : null,
       })
-      if (held) for (const [q, v] of Object.entries(votesInReply(res.reply.text))) if (!(q in signed)) signed[q] = v
+      if (held) for (const [q, v] of Object.entries(votesInReply(res.reply.text))) if (!has(signed, q)) put(signed, q, v)
     }
-    const mine = votes && typeof votes[voter] === 'object' && votes[voter] ? votes[voter] : {}
+    const mine = votes && has(votes, voter) && typeof votes[voter] === 'object' && votes[voter] ? votes[voter] : {}
     const qs = Object.keys(mine).sort(cpCmp)
     const differ = []
     const missing = []
     let matched = 0
     for (const q of qs) {
-      if (!(q in signed)) missing.push(q)
+      if (!has(signed, q)) missing.push(q)
       else if (sameLabel(signed[q], mine[q])) matched += 1
       else differ.push(q)
     }
     const ok = records.length > 0 && records.every((r) => r.held) && qs.length > 0 && matched === qs.length
     if (ok) witnessed += 1
-    voters[voter] = { records, questions: qs.length, matched, differ, missing, witnessed: ok }
+    put(voters, voter, { records, questions: qs.length, matched, differ, missing, witnessed: ok })
   }
   return { method: WITNESS_VERSION, witnessed_voters: witnessed, voters_with_records: Object.keys(voters).length, voters }
 }
 
-return { WITNESS_VERSION, BODY_REGEX, keccak256, recoverAddress, utf8, bytesToHex, hexToBytes, jcs, claimIdentifier, claimSignData, eip191Digest, PROVIDER_URLS, matchEndpoint, readRequest, readReply, afterBlockOf, checkWitness, SERVICE_PROVIDER, SERVICE_URL, SERVICE_TOOLS, checkServiceWitness, WITNESS_LIMITS, cpCmp, votesInReply, witnessReport }
+return { WITNESS_VERSION, BODY_REGEX, keccak256, recoverAddress, utf8, bytesToHex, hexToBytes, jcs, claimIdentifier, claimSignData, eip191Digest, PROVIDER_URLS, matchEndpoint, readRequest, readReply, afterBlockOf, checkWitness, SERVICE_PROVIDER, SERVICE_URL, SERVICE_TOOLS, checkServiceWitness, WITNESS_LIMITS, cpCmp, put, votesInReply, witnessReport }
 })();
 // ---- log.js
 const m_log_js = (() => {
 // YORIAI measurement log (yoriai-log-v1): canonical bytes, commitments, leaf hashes, the Merkle tree of RFC 9162 with its
 // inclusion and consistency proofs, and Ed25519 signatures. Python: python/yoriai_log.py. Apache-2.0, Yakumo Co., Ltd.
-const { sha256, cpCmp, measure: referenceMeasure } = m_measure_js;
+const { sha256, cpCmp, put, measure: referenceMeasure } = m_measure_js;
 const { witnessReport } = m_witness_js;
 
 const LOG = "yoriai-log-v1";
@@ -2205,7 +2220,7 @@ function normalizedInput(args) {
   for (const key of ["options", "abstain_labels", "seed", "gold", "witnesses"]) if (args[key] !== undefined && args[key] !== null) out[key] = args[key];
   if (args.reference !== undefined && args.reference !== null) {
     out.reference = {};
-    for (const [q, row] of Object.entries(args.reference)) { out.reference[q] = {}; for (const [lb, c] of Object.entries(row)) out.reference[q][lb] = Math.trunc(c); }
+    for (const [q, row] of Object.entries(args.reference)) { const r = {}; for (const [lb, c] of Object.entries(row)) put(r, lb, Math.trunc(c)); put(out.reference, q, r); }
   }
   return out;
 }
@@ -4824,7 +4839,7 @@ const m_enclave_answer_js = (() => {
 //   4. the votes: the `votes` object of the JSON between the first `{` and the last `}` of the reply text, string values
 //      only (WITNESS.md section 10, as `votesInReply`). Text around the JSON, such as a ```json fence, is not read.
 // readAnswer never throws; what it cannot read is named in `problem` and the fields after it are null.
-const { votesInReply } = m_witness_js;
+const { votesInReply, put } = m_witness_js;
 
 const enc = new TextEncoder()
 const CRLF2 = enc.encode('\r\n\r\n')
@@ -4971,10 +4986,10 @@ function runVotes (calls, firstAnswers, selected, models, shape, defn) {
   const first = new Map(firstAnswers.map((a) => [a.question_id + '\n' + a.model, a]))
   const votes = {}; const answers = []; const missing = []
   for (const m of models) {
-    votes[m] = {}
+    const mine = {}; put(votes, m, mine)
     for (const q of selected) {
       const a = first.get(q + '\n' + m)
-      if (!a) { votes[m][q] = null; missing.push({ question_id: q, model: m, why: 'no answer' }); continue }
+      if (!a) { put(mine, q, null); missing.push({ question_id: q, model: m, why: 'no answer' }); continue }
       const c = by.get(a.run + '\n' + a.seq)
       const resp = (c && c.body && c.body.response) || {}
       const r = readAnswer(typeof resp.raw_b64 === 'string' ? b64(resp.raw_b64) : new Uint8Array(0), shape)
@@ -4982,7 +4997,7 @@ function runVotes (calls, firstAnswers, selected, models, shape, defn) {
       if (r.status !== null && r.status !== 200) why = 'HTTP ' + r.status
       else if (r.problem) why = r.problem
       else { const [v, err] = voteOfText(r.text, defn, q); vote = v; if (err) why = 'no vote: ' + err }
-      votes[m][q] = vote
+      put(mine, q, vote)
       answers.push({ question_id: q, model: m, run: a.run, seq: a.seq, status: r.status, framing: r.framing, vote, why })
       if (why) missing.push({ question_id: q, model: m, why })
     }

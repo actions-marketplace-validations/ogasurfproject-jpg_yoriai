@@ -1,6 +1,6 @@
 // YORIAI measurement log (yoriai-log-v1): canonical bytes, commitments, leaf hashes, the Merkle tree of RFC 9162 with its
 // inclusion and consistency proofs, and Ed25519 signatures. Python: python/yoriai_log.py. Apache-2.0, Yakumo Co., Ltd.
-import { sha256, cpCmp, measure as referenceMeasure } from "./measure.js";
+import { sha256, cpCmp, put, measure as referenceMeasure } from "./measure.js";
 import { witnessReport } from "./witness.js";
 
 export const LOG = "yoriai-log-v1";
@@ -36,7 +36,7 @@ export function normalizedInput(args) {
   for (const key of ["options", "abstain_labels", "seed", "gold", "witnesses"]) if (args[key] !== undefined && args[key] !== null) out[key] = args[key];
   if (args.reference !== undefined && args.reference !== null) {
     out.reference = {};
-    for (const [q, row] of Object.entries(args.reference)) { out.reference[q] = {}; for (const [lb, c] of Object.entries(row)) out.reference[q][lb] = Math.trunc(c); }
+    for (const [q, row] of Object.entries(args.reference)) { const r = {}; for (const [lb, c] of Object.entries(row)) put(r, lb, Math.trunc(c)); put(out.reference, q, r); }
   }
   return out;
 }

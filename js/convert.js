@@ -5,7 +5,7 @@
 // All three return {votes: {voter: {question: label}}}, the input of yoriai-measure-v2, and throw Errors with the texts of
 // CONVERT.md. python/yoriai_convert.py gives the same votes and the same errors on vectors/convert-v1.json.
 // No dependencies beyond js/measure.js (its "%.3f"). Works in browsers, Node 18+ and Cloudflare Workers.
-import { fmt, cpCmp } from "./measure.js";
+import { fmt, cpCmp, put } from "./measure.js";
 
 export const CONVERT_V1 = "yoriai-convert-v1";
 // promptfoo's model-graded assertions: each one is a judge. A "not-" prefix negates an assertion; its verdict is still a vote.
@@ -53,8 +53,8 @@ function numberNames(sources, base) {
 
 function votesOf(sources, base, cells, empty) {
   const names = numberNames(sources, base), votes = {};
-  for (const s of sources) if (!own(votes, names.get(s))) votes[names.get(s)] = {};
-  for (const [s, q, lb] of cells) votes[names.get(s)][q] = lb;
+  for (const s of sources) if (!own(votes, names.get(s))) put(votes, names.get(s), {});
+  for (const [s, q, lb] of cells) put(votes[names.get(s)], q, lb);
   for (const v of Object.keys(votes)) if (!Object.keys(votes[v]).length) delete votes[v];
   if (!Object.keys(votes).length) throw new Error("no judges: " + empty);
   return { votes };

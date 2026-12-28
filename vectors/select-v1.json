@@ -2,7 +2,7 @@
  "name": "yoriai-select-v1 conformance vectors",
  "method": "yoriai-select-v1",
  "generated_by": "python/yoriai_select.py",
- "count": 54,
+ "count": 56,
  "errors": 14,
  "compare": "compare as JSON values (key order does not matter); every key of expected except the top-level 'reading' must be equal; the output's 'tool' is left out; numbers are strings with exactly three decimals",
  "cases": [
@@ -15675,6 +15675,363 @@
     },
     "smallest_size_matching_whole": 1,
     "reading": "The whole panel of 3 voters is right by majority on 3 of 4 questions with known answers; the best single voter (a) is right on 3. Chosen on half of these questions and counted on the other half, the smallest panel that matches the whole panel has 1 voter (right on 3 of 4). Every number here is measured on the questions given; check a chosen panel on new questions before relying on it.",
+    "select_method": "yoriai-select-v1",
+    "method": "every non-empty sub-panel of the voters is scored on the questions with known answers: questions its majority gets right (the tally of yoriai-measure-v2 section 6 over its votes alone), questions every one of its voters gets wrong, and the Kish number of its correlated errors; panels of one size are ordered by right answers, then fewer all-wrong questions, then a higher Kish number, then their voters' names. held_out chooses on the questions at even positions and counts on the others, and the other way round"
+   }
+  },
+  {
+   "input": {
+    "votes": {
+     "__proto__": {
+      "__proto__": "yes",
+      "valueOf": "no",
+      "q3": "yes",
+      "q4": "__proto__"
+     },
+     "constructor": {
+      "__proto__": "no",
+      "valueOf": "no",
+      "q3": "yes"
+     },
+     "hasOwnProperty": {
+      "valueOf": "yes",
+      "q3": "__proto__",
+      "q4": "__proto__"
+     }
+    },
+    "gold": {
+     "__proto__": "yes",
+     "valueOf": "no",
+     "q4": "__proto__"
+    }
+   },
+   "expected": {
+    "voters": 3,
+    "questions": 4,
+    "gold_questions": 3,
+    "panels": 7,
+    "whole": {
+     "voters": [
+      "__proto__",
+      "constructor",
+      "hasOwnProperty"
+     ],
+     "right": 2,
+     "majority_accuracy": "0.667",
+     "split_questions": 1,
+     "all_wrong": 0,
+     "mean_error_phi": null,
+     "pairs_used": 0,
+     "kish_effective_voters": null,
+     "effective_voters": "2.502"
+    },
+    "without_one": [
+     {
+      "without": "__proto__",
+      "voters": [
+       "constructor",
+       "hasOwnProperty"
+      ],
+      "right": 0,
+      "majority_accuracy": "0.000",
+      "split_questions": 3,
+      "all_wrong": 0,
+      "mean_error_phi": null,
+      "pairs_used": 0,
+      "kish_effective_voters": null,
+      "effective_voters": "1.800",
+      "right_change": -2
+     },
+     {
+      "without": "constructor",
+      "voters": [
+       "__proto__",
+       "hasOwnProperty"
+      ],
+      "right": 1,
+      "majority_accuracy": "0.333",
+      "split_questions": 2,
+      "all_wrong": 0,
+      "mean_error_phi": null,
+      "pairs_used": 0,
+      "kish_effective_voters": null,
+      "effective_voters": "2.000",
+      "right_change": -1
+     },
+     {
+      "without": "hasOwnProperty",
+      "voters": [
+       "__proto__",
+       "constructor"
+      ],
+      "right": 1,
+      "majority_accuracy": "0.333",
+      "split_questions": 2,
+      "all_wrong": 0,
+      "mean_error_phi": null,
+      "pairs_used": 0,
+      "kish_effective_voters": null,
+      "effective_voters": "1.684",
+      "right_change": -1
+     }
+    ],
+    "best_by_size": [
+     {
+      "size": 1,
+      "voters": [
+       "__proto__"
+      ],
+      "right": 3,
+      "majority_accuracy": "1.000",
+      "split_questions": 0,
+      "all_wrong": 0,
+      "mean_error_phi": null,
+      "pairs_used": 0,
+      "kish_effective_voters": null,
+      "effective_voters": "1.000",
+      "tied": 1
+     },
+     {
+      "size": 2,
+      "voters": [
+       "__proto__",
+       "constructor"
+      ],
+      "right": 1,
+      "majority_accuracy": "0.333",
+      "split_questions": 2,
+      "all_wrong": 0,
+      "mean_error_phi": null,
+      "pairs_used": 0,
+      "kish_effective_voters": null,
+      "effective_voters": "1.684",
+      "tied": 2
+     },
+     {
+      "size": 3,
+      "voters": [
+       "__proto__",
+       "constructor",
+       "hasOwnProperty"
+      ],
+      "right": 2,
+      "majority_accuracy": "0.667",
+      "split_questions": 1,
+      "all_wrong": 0,
+      "mean_error_phi": null,
+      "pairs_used": 0,
+      "kish_effective_voters": null,
+      "effective_voters": "2.502",
+      "tied": 1
+     }
+    ],
+    "held_out": null,
+    "smallest_size_matching_whole": null,
+    "reading": "The whole panel of 3 voters is right by majority on 2 of 3 questions with known answers; the best single voter (__proto__) is right on 3. Every number here is measured on the questions given; check a chosen panel on new questions before relying on it.",
+    "select_method": "yoriai-select-v1",
+    "method": "every non-empty sub-panel of the voters is scored on the questions with known answers: questions its majority gets right (the tally of yoriai-measure-v2 section 6 over its votes alone), questions every one of its voters gets wrong, and the Kish number of its correlated errors; panels of one size are ordered by right answers, then fewer all-wrong questions, then a higher Kish number, then their voters' names. held_out chooses on the questions at even positions and counts on the others, and the other way round"
+   }
+  },
+  {
+   "input": {
+    "votes": {
+     "judge-1": {
+      "constructor": "yes",
+      "toString": "no",
+      "q3": "yes",
+      "q4": "no"
+     },
+     "judge-2": {
+      "constructor": "yes",
+      "q3": "no",
+      "q4": "no"
+     },
+     "judge-3": {
+      "toString": "no",
+      "q3": "yes"
+     }
+    },
+    "gold": {
+     "constructor": "yes",
+     "toString": "yes",
+     "q3": "yes",
+     "q4": "no"
+    }
+   },
+   "expected": {
+    "voters": 3,
+    "questions": 4,
+    "gold_questions": 4,
+    "panels": 7,
+    "whole": {
+     "voters": [
+      "judge-1",
+      "judge-2",
+      "judge-3"
+     ],
+     "right": 3,
+     "majority_accuracy": "0.750",
+     "split_questions": 0,
+     "all_wrong": 1,
+     "mean_error_phi": "1.000",
+     "pairs_used": 1,
+     "kish_effective_voters": "1.000",
+     "effective_voters": "2.000"
+    },
+    "without_one": [
+     {
+      "without": "judge-1",
+      "voters": [
+       "judge-2",
+       "judge-3"
+      ],
+      "right": 0,
+      "majority_accuracy": "0.000",
+      "split_questions": 4,
+      "all_wrong": 0,
+      "mean_error_phi": null,
+      "pairs_used": 0,
+      "kish_effective_voters": null,
+      "effective_voters": "1.714",
+      "right_change": -3
+     },
+     {
+      "without": "judge-2",
+      "voters": [
+       "judge-1",
+       "judge-3"
+      ],
+      "right": 1,
+      "majority_accuracy": "0.250",
+      "split_questions": 2,
+      "all_wrong": 1,
+      "mean_error_phi": "1.000",
+      "pairs_used": 1,
+      "kish_effective_voters": "1.000",
+      "effective_voters": "1.333",
+      "right_change": -2
+     },
+     {
+      "without": "judge-3",
+      "voters": [
+       "judge-1",
+       "judge-2"
+      ],
+      "right": 2,
+      "majority_accuracy": "0.500",
+      "split_questions": 2,
+      "all_wrong": 0,
+      "mean_error_phi": null,
+      "pairs_used": 0,
+      "kish_effective_voters": null,
+      "effective_voters": "1.846",
+      "right_change": -1
+     }
+    ],
+    "best_by_size": [
+     {
+      "size": 1,
+      "voters": [
+       "judge-1"
+      ],
+      "right": 3,
+      "majority_accuracy": "0.750",
+      "split_questions": 0,
+      "all_wrong": 0,
+      "mean_error_phi": null,
+      "pairs_used": 0,
+      "kish_effective_voters": null,
+      "effective_voters": "1.000",
+      "tied": 1
+     },
+     {
+      "size": 2,
+      "voters": [
+       "judge-1",
+       "judge-2"
+      ],
+      "right": 2,
+      "majority_accuracy": "0.500",
+      "split_questions": 2,
+      "all_wrong": 0,
+      "mean_error_phi": null,
+      "pairs_used": 0,
+      "kish_effective_voters": null,
+      "effective_voters": "1.846",
+      "tied": 1
+     },
+     {
+      "size": 3,
+      "voters": [
+       "judge-1",
+       "judge-2",
+       "judge-3"
+      ],
+      "right": 3,
+      "majority_accuracy": "0.750",
+      "split_questions": 0,
+      "all_wrong": 1,
+      "mean_error_phi": "1.000",
+      "pairs_used": 1,
+      "kish_effective_voters": "1.000",
+      "effective_voters": "2.000",
+      "tied": 1
+     }
+    ],
+    "held_out": {
+     "a": 2,
+     "b": 2,
+     "whole_right": 3,
+     "by_size": [
+      {
+       "size": 1,
+       "chosen_on_a": [
+        "judge-1"
+       ],
+       "right_on_b": 1,
+       "chosen_on_b": [
+        "judge-1"
+       ],
+       "right_on_a": 2,
+       "held_out_right": 3,
+       "held_out_accuracy": "0.750"
+      },
+      {
+       "size": 2,
+       "chosen_on_a": [
+        "judge-1",
+        "judge-2"
+       ],
+       "right_on_b": 0,
+       "chosen_on_b": [
+        "judge-1",
+        "judge-3"
+       ],
+       "right_on_a": 0,
+       "held_out_right": 0,
+       "held_out_accuracy": "0.000"
+      },
+      {
+       "size": 3,
+       "chosen_on_a": [
+        "judge-1",
+        "judge-2",
+        "judge-3"
+       ],
+       "right_on_b": 1,
+       "chosen_on_b": [
+        "judge-1",
+        "judge-2",
+        "judge-3"
+       ],
+       "right_on_a": 2,
+       "held_out_right": 3,
+       "held_out_accuracy": "0.750"
+      }
+     ]
+    },
+    "smallest_size_matching_whole": 1,
+    "reading": "The whole panel of 3 voters is right by majority on 3 of 4 questions with known answers; the best single voter (judge-1) is right on 3. Chosen on half of these questions and counted on the other half, the smallest panel that matches the whole panel has 1 voter (right on 3 of 4). Every number here is measured on the questions given; check a chosen panel on new questions before relying on it.",
     "select_method": "yoriai-select-v1",
     "method": "every non-empty sub-panel of the voters is scored on the questions with known answers: questions its majority gets right (the tally of yoriai-measure-v2 section 6 over its votes alone), questions every one of its voters gets wrong, and the Kish number of its correlated errors; panels of one size are ordered by right answers, then fewer all-wrong questions, then a higher Kish number, then their voters' names. held_out chooses on the questions at even positions and counts on the others, and the other way round"
    }

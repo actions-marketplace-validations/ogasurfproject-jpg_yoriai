@@ -14,10 +14,11 @@ def run():
         b = yl.canonical(c["value"])
         if b.decode("utf-8") != c["canonical"] or yl.sha256(b).hex() != c["sha256"]:
             bad.append("canonical %d" % k)
-    cm = doc["commitment"]
-    total += 1
-    if yl.normalized_input(cm["input"]) != cm["normalized"] or yl.commitment(cm["salt"], yl.normalized_input(cm["input"])) != cm["input_commitment"]:
-        bad.append("commitment")
+    for name in ("commitment", "commitment_names"):
+        cm = doc[name]
+        total += 1
+        if yl.normalized_input(cm["input"]) != cm["normalized"] or yl.commitment(cm["salt"], yl.normalized_input(cm["input"])) != cm["input_commitment"]:
+            bad.append(name)
     t = doc["tree"]
     leaves = [yl.leaf_hash(b) for b in t["bodies"]]
     total += 1

@@ -10,7 +10,7 @@
 //   4. the votes: the `votes` object of the JSON between the first `{` and the last `}` of the reply text, string values
 //      only (WITNESS.md section 10, as `votesInReply`). Text around the JSON, such as a ```json fence, is not read.
 // readAnswer never throws; what it cannot read is named in `problem` and the fields after it are null.
-import { votesInReply } from './witness.js'
+import { votesInReply, put } from './witness.js'
 
 const enc = new TextEncoder()
 const CRLF2 = enc.encode('\r\n\r\n')
@@ -157,10 +157,10 @@ export function runVotes (calls, firstAnswers, selected, models, shape, defn) {
   const first = new Map(firstAnswers.map((a) => [a.question_id + '\n' + a.model, a]))
   const votes = {}; const answers = []; const missing = []
   for (const m of models) {
-    votes[m] = {}
+    const mine = {}; put(votes, m, mine)
     for (const q of selected) {
       const a = first.get(q + '\n' + m)
-      if (!a) { votes[m][q] = null; missing.push({ question_id: q, model: m, why: 'no answer' }); continue }
+      if (!a) { put(mine, q, null); missing.push({ question_id: q, model: m, why: 'no answer' }); continue }
       const c = by.get(a.run + '\n' + a.seq)
       const resp = (c && c.body && c.body.response) || {}
       const r = readAnswer(typeof resp.raw_b64 === 'string' ? b64(resp.raw_b64) : new Uint8Array(0), shape)
@@ -168,7 +168,7 @@ export function runVotes (calls, firstAnswers, selected, models, shape, defn) {
       if (r.status !== null && r.status !== 200) why = 'HTTP ' + r.status
       else if (r.problem) why = r.problem
       else { const [v, err] = voteOfText(r.text, defn, q); vote = v; if (err) why = 'no vote: ' + err }
-      votes[m][q] = vote
+      put(mine, q, vote)
       answers.push({ question_id: q, model: m, run: a.run, seq: a.seq, status: r.status, framing: r.framing, vote, why })
       if (why) missing.push({ question_id: q, model: m, why })
     }

@@ -132,6 +132,100 @@
   },
   "input_commitment": "1e0991a8fe7abdcf5220ff36799156f423107c39290e4b33ece8770236627957"
  },
+ "commitment_names": {
+  "input": {
+   "votes": {
+    "__proto__": {
+     "__proto__": "yes",
+     "valueOf": "no",
+     "q3": "yes",
+     "q4": "__proto__"
+    },
+    "constructor": {
+     "__proto__": "no",
+     "valueOf": "no",
+     "q3": "yes"
+    },
+    "hasOwnProperty": {
+     "valueOf": "yes",
+     "q3": "__proto__",
+     "q4": "__proto__"
+    }
+   },
+   "gold": {
+    "__proto__": "yes",
+    "valueOf": "no",
+    "q4": "__proto__"
+   },
+   "reference": {
+    "__proto__": {
+     "yes": 8,
+     "no": 3
+    },
+    "valueOf": {
+     "yes": 1,
+     "no": 9,
+     "__proto__": 1
+    },
+    "q4": {
+     "__proto__": 6,
+     "yes": 2
+    }
+   },
+   "options": [
+    "yes",
+    "no",
+    "__proto__"
+   ]
+  },
+  "salt": "ffeeddccbbaa99887766554433221100",
+  "normalized": {
+   "votes": {
+    "__proto__": {
+     "__proto__": "yes",
+     "valueOf": "no",
+     "q3": "yes",
+     "q4": "__proto__"
+    },
+    "constructor": {
+     "__proto__": "no",
+     "valueOf": "no",
+     "q3": "yes"
+    },
+    "hasOwnProperty": {
+     "valueOf": "yes",
+     "q3": "__proto__",
+     "q4": "__proto__"
+    }
+   },
+   "options": [
+    "yes",
+    "no",
+    "__proto__"
+   ],
+   "gold": {
+    "__proto__": "yes",
+    "valueOf": "no",
+    "q4": "__proto__"
+   },
+   "reference": {
+    "__proto__": {
+     "yes": 8,
+     "no": 3
+    },
+    "valueOf": {
+     "yes": 1,
+     "no": 9,
+     "__proto__": 1
+    },
+    "q4": {
+     "__proto__": 6,
+     "yes": 2
+    }
+   }
+  },
+  "input_commitment": "1475d019452d97be10d40764ee06654856a9a807ec7acbc1769bcdc026bbb256"
+ },
  "tree": {
   "bodies": [
    {

@@ -3,7 +3,7 @@
  "method": "yoriai-convert-v1",
  "generated_by": "python/yoriai_convert.py",
  "sources": "promptfoo 0.127.0 (promptfoo eval -o results.json), inspect-ai 0.3.295 (eval logs written as JSON) and deepeval 4.3.7 (test runs written to results_folder), run with the configurations in integrations/, trimmed to what the method reads; the other cases are edits of these",
- "count": 47,
+ "count": 48,
  "errors": 12,
  "compare": "expected: the votes as JSON values (key order does not matter); error: the exact text of the error",
  "cases": [
@@ -20916,6 +20916,1330 @@
     "conversationalTestCases": []
    },
    "error": "no judges: the test run holds no metric or classifier with an evaluation model and a verdict"
+  },
+  {
+   "name": "promptfoo: a judge and questions named like properties of every object",
+   "format": "promptfoo",
+   "options": {
+    "question_var": "qid"
+   },
+   "input": {
+    "evalId": "eval-zvk-2026-12-05T13:06:28",
+    "results": {
+     "version": 3,
+     "timestamp": "2026-12-05T13:06:28.445Z",
+     "results": [
+      {
+       "testIdx": 0,
+       "promptIdx": 0,
+       "provider": {
+        "id": "echo",
+        "label": ""
+       },
+       "vars": {
+        "n": 0,
+        "question": "q zero",
+        "qid": "__proto__"
+       },
+       "success": false,
+       "score": 0.25,
+       "gradingResult": {
+        "pass": false,
+        "score": 0.25,
+        "reason": "Aggregate score 0.00 < 0.5 threshold",
+        "componentResults": [
+         {
+          "pass": true,
+          "score": 1,
+          "reason": "Assertion passed",
+          "assertion": {
+           "type": "contains",
+           "value": "item"
+          }
+         },
+         {
+          "pass": false,
+          "score": 0,
+          "reason": "a on item 0",
+          "assertion": {
+           "type": "llm-rubric",
+           "metric": "__proto__",
+           "provider": {
+            "id": "file://judge.js",
+            "config": {
+             "name": "a",
+             "flip": [
+              5
+             ]
+            }
+           },
+           "value": "The answer is helpful"
+          }
+         },
+         {
+          "pass": false,
+          "score": 0,
+          "reason": "b on item 0",
+          "assertion": {
+           "type": "llm-rubric",
+           "metric": "judge_b",
+           "provider": {
+            "id": "file://judge.js",
+            "config": {
+             "name": "b",
+             "flip": [
+              5,
+              6
+             ]
+            }
+           },
+           "value": "The answer is helpful"
+          }
+         },
+         {
+          "pass": false,
+          "score": 0,
+          "reason": "Aggregate score 0.00 < 0.5 threshold",
+          "assertion": null,
+          "componentResults": [
+           {
+            "pass": false,
+            "score": 0,
+            "reason": "c on item 0",
+            "assertion": {
+             "type": "llm-rubric",
+             "metric": "judge_c",
+             "provider": {
+              "id": "file://judge.js",
+              "config": {
+               "name": "c",
+               "flip": [
+                1,
+                2,
+                3,
+                4
+               ]
+              }
+             },
+             "value": "The answer is helpful"
+            }
+           },
+           {
+            "pass": false,
+            "score": 0,
+            "reason": "d on item 0",
+            "assertion": {
+             "type": "llm-rubric",
+             "provider": {
+              "id": "file://judge.js",
+              "config": {
+               "name": "d",
+               "flip": [
+                7
+               ]
+              }
+             },
+             "value": "The answer is helpful"
+            }
+           }
+          ]
+         },
+         {
+          "pass": false,
+          "score": 0,
+          "reason": "c on item 0",
+          "assertion": {
+           "type": "llm-rubric",
+           "metric": "judge_c",
+           "provider": {
+            "id": "file://judge.js",
+            "config": {
+             "name": "c",
+             "flip": [
+              1,
+              2,
+              3,
+              4
+             ]
+            }
+           },
+           "value": "The answer is helpful"
+          }
+         },
+         {
+          "pass": false,
+          "score": 0,
+          "reason": "d on item 0",
+          "assertion": {
+           "type": "llm-rubric",
+           "provider": {
+            "id": "file://judge.js",
+            "config": {
+             "name": "d",
+             "flip": [
+              7
+             ]
+            }
+           },
+           "value": "The answer is helpful"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "testIdx": 1,
+       "promptIdx": 0,
+       "provider": {
+        "id": "echo",
+        "label": ""
+       },
+       "vars": {
+        "n": 1,
+        "question": "q one",
+        "qid": "constructor"
+       },
+       "success": true,
+       "score": 0.875,
+       "gradingResult": {
+        "pass": true,
+        "score": 0.875,
+        "reason": "All assertions passed",
+        "componentResults": [
+         {
+          "pass": true,
+          "score": 1,
+          "reason": "Assertion passed",
+          "assertion": {
+           "type": "contains",
+           "value": "item"
+          }
+         },
+         {
+          "pass": true,
+          "score": 1,
+          "reason": "a on item 1",
+          "assertion": {
+           "type": "llm-rubric",
+           "metric": "__proto__",
+           "provider": {
+            "id": "file://judge.js",
+            "config": {
+             "name": "a",
+             "flip": [
+              5
+             ]
+            }
+           },
+           "value": "The answer is helpful"
+          }
+         },
+         {
+          "pass": true,
+          "score": 1,
+          "reason": "b on item 1",
+          "assertion": {
+           "type": "llm-rubric",
+           "metric": "judge_b",
+           "provider": {
+            "id": "file://judge.js",
+            "config": {
+             "name": "b",
+             "flip": [
+              5,
+              6
+             ]
+            }
+           },
+           "value": "The answer is helpful"
+          }
+         },
+         {
+          "pass": true,
+          "score": 0.5,
+          "reason": "Aggregate score 0.50 ≥ 0.5 threshold",
+          "assertion": null,
+          "componentResults": [
+           {
+            "pass": false,
+            "score": 0,
+            "reason": "c on item 1",
+            "assertion": {
+             "type": "llm-rubric",
+             "metric": "judge_c",
+             "provider": {
+              "id": "file://judge.js",
+              "config": {
+               "name": "c",
+               "flip": [
+                1,
+                2,
+                3,
+                4
+               ]
+              }
+             },
+             "value": "The answer is helpful"
+            }
+           },
+           {
+            "pass": true,
+            "score": 1,
+            "reason": "d on item 1",
+            "assertion": {
+             "type": "llm-rubric",
+             "provider": {
+              "id": "file://judge.js",
+              "config": {
+               "name": "d",
+               "flip": [
+                7
+               ]
+              }
+             },
+             "value": "The answer is helpful"
+            }
+           }
+          ]
+         },
+         {
+          "pass": false,
+          "score": 0,
+          "reason": "c on item 1",
+          "assertion": {
+           "type": "llm-rubric",
+           "metric": "judge_c",
+           "provider": {
+            "id": "file://judge.js",
+            "config": {
+             "name": "c",
+             "flip": [
+              1,
+              2,
+              3,
+              4
+             ]
+            }
+           },
+           "value": "The answer is helpful"
+          }
+         },
+         {
+          "pass": true,
+          "score": 1,
+          "reason": "d on item 1",
+          "assertion": {
+           "type": "llm-rubric",
+           "provider": {
+            "id": "file://judge.js",
+            "config": {
+             "name": "d",
+             "flip": [
+              7
+             ]
+            }
+           },
+           "value": "The answer is helpful"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "testIdx": 2,
+       "promptIdx": 0,
+       "provider": {
+        "id": "echo",
+        "label": ""
+       },
+       "vars": {
+        "n": 2,
+        "question": "q two",
+        "qid": "toString"
+       },
+       "success": true,
+       "score": 0.875,
+       "gradingResult": {
+        "pass": true,
+        "score": 0.875,
+        "reason": "All assertions passed",
+        "componentResults": [
+         {
+          "pass": true,
+          "score": 1,
+          "reason": "Assertion passed",
+          "assertion": {
+           "type": "contains",
+           "value": "item"
+          }
+         },
+         {
+          "pass": true,
+          "score": 1,
+          "reason": "a on item 2",
+          "assertion": {
+           "type": "llm-rubric",
+           "metric": "__proto__",
+           "provider": {
+            "id": "file://judge.js",
+            "config": {
+             "name": "a",
+             "flip": [
+              5
+             ]
+            }
+           },
+           "value": "The answer is helpful"
+          }
+         },
+         {
+          "pass": true,
+          "score": 1,
+          "reason": "b on item 2",
+          "assertion": {
+           "type": "llm-rubric",
+           "metric": "judge_b",
+           "provider": {
+            "id": "file://judge.js",
+            "config": {
+             "name": "b",
+             "flip": [
+              5,
+              6
+             ]
+            }
+           },
+           "value": "The answer is helpful"
+          }
+         },
+         {
+          "pass": true,
+          "score": 0.5,
+          "reason": "Aggregate score 0.50 ≥ 0.5 threshold",
+          "assertion": null,
+          "componentResults": [
+           {
+            "pass": false,
+            "score": 0,
+            "reason": "c on item 2",
+            "assertion": {
+             "type": "llm-rubric",
+             "metric": "judge_c",
+             "provider": {
+              "id": "file://judge.js",
+              "config": {
+               "name": "c",
+               "flip": [
+                1,
+                2,
+                3,
+                4
+               ]
+              }
+             },
+             "value": "The answer is helpful"
+            }
+           },
+           {
+            "pass": true,
+            "score": 1,
+            "reason": "d on item 2",
+            "assertion": {
+             "type": "llm-rubric",
+             "provider": {
+              "id": "file://judge.js",
+              "config": {
+               "name": "d",
+               "flip": [
+                7
+               ]
+              }
+             },
+             "value": "The answer is helpful"
+            }
+           }
+          ]
+         },
+         {
+          "pass": false,
+          "score": 0,
+          "reason": "c on item 2",
+          "assertion": {
+           "type": "llm-rubric",
+           "metric": "judge_c",
+           "provider": {
+            "id": "file://judge.js",
+            "config": {
+             "name": "c",
+             "flip": [
+              1,
+              2,
+              3,
+              4
+             ]
+            }
+           },
+           "value": "The answer is helpful"
+          }
+         },
+         {
+          "pass": true,
+          "score": 1,
+          "reason": "d on item 2",
+          "assertion": {
+           "type": "llm-rubric",
+           "provider": {
+            "id": "file://judge.js",
+            "config": {
+             "name": "d",
+             "flip": [
+              7
+             ]
+            }
+           },
+           "value": "The answer is helpful"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "testIdx": 3,
+       "promptIdx": 0,
+       "provider": {
+        "id": "echo",
+        "label": ""
+       },
+       "vars": {
+        "n": 3,
+        "question": "q three",
+        "qid": "valueOf"
+       },
+       "success": false,
+       "score": 0.375,
+       "gradingResult": {
+        "pass": false,
+        "score": 0.375,
+        "reason": "b on item 3",
+        "componentResults": [
+         {
+          "pass": true,
+          "score": 1,
+          "reason": "Assertion passed",
+          "assertion": {
+           "type": "contains",
+           "value": "item"
+          }
+         },
+         {
+          "pass": false,
+          "score": 0,
+          "reason": "a on item 3",
+          "assertion": {
+           "type": "llm-rubric",
+           "metric": "__proto__",
+           "provider": {
+            "id": "file://judge.js",
+            "config": {
+             "name": "a",
+             "flip": [
+              5
+             ]
+            }
+           },
+           "value": "The answer is helpful"
+          }
+         },
+         {
+          "pass": false,
+          "score": 0,
+          "reason": "b on item 3",
+          "assertion": {
+           "type": "llm-rubric",
+           "metric": "judge_b",
+           "provider": {
+            "id": "file://judge.js",
+            "config": {
+             "name": "b",
+             "flip": [
+              5,
+              6
+             ]
+            }
+           },
+           "value": "The answer is helpful"
+          }
+         },
+         {
+          "pass": true,
+          "score": 0.5,
+          "reason": "Aggregate score 0.50 ≥ 0.5 threshold",
+          "assertion": null,
+          "componentResults": [
+           {
+            "pass": true,
+            "score": 1,
+            "reason": "c on item 3",
+            "assertion": {
+             "type": "llm-rubric",
+             "metric": "judge_c",
+             "provider": {
+              "id": "file://judge.js",
+              "config": {
+               "name": "c",
+               "flip": [
+                1,
+                2,
+                3,
+                4
+               ]
+              }
+             },
+             "value": "The answer is helpful"
+            }
+           },
+           {
+            "pass": false,
+            "score": 0,
+            "reason": "d on item 3",
+            "assertion": {
+             "type": "llm-rubric",
+             "provider": {
+              "id": "file://judge.js",
+              "config": {
+               "name": "d",
+               "flip": [
+                7
+               ]
+              }
+             },
+             "value": "The answer is helpful"
+            }
+           }
+          ]
+         },
+         {
+          "pass": true,
+          "score": 1,
+          "reason": "c on item 3",
+          "assertion": {
+           "type": "llm-rubric",
+           "metric": "judge_c",
+           "provider": {
+            "id": "file://judge.js",
+            "config": {
+             "name": "c",
+             "flip": [
+              1,
+              2,
+              3,
+              4
+             ]
+            }
+           },
+           "value": "The answer is helpful"
+          }
+         },
+         {
+          "pass": false,
+          "score": 0,
+          "reason": "d on item 3",
+          "assertion": {
+           "type": "llm-rubric",
+           "provider": {
+            "id": "file://judge.js",
+            "config": {
+             "name": "d",
+             "flip": [
+              7
+             ]
+            }
+           },
+           "value": "The answer is helpful"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "testIdx": 4,
+       "promptIdx": 0,
+       "provider": {
+        "id": "echo",
+        "label": ""
+       },
+       "vars": {
+        "n": 4,
+        "question": "q four",
+        "qid": "hasOwnProperty"
+       },
+       "success": true,
+       "score": 0.875,
+       "gradingResult": {
+        "pass": true,
+        "score": 0.875,
+        "reason": "All assertions passed",
+        "componentResults": [
+         {
+          "pass": true,
+          "score": 1,
+          "reason": "Assertion passed",
+          "assertion": {
+           "type": "contains",
+           "value": "item"
+          }
+         },
+         {
+          "pass": true,
+          "score": 1,
+          "reason": "a on item 4",
+          "assertion": {
+           "type": "llm-rubric",
+           "metric": "__proto__",
+           "provider": {
+            "id": "file://judge.js",
+            "config": {
+             "name": "a",
+             "flip": [
+              5
+             ]
+            }
+           },
+           "value": "The answer is helpful"
+          }
+         },
+         {
+          "pass": true,
+          "score": 1,
+          "reason": "b on item 4",
+          "assertion": {
+           "type": "llm-rubric",
+           "metric": "judge_b",
+           "provider": {
+            "id": "file://judge.js",
+            "config": {
+             "name": "b",
+             "flip": [
+              5,
+              6
+             ]
+            }
+           },
+           "value": "The answer is helpful"
+          }
+         },
+         {
+          "pass": true,
+          "score": 0.5,
+          "reason": "Aggregate score 0.50 ≥ 0.5 threshold",
+          "assertion": null,
+          "componentResults": [
+           {
+            "pass": false,
+            "score": 0,
+            "reason": "c on item 4",
+            "assertion": {
+             "type": "llm-rubric",
+             "metric": "judge_c",
+             "provider": {
+              "id": "file://judge.js",
+              "config": {
+               "name": "c",
+               "flip": [
+                1,
+                2,
+                3,
+                4
+               ]
+              }
+             },
+             "value": "The answer is helpful"
+            }
+           },
+           {
+            "pass": true,
+            "score": 1,
+            "reason": "d on item 4",
+            "assertion": {
+             "type": "llm-rubric",
+             "provider": {
+              "id": "file://judge.js",
+              "config": {
+               "name": "d",
+               "flip": [
+                7
+               ]
+              }
+             },
+             "value": "The answer is helpful"
+            }
+           }
+          ]
+         },
+         {
+          "pass": false,
+          "score": 0,
+          "reason": "c on item 4",
+          "assertion": {
+           "type": "llm-rubric",
+           "metric": "judge_c",
+           "provider": {
+            "id": "file://judge.js",
+            "config": {
+             "name": "c",
+             "flip": [
+              1,
+              2,
+              3,
+              4
+             ]
+            }
+           },
+           "value": "The answer is helpful"
+          }
+         },
+         {
+          "pass": true,
+          "score": 1,
+          "reason": "d on item 4",
+          "assertion": {
+           "type": "llm-rubric",
+           "provider": {
+            "id": "file://judge.js",
+            "config": {
+             "name": "d",
+             "flip": [
+              7
+             ]
+            }
+           },
+           "value": "The answer is helpful"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "testIdx": 5,
+       "promptIdx": 0,
+       "provider": {
+        "id": "echo",
+        "label": ""
+       },
+       "vars": {
+        "n": 5,
+        "question": "q five",
+        "qid": "isPrototypeOf"
+       },
+       "success": false,
+       "score": 0.5,
+       "gradingResult": {
+        "pass": false,
+        "score": 0.5,
+        "reason": "b on item 5",
+        "componentResults": [
+         {
+          "pass": true,
+          "score": 1,
+          "reason": "Assertion passed",
+          "assertion": {
+           "type": "contains",
+           "value": "item"
+          }
+         },
+         {
+          "pass": false,
+          "score": 0,
+          "reason": "a on item 5",
+          "assertion": {
+           "type": "llm-rubric",
+           "metric": "__proto__",
+           "provider": {
+            "id": "file://judge.js",
+            "config": {
+             "name": "a",
+             "flip": [
+              5
+             ]
+            }
+           },
+           "value": "The answer is helpful"
+          }
+         },
+         {
+          "pass": false,
+          "score": 0,
+          "reason": "b on item 5",
+          "assertion": {
+           "type": "llm-rubric",
+           "metric": "judge_b",
+           "provider": {
+            "id": "file://judge.js",
+            "config": {
+             "name": "b",
+             "flip": [
+              5,
+              6
+             ]
+            }
+           },
+           "value": "The answer is helpful"
+          }
+         },
+         {
+          "pass": true,
+          "score": 1,
+          "reason": "Aggregate score 1.00 ≥ 0.5 threshold",
+          "assertion": null,
+          "componentResults": [
+           {
+            "pass": true,
+            "score": 1,
+            "reason": "c on item 5",
+            "assertion": {
+             "type": "llm-rubric",
+             "metric": "judge_c",
+             "provider": {
+              "id": "file://judge.js",
+              "config": {
+               "name": "c",
+               "flip": [
+                1,
+                2,
+                3,
+                4
+               ]
+              }
+             },
+             "value": "The answer is helpful"
+            }
+           },
+           {
+            "pass": true,
+            "score": 1,
+            "reason": "d on item 5",
+            "assertion": {
+             "type": "llm-rubric",
+             "provider": {
+              "id": "file://judge.js",
+              "config": {
+               "name": "d",
+               "flip": [
+                7
+               ]
+              }
+             },
+             "value": "The answer is helpful"
+            }
+           }
+          ]
+         },
+         {
+          "pass": true,
+          "score": 1,
+          "reason": "c on item 5",
+          "assertion": {
+           "type": "llm-rubric",
+           "metric": "judge_c",
+           "provider": {
+            "id": "file://judge.js",
+            "config": {
+             "name": "c",
+             "flip": [
+              1,
+              2,
+              3,
+              4
+             ]
+            }
+           },
+           "value": "The answer is helpful"
+          }
+         },
+         {
+          "pass": true,
+          "score": 1,
+          "reason": "d on item 5",
+          "assertion": {
+           "type": "llm-rubric",
+           "provider": {
+            "id": "file://judge.js",
+            "config": {
+             "name": "d",
+             "flip": [
+              7
+             ]
+            }
+           },
+           "value": "The answer is helpful"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "testIdx": 6,
+       "promptIdx": 0,
+       "provider": {
+        "id": "echo",
+        "label": ""
+       },
+       "vars": {
+        "n": 6,
+        "question": "q six",
+        "qid": "toLocaleString"
+       },
+       "success": false,
+       "score": 0.5,
+       "gradingResult": {
+        "pass": false,
+        "score": 0.5,
+        "reason": "Aggregate score 0.00 < 0.5 threshold",
+        "componentResults": [
+         {
+          "pass": true,
+          "score": 1,
+          "reason": "Assertion passed",
+          "assertion": {
+           "type": "contains",
+           "value": "item"
+          }
+         },
+         {
+          "pass": false,
+          "score": 0,
+          "reason": "a on item 6",
+          "assertion": {
+           "type": "llm-rubric",
+           "metric": "__proto__",
+           "provider": {
+            "id": "file://judge.js",
+            "config": {
+             "name": "a",
+             "flip": [
+              5
+             ]
+            }
+           },
+           "value": "The answer is helpful"
+          }
+         },
+         {
+          "pass": true,
+          "score": 1,
+          "reason": "b on item 6",
+          "assertion": {
+           "type": "llm-rubric",
+           "metric": "judge_b",
+           "provider": {
+            "id": "file://judge.js",
+            "config": {
+             "name": "b",
+             "flip": [
+              5,
+              6
+             ]
+            }
+           },
+           "value": "The answer is helpful"
+          }
+         },
+         {
+          "pass": false,
+          "score": 0,
+          "reason": "Aggregate score 0.00 < 0.5 threshold",
+          "assertion": null,
+          "componentResults": [
+           {
+            "pass": false,
+            "score": 0,
+            "reason": "c on item 6",
+            "assertion": {
+             "type": "llm-rubric",
+             "metric": "judge_c",
+             "provider": {
+              "id": "file://judge.js",
+              "config": {
+               "name": "c",
+               "flip": [
+                1,
+                2,
+                3,
+                4
+               ]
+              }
+             },
+             "value": "The answer is helpful"
+            }
+           },
+           {
+            "pass": false,
+            "score": 0,
+            "reason": "d on item 6",
+            "assertion": {
+             "type": "llm-rubric",
+             "provider": {
+              "id": "file://judge.js",
+              "config": {
+               "name": "d",
+               "flip": [
+                7
+               ]
+              }
+             },
+             "value": "The answer is helpful"
+            }
+           }
+          ]
+         },
+         {
+          "pass": false,
+          "score": 0,
+          "reason": "c on item 6",
+          "assertion": {
+           "type": "llm-rubric",
+           "metric": "judge_c",
+           "provider": {
+            "id": "file://judge.js",
+            "config": {
+             "name": "c",
+             "flip": [
+              1,
+              2,
+              3,
+              4
+             ]
+            }
+           },
+           "value": "The answer is helpful"
+          }
+         },
+         {
+          "pass": false,
+          "score": 0,
+          "reason": "d on item 6",
+          "assertion": {
+           "type": "llm-rubric",
+           "provider": {
+            "id": "file://judge.js",
+            "config": {
+             "name": "d",
+             "flip": [
+              7
+             ]
+            }
+           },
+           "value": "The answer is helpful"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "testIdx": 7,
+       "promptIdx": 0,
+       "provider": {
+        "id": "echo",
+        "label": ""
+       },
+       "vars": {
+        "n": 7,
+        "question": "q seven",
+        "qid": "propertyIsEnumerable"
+       },
+       "success": true,
+       "score": 0.875,
+       "gradingResult": {
+        "pass": true,
+        "score": 0.875,
+        "reason": "All assertions passed",
+        "componentResults": [
+         {
+          "pass": true,
+          "score": 1,
+          "reason": "Assertion passed",
+          "assertion": {
+           "type": "contains",
+           "value": "item"
+          }
+         },
+         {
+          "pass": true,
+          "score": 1,
+          "reason": "a on item 7",
+          "assertion": {
+           "type": "llm-rubric",
+           "metric": "__proto__",
+           "provider": {
+            "id": "file://judge.js",
+            "config": {
+             "name": "a",
+             "flip": [
+              5
+             ]
+            }
+           },
+           "value": "The answer is helpful"
+          }
+         },
+         {
+          "pass": true,
+          "score": 1,
+          "reason": "b on item 7",
+          "assertion": {
+           "type": "llm-rubric",
+           "metric": "judge_b",
+           "provider": {
+            "id": "file://judge.js",
+            "config": {
+             "name": "b",
+             "flip": [
+              5,
+              6
+             ]
+            }
+           },
+           "value": "The answer is helpful"
+          }
+         },
+         {
+          "pass": true,
+          "score": 0.5,
+          "reason": "Aggregate score 0.50 ≥ 0.5 threshold",
+          "assertion": null,
+          "componentResults": [
+           {
+            "pass": true,
+            "score": 1,
+            "reason": "c on item 7",
+            "assertion": {
+             "type": "llm-rubric",
+             "metric": "judge_c",
+             "provider": {
+              "id": "file://judge.js",
+              "config": {
+               "name": "c",
+               "flip": [
+                1,
+                2,
+                3,
+                4
+               ]
+              }
+             },
+             "value": "The answer is helpful"
+            }
+           },
+           {
+            "pass": false,
+            "score": 0,
+            "reason": "d on item 7",
+            "assertion": {
+             "type": "llm-rubric",
+             "provider": {
+              "id": "file://judge.js",
+              "config": {
+               "name": "d",
+               "flip": [
+                7
+               ]
+              }
+             },
+             "value": "The answer is helpful"
+            }
+           }
+          ]
+         },
+         {
+          "pass": true,
+          "score": 1,
+          "reason": "c on item 7",
+          "assertion": {
+           "type": "llm-rubric",
+           "metric": "judge_c",
+           "provider": {
+            "id": "file://judge.js",
+            "config": {
+             "name": "c",
+             "flip": [
+              1,
+              2,
+              3,
+              4
+             ]
+            }
+           },
+           "value": "The answer is helpful"
+          }
+         },
+         {
+          "pass": false,
+          "score": 0,
+          "reason": "d on item 7",
+          "assertion": {
+           "type": "llm-rubric",
+           "provider": {
+            "id": "file://judge.js",
+            "config": {
+             "name": "d",
+             "flip": [
+              7
+             ]
+            }
+           },
+           "value": "The answer is helpful"
+          }
+         }
+        ]
+       }
+      }
+     ]
+    }
+   },
+   "expected": {
+    "votes": {
+     "__proto__": {
+      "__proto__": "fail",
+      "constructor": "pass",
+      "toString": "pass",
+      "valueOf": "fail",
+      "hasOwnProperty": "pass",
+      "isPrototypeOf": "fail",
+      "toLocaleString": "fail",
+      "propertyIsEnumerable": "pass"
+     },
+     "judge_b": {
+      "__proto__": "fail",
+      "constructor": "pass",
+      "toString": "pass",
+      "valueOf": "fail",
+      "hasOwnProperty": "pass",
+      "isPrototypeOf": "fail",
+      "toLocaleString": "pass",
+      "propertyIsEnumerable": "pass"
+     },
+     "judge_c": {
+      "__proto__": "fail",
+      "constructor": "fail",
+      "toString": "fail",
+      "valueOf": "pass",
+      "hasOwnProperty": "fail",
+      "isPrototypeOf": "pass",
+      "toLocaleString": "fail",
+      "propertyIsEnumerable": "pass"
+     },
+     "file://judge.js": {
+      "__proto__": "fail",
+      "constructor": "pass",
+      "toString": "pass",
+      "valueOf": "fail",
+      "hasOwnProperty": "pass",
+      "isPrototypeOf": "pass",
+      "toLocaleString": "fail",
+      "propertyIsEnumerable": "fail"
+     }
+    }
+   }
   }
  ]
 }

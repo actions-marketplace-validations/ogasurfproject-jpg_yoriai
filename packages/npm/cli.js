@@ -28,6 +28,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import * as Y from "./index.js";
+import { put } from "./ref/js/measure.js";
 
 function opts(argv, flags = []) {
   const pos = [], o = {};
@@ -82,7 +83,7 @@ function input(path, o) {
   const args = o["--from"] ? fromTool(path, o, true) : /\.json$/i.test(path) ? JSON.parse(readFileSync(path, "utf8")) : { votes: Y.votesFromRows(readRows(path), cols) };
   if (o["--gold"]) {
     args.gold = {};
-    for (const r of readRows(o["--gold"])) if (String(r[cols.label] ?? "") !== "") args.gold[String(r[cols.question])] = String(r[cols.label]);
+    for (const r of readRows(o["--gold"])) if (String(r[cols.label] ?? "") !== "") put(args.gold, String(r[cols.question]), String(r[cols.label]));
   }
   if (o["--judges"]) {
     const isObj = (x) => x && typeof x === "object" && !Array.isArray(x), given = JSON.parse(readFileSync(o["--judges"], "utf8")), have = isObj(args.judges) ? args.judges : {};

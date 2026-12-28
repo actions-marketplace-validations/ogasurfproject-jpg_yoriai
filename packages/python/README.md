@@ -41,7 +41,7 @@ Three judges share ten mistakes on the hard cases: 1.199 independent judgements.
 
 ```
 yoriai provenance   # the commit the files come from; every SHA-256 checked
-yoriai selftest     # the repository's own conformance checkers: 120 measurement, 454 log, 217 witness, 54 select, 47 conversion and 58 details vectors, and more
+yoriai selftest     # the repository's own conformance checkers: 123 measurement, 455 log, 234 witness, 56 select, 48 conversion and 59 details vectors, and more
 ```
 
 The files under `yoriai/_repo` are the repository's own, byte for byte: the reference implementation, the conformance vectors and their checkers, the pinned log key and attestor addresses, and the three specifications. The package adds only `yoriai/__init__.py` and `yoriai/__main__.py`.
