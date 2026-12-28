@@ -1,0 +1,100 @@
+# yoriai-details-v1
+
+What stands beside the one number.
+
+`yoriai-measure-v2` ([`SPEC.md`](SPEC.md)) says how many independent judgements a panel holds. One number can hide who answered, which pair carries it, and how far it would move with other questions. This method reports those next to it: coverage per judge and per question, the same numbers on the questions every judge answered, the missing answers filled in both ways, every pair of judges, a range from drawing the questions again, a card per judge, and the rules that ran beside the judges. Nothing in `yoriai-measure-v2` changes.
+
+Two reference implementations follow it: `python/yoriai_details.py` and `js/details.js`. The file `vectors/details-v1.json` holds 24 inputs with their expected outputs, 8 of them errors, and 34 files of DeepEval and promptfoo with what is read beside the votes. An implementation conforms when it returns the same JSON values for all of them. `python3 vectors/make_details.py --check` writes the file again and compares.
+
+Words: MUST is normative. "Sorted" always means sorted by Unicode code point. Numbers with decimals are strings with three decimals, as in SPEC.md section 7. Sums run strictly left to right.
+
+## Why one number is not enough
+
+Three judges share ten mistakes, all on the 20 hard cases of 60. Together they hold 1.199 independent judgements. Now the third one crashes on those 20 cases. The same panel reads 1.450, and with right answers the Kish number goes from 1.161 to 2.058. Nothing became more independent; a judge went missing.
+
+Leaving out the cases that a judge missed does not settle it. On the 40 cases that all three answered the panel reads 1.316 and the Kish number 3.353, because the hard cases, where the judges err together, are the ones left out. Filled in as the other two answered, it reads 1.199 again; filled in against them, 1.930. The data cannot say which of these it was. It can say how far apart they are, and that is what a reader needs to see. These four panels are the first cases of the vectors.
+
+## 1. Input
+
+The input of `yoriai-measure-v2` (SPEC.md section 1), and three more keys, each of them optional:
+
+```json
+{
+  "missing": { "<voter>": { "<question>": "<why there is no answer>" } },
+  "judges": { "<voter>": { "provider": "...", "model": "...", "revision": "...", "<any other field>": "..." } },
+  "rules": { "<rule>": { "<question>": "pass" } }
+}
+```
+
+- `missing` names answers that were asked for and did not come, with a reason. A voter named here may be absent from `votes` (it never answered), and so may a question (nobody answered it). A cell that has a choice in `votes`, an abstention included, MUST NOT be named.
+- `judges` holds a card per judge. A value is a text, a number, true or false, written as a label (CONVERT.md section 1); a `null` field is left out. `provider`, `model` and `revision` are read by section 7; every other field (the metric, the prompt's SHA-256, the temperature) is carried along.
+- `rules` holds the verdicts of checks that no model made: `pass`, `fail` or `null`.
+
+The checks run in this order, and the error texts are those of the reference implementations: the checks of `yoriai-measure-v2` on the whole input; `missing` (its shape; then, voters and questions sorted, a reason that is not a text or is empty, and an answer that is there); `judges` (its shape; voters in neither `votes` nor `missing`, sorted, the first five; a field that is no label); `rules`.
+
+An **abstention** is an answer: the judge looked and did not decide. An answer is **missing** when the voter has no entry, or `null`, for a question. Abstentions and missing answers are counted apart everywhere below.
+
+## 2. Coverage
+
+The questions asked are those of `votes` together with those of `missing`.
+
+- `voters`: for each voter of `votes` or `missing`, how many of the questions it `answered`, `abstained` on, and is `missing`; `share` = answered / asked; `reasons` counts the missing answers by their reason, `no record` where none was given.
+- `answers_per_question`: for each number of voters of `votes` that answered, how many questions have that many.
+- `incomplete`: the questions that some voter of `votes` did not answer, each with those voters. `complete_questions` is the number of the others.
+- `never_answered`: the voters of `missing` that have no entry in `votes`. They are not voters of the panel.
+
+## 3. The numbers, three ways
+
+`all_questions` repeats effective voters, effective voters over answered questions and mean pairwise agreement from `yoriai-measure-v2`, and with `gold` its error phi, its Kish number and its joint errors.
+
+`complete_questions` holds the same numbers over the questions of `votes` that every voter of `votes` answered, or null when there are fewer than two.
+
+`missing_filled` is null when no voter of `votes` has a missing answer to a question of `votes`. Otherwise it holds the same numbers twice, with every missing answer filled in (abstentions stay): `as_the_others` with the label most of the voters gave on that question, `against_the_others` with the label fewest gave, the real labels being those of SPEC.md section 1. Ties go to the first label in sorted order, and a question with no answer at all stays empty. These two are not bounds in the strict sense. They show how much the missing answers can hide.
+
+Here the vectors of SPEC.md section 2 are not built. With k real labels, n_i the number of questions voter i answered, b_ij the number both answered and s_ij the number both answered alike,
+
+- effective voters: S_ij = (k s_ij - b_ij) / ((k - 1) √(n_i n_j)), over the voters with n_i above 0;
+- effective voters over answered questions: S_ij = (k s_ij - b_ij) / ((k - 1) b_ij);
+
+and S_ij = 0 when b_ij is 0. Both give n² / Σ S_ij², i outer and j inner. This is the value of SPEC.md sections 3 and 5b written with counts.
+
+## 4. Pairs
+
+For each pair of voters a < b in sorted order: the `questions` both answered, on how many of them they gave the `same` answer, and `agreement`, or null when they share none. With `gold`, over its usable questions that both answered: `both_wrong`, `only_first_wrong`, `only_second_wrong`, `both_right`, their sum `gold_questions`, and `error_phi` as in SPEC.md section 6a, or null when its denominator is 0. Agreement says that two judges move together; the error counts say whether they fail together.
+
+## 5. Drawing the questions again
+
+How far the numbers move with the choice of questions. Every draw takes whole questions, with all the answers to each, so what the judges share on a question stays together. With n questions in `votes`, sorted, and one stream of random words as in SPEC.md section 5 from the seed text of the measurement followed by `|questions`, one draw takes `below(n)` n times; a question taken twice counts twice. 1000 draws give `effective_voters`, `effective_voters_answered` and, with `gold`, `all_wrong_share` (over the questions taken on which two or more voters have an answer; a draw with none of them is left out). For each, `mean` is the left-to-right sum in the order of the draws divided by their number m, and after sorting `p2_5` is the value at index floor(25 m / 1000) and `p97_5` the one at floor(975 m / 1000) - 1; when m is below 40, the smallest and the largest.
+
+The range covers the choice of questions only. It does not cover the judges' own variation from run to run, and it does not cover answers that are missing (section 3).
+
+## 6. Rules
+
+For each rule, sorted: `questions` = passes and fails together, `passed`, and `pass_rate`, or null when there is none. A rule such as an exact match or a schema check is not a judge: it does not vote, and it does not enter any number above. Its pass rate stands beside them as a check of another kind.
+
+## 7. Cards
+
+`judges` appears when it was given. `cards` repeats the cards with their values as labels. `same_model` lists the voters, two or more, whose cards have a `model` and the same `provider`, `model` and `revision` (an absent field equals only an absent one). `without_card` lists the voters of `votes` that have none, `without_revision` the voters whose card has a model and no revision. Different names on two cards do not show that two judges are independent: models share training data, and one model answers under several names. The numbers above are the ones that look at the answers.
+
+## 8. From the file of an evaluation tool
+
+`details_from_deepeval` and `details_from_promptfoo` (`detailsFromDeepeval`, `detailsFromPromptfoo`) return the votes of CONVERT.md, unchanged, and beside them `missing`, `judges` and `rules`. The names of the judges and the questions are those of CONVERT.md, also for a judge that never gave a vote.
+
+**DeepEval.** A metric with an evaluation model that has a recorded error is missing with the reason `error`, and one whose `success` is not a boolean with `no verdict`. A classifier is missing with `error`, `no label` or `more than one label`. A card holds `metric`, `model`, `threshold` and `strict_mode`; a field that changes from test case to test case is left out. The entries of `metricsData` that name no evaluation model are rules, `null` where they recorded an error.
+
+**promptfoo.** A grader error is missing with the reason `error`, and a verdict that is not a boolean with `no verdict`. A card holds `type`, `metric` and `model`, the id of the grading provider; an id that is a program or an address (it holds `://`, or starts with `exec:` or `python:`) stands in `provider` instead, because it does not name a model. The assertions that no model graded are rules, named by their `metric`, else their type.
+
+A rule met a second time in one test case is `<rule> #2`, and so on. The files do not say the provider or the exact revision behind a model's name. Give what you know with `--judges CARDS.json`; its fields are added to the cards read from the file.
+
+## 9. On the command line
+
+```sh
+yoriai measure runs/test_run_<time>.json --from deepeval --gold gold.csv --details
+yoriai measure votes.csv --details --judges cards.json
+```
+
+`--details` adds the output of this method to the answer under `details`. Without it, when an answer is missing, one line on the error stream says from which judges. A receipt of the public log (`--receipt`) covers the measurement, not the details; whoever has the input can compute them again.
+
+## 10. Notes
+
+`notes` says in sentences what a reader should not overlook, in this order: each voter with missing answers; the three readings of section 3; the voters that never answered; the judges with the same model; the cards without a revision.

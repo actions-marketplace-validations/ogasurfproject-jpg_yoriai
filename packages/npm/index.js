@@ -10,6 +10,8 @@
 // select() says which judges to keep (yoriai-select-v1). fromPromptfoo(), fromInspect() and fromDeepeval() read the judges'
 // votes from a promptfoo results file, an Inspect AI eval log or a DeepEval test run (yoriai-convert-v1), so a panel already
 // run there can be measured as it is.
+// details() is what stands beside the one number (yoriai-details-v1): coverage, the questions every judge answered, every pair
+// of judges, a 95% range, a card per judge and the rules that ran beside them; beside() reads what it needs from a file.
 // The files under ref/ are the repository's own, byte for byte, at the commit ref/VENDORED.json names.
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -17,11 +19,20 @@ import { measure, VERSION } from "./ref/js/measure.js";
 import * as log from "./ref/js/log.js";
 import * as witness from "./ref/js/witness.js";
 import { select, SELECT_V1 } from "./ref/js/select.js";
-import { fromPromptfoo, fromInspect, fromDeepeval, CONVERT_V1 } from "./ref/js/convert.js";
+import { fromPromptfoo, fromInspect, fromDeepeval, detailsFromDeepeval, detailsFromPromptfoo, CONVERT_V1 } from "./ref/js/convert.js";
+import { details, missingNote, DETAILS_V1 } from "./ref/js/details.js";
 
-export { measure, VERSION, log, witness, select, SELECT_V1, fromPromptfoo, fromInspect, fromDeepeval, CONVERT_V1 };
+export { measure, VERSION, log, witness, select, SELECT_V1, fromPromptfoo, fromInspect, fromDeepeval, CONVERT_V1, details, missingNote, DETAILS_V1 };
 export const SPEC = "yoriai-measure-v2";
 export const BASE = "https://yoriai-ai.com";
+
+/** The votes of a DeepEval ("deepeval") or promptfoo ("promptfoo") run, parsed, together with what stands beside them: the
+ * judges that ran and gave no vote, a card per judge, and the rules that no model graded. The input of details(). */
+export function beside(doc, tool, { questionVar = null } = {}) {
+  if (tool === "deepeval") return detailsFromDeepeval(doc);
+  if (tool === "promptfoo") return detailsFromPromptfoo(doc, { questionVar });
+  throw new Error(`beside() reads deepeval and promptfoo, not ${tool}`);
+}
 
 const readJson = (rel) => JSON.parse(readFileSync(new URL(rel, import.meta.url), "utf8"));
 

@@ -150,6 +150,26 @@ def from_promptfoo(doc, question_var=None):
     assertion, named by its metric, else its grading provider's label or id, else its type; a question is one test (and
     prompt), "t<testIdx>" or the test variable question_var; the label is "pass" or "fail". A grader error (metadata.graderError
     true, as promptfoo marks it) is no vote."""
+    rows = [(q, _pf_judges(r)) for q, r in _pf_questions(doc, question_var)]
+    base, sources, cells = {}, [], []
+    for q, judges in rows:
+        occur = {}
+        for c in judges:
+            b = _pf_name(c["assertion"])
+            occur[b] = occur.get(b, 0) + 1
+            s = (b, occur[b])
+            if s not in base:
+                base[s] = b
+                sources.append(s)
+            meta = c.get("metadata")
+            if (_obj(meta) and meta.get("graderError") is True) or not isinstance(c.get("pass"), bool):
+                continue
+            cells.append((s, q, "pass" if c["pass"] else "fail"))
+    return _votes(sources, base, cells, "the results hold no model-graded assertion (llm-rubric and the like) with a verdict")
+
+
+def _pf_questions(doc, question_var=None):
+    """The results of the file, each with the name of its question (CONVERT.md 3.2)."""
     results = _pf_results(doc)
     multi = any(_obj(r) and r.get("promptIdx") is not None and _whole(r.get("promptIdx")) != 0 for r in results)
     rows, seen = [], {}
@@ -175,22 +195,8 @@ def from_promptfoo(doc, question_var=None):
         seen[q] = seen.get(q, 0) + 1
         if seen[q] > 1:
             q = "%s#%d" % (q, seen[q])
-        rows.append((q, _pf_judges(r)))
-    base, sources, cells = {}, [], []
-    for q, judges in rows:
-        occur = {}
-        for c in judges:
-            b = _pf_name(c["assertion"])
-            occur[b] = occur.get(b, 0) + 1
-            s = (b, occur[b])
-            if s not in base:
-                base[s] = b
-                sources.append(s)
-            meta = c.get("metadata")
-            if (_obj(meta) and meta.get("graderError") is True) or not isinstance(c.get("pass"), bool):
-                continue
-            cells.append((s, q, "pass" if c["pass"] else "fail"))
-    return _votes(sources, base, cells, "the results hold no model-graded assertion (llm-rubric and the like) with a verdict")
+        rows.append((q, r))
+    return rows
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -314,6 +320,28 @@ def _de_entries(case, key):
     return [e for e in xs if _obj(e) and _text(e.get("name")) and _text(e.get("evaluationModel"))] if isinstance(xs, list) else []
 
 
+def _de_groups(case):
+    """The classifiers of a test case: the entries of classifications with the same name and evaluation model, together."""
+    groups, order, last = {}, [], None
+    xs = case.get("classifications")
+    for e in xs if isinstance(xs, list) else []:
+        if not (_obj(e) and _text(e.get("name"))):
+            last = None
+        elif _text(e.get("evaluationModel")):
+            b = "%s (%s)" % (e["name"], e["evaluationModel"])
+            if b not in groups:
+                groups[b] = []
+                order.append(b)
+            groups[b].append(e)
+            last = b
+        elif last is not None and groups[last][0]["name"] == e["name"]:
+            # A further label of the classifier just named: DeepEval writes the evaluation model on the first only.
+            groups[last].append(e)
+        else:
+            last = None
+    return [groups[b] for b in order]
+
+
 def from_deepeval(doc):
     """The votes of a DeepEval test run (the test_run_<time>.json DeepEval writes to results_folder or DEEPEVAL_RESULTS_FOLDER,
     or .deepeval/.latest_run_full.json). A voter is a metric or a classifier that names its evaluation model, named
@@ -344,27 +372,10 @@ def from_deepeval(doc):
             s = source(e)
             if isinstance(e.get("success"), bool) and not _text(e.get("error")):
                 cells.append((s, q, "pass" if e["success"] else "fail"))
-        groups, order, last = {}, [], None
-        xs = case.get("classifications")
-        for e in xs if isinstance(xs, list) else []:
-            if not (_obj(e) and _text(e.get("name"))):
-                last = None
-            elif _text(e.get("evaluationModel")):
-                b = "%s (%s)" % (e["name"], e["evaluationModel"])
-                if b not in groups:
-                    groups[b] = []
-                    order.append(b)
-                groups[b].append(e)
-                last = b
-            elif last is not None and groups[last][0]["name"] == e["name"]:
-                # A further label of the classifier just named: DeepEval writes the evaluation model on the first only.
-                groups[last].append(e)
-            else:
-                last = None
-        for b in order:
-            s = source(groups[b][0])
-            labelled = [e for e in groups[b] if _text(e.get("label"))]
-            if len(labelled) == 1 and not any(_text(e.get("error")) for e in groups[b]):
+        for g in _de_groups(case):
+            s = source(g[0])
+            labelled = [e for e in g if _text(e.get("label"))]
+            if len(labelled) == 1 and not any(_text(e.get("error")) for e in g):
                 cells.append((s, q, labelled[0]["label"]))
     return _votes(sources, base, cells, "the test run holds no metric or classifier with an evaluation model and a verdict")
 
@@ -380,6 +391,130 @@ def _votes(sources, base, cells, empty):
     if not votes:
         raise ValueError("no judges: " + empty)
     return {"votes": votes}
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# What stands beside the votes (DETAILS.md): the judges that ran and gave no vote, and why; a card per judge; the rules
+# ---------------------------------------------------------------------------------------------------------------------
+def _card(cards, name, fields):
+    """Keeps the fields that say the same in every entry of a judge; one that changes from entry to entry is left out."""
+    c = cards.setdefault(name, {})
+    for f, x in fields.items():
+        t = label(x)
+        if f not in c:
+            c[f] = t
+        elif c[f] != t:
+            c[f] = None
+
+
+def _rule(rules, seen, name, q, x):
+    seen[name] = seen.get(name, 0) + 1
+    key = name if seen[name] == 1 else "%s #%d" % (name, seen[name])
+    rules.setdefault(key, {}).setdefault(q, x)
+
+
+def _beside(sources, base, votes, gone, cards, rules):
+    names = _number_names(sources, base)
+    missing = {}
+    for s, q, why in gone:
+        missing.setdefault(names[s], {})[q] = why
+    return {"votes": votes["votes"], "missing": missing, "rules": rules,
+            "judges": {names[s]: {f: t for f, t in cards[s].items() if t is not None} for s in sources}}
+
+
+def details_from_deepeval(doc):
+    """from_deepeval's votes, and beside them: missing (a judge that ran on a test case and gave no vote, with the reason),
+    judges (a card each: metric, model, threshold, strict_mode, as the file has them) and rules (the metrics that name no
+    evaluation model: exact match, JSON checks and the like, pass or fail per test case)."""
+    votes = from_deepeval(doc)
+    base, sources, gone, cards, rules, seen = {}, [], [], {}, {}, {}
+    for case in _de_cases(doc):
+        q = case["name"]
+        seen[q] = seen.get(q, 0) + 1
+        if seen[q] > 1:
+            q = "%s#%d" % (q, seen[q])
+        occur, ran = {}, {}
+
+        def source(e, fields):
+            b = "%s (%s)" % (e["name"], e["evaluationModel"])
+            occur[b] = occur.get(b, 0) + 1
+            s = (b, occur[b])
+            if s not in base:
+                base[s] = b
+                sources.append(s)
+            _card(cards, s, {"metric": e["name"], "model": e["evaluationModel"], **{f: e.get(k) for f, k in fields}})
+            return s
+        xs = case.get("metricsData")
+        for e in _de_entries(case, "metricsData"):
+            s = source(e, (("threshold", "threshold"), ("strict_mode", "strictMode")))
+            if _text(e.get("error")):
+                gone.append((s, q, "error"))
+            elif not isinstance(e.get("success"), bool):
+                gone.append((s, q, "no verdict"))
+        for e in xs if isinstance(xs, list) else []:
+            if _obj(e) and _text(e.get("name")) and not _text(e.get("evaluationModel")):
+                ok = isinstance(e.get("success"), bool) and not _text(e.get("error"))
+                _rule(rules, ran, e["name"], q, ("pass" if e["success"] else "fail") if ok else None)
+        for g in _de_groups(case):
+            s = source(g[0], ())
+            n = sum(1 for e in g if _text(e.get("label")))
+            if any(_text(e.get("error")) for e in g):
+                gone.append((s, q, "error"))
+            elif n != 1:
+                gone.append((s, q, "more than one label" if n else "no label"))
+    return _beside(sources, base, votes, gone, cards, rules)
+
+
+def details_from_promptfoo(doc, question_var=None):
+    """from_promptfoo's votes, and beside them: missing (a grader that ran and gave no verdict, with the reason), judges (a card
+    each: type, metric and model, the model being the grading provider's id) and rules (the assertions no model grades:
+    contains, is-json and the like, pass or fail per test)."""
+    votes = from_promptfoo(doc, question_var)
+    base, sources, gone, cards, rules = {}, [], [], {}, {}
+    for q, r in _pf_questions(doc, question_var):
+        occur, ran = {}, {}
+        for c in _pf_judges(r):
+            a = c["assertion"]
+            b = _pf_name(a)
+            occur[b] = occur.get(b, 0) + 1
+            s = (b, occur[b])
+            if s not in base:
+                base[s] = b
+                sources.append(s)
+            p = a.get("provider")
+            p = p.get("id") if _obj(p) else p
+            script = _text(p) and ("://" in p or p.startswith(("exec:", "python:")))       # a program or an address, not a model's name
+            _card(cards, s, {"type": _pf_type(a), "metric": a.get("metric"), "provider" if script else "model": p if _text(p) else None})
+            meta = c.get("metadata")
+            if _obj(meta) and meta.get("graderError") is True:
+                gone.append((s, q, "error"))
+            elif not isinstance(c.get("pass"), bool):
+                gone.append((s, q, "no verdict"))
+        for c in _pf_rules(r):
+            a = c["assertion"]
+            _rule(rules, ran, a["metric"] if _text(a.get("metric")) else a["type"], q,
+                  ("pass" if c["pass"] else "fail") if isinstance(c.get("pass"), bool) else None)
+    return _beside(sources, base, votes, gone, cards, rules)
+
+
+def _pf_rules(result):
+    """The assertions of one result that no model graded, in the order and with the care for repeats of _pf_judges."""
+    g = result.get("gradingResult")
+    comps = g.get("componentResults") if _obj(g) and isinstance(g.get("componentResults"), list) else []
+    rule = lambda c: (_obj(c) and _obj(c.get("assertion")) and _text(c["assertion"].get("type")) and not _pf_is_judge(c)  # noqa: E731
+                      and not isinstance(c.get("componentResults"), list))
+    top = [c for c in comps if rule(c)]
+    found = []
+
+    def walk(cs, depth):
+        for c in cs:
+            if rule(c):
+                if depth == 0 or not any(_same(c, t) for t in top):
+                    found.append(c)
+            elif _obj(c) and not _pf_is_judge(c) and isinstance(c.get("componentResults"), list):
+                walk(c["componentResults"], depth + 1)
+    walk(comps, 0)
+    return found
 
 
 def main(argv):

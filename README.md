@@ -335,6 +335,8 @@ node vectors/check_js.mjs           # VECTORS_PASS
 
 [`CONVERT.md`](CONVERT.md) fixes how the votes are read from a promptfoo results file or an Inspect AI eval log (`yoriai-convert-v1`). [`vectors/convert-v1.json`](vectors/convert-v1.json) holds 31 cases, 8 of them errors, built from real runs of promptfoo 0.127.0 and inspect-ai 0.3.295 ([`integrations/`](integrations/) holds what made them) and from edits of them, and the same two commands run them.
 
+[`DETAILS.md`](DETAILS.md) fixes what stands beside the number (`yoriai-details-v1`): coverage per judge and per question, the questions every judge answered, the missing answers filled in both ways, every pair of judges, a 95% range from drawing the questions again, a card per judge, and the rules that ran beside them. [`vectors/details-v1.json`](vectors/details-v1.json) holds 24 inputs, 8 of them errors, and 34 files of DeepEval and promptfoo, and the same two commands run them.
+
 If you write an implementation in another language and it passes the vectors, open an issue and we will list it. Sections 9a and 9b of the spec describe the index of an issue and the comparisons with known answers.
 
 ## Issue 2 is fixed before it runs
@@ -365,6 +367,7 @@ Kohli, *Nine Judges, Two Effective Votes: Correlated Errors Undermine LLM Evalua
 | `LOG.md` | receipts and the measurement log (`yoriai-log-v1`) |
 | `SELECT.md`, `python/yoriai_select.py`, `js/select.js` | which judges to keep (`yoriai-select-v1`): every sub-panel scored, the best of each size, and a held-out check |
 | `CONVERT.md`, `python/yoriai_convert.py`, `js/convert.js` | the votes of a panel read from a promptfoo results file or an Inspect AI eval log (`yoriai-convert-v1`) |
+| `DETAILS.md`, `python/yoriai_details.py`, `js/details.js` | what stands beside the number (`yoriai-details-v1`): who answered how much, every pair of judges, a 95% range, and what missing answers can hide |
 | `integrations/` | measuring a panel run in promptfoo or Inspect AI, and the runs the conversion's vectors come from |
 | `python/yoriai_measure.py` | reference implementation (Python) |
 | `js/measure.js` | reference implementation (JavaScript), the very file that serves yoriai-ai.com |
@@ -460,7 +463,9 @@ ChaosNLI-MNLI の 60 組では、Kohli(2026)の聞き方にできるだけ合わ
 
 どの審査役を残すかも測れます(2026-12-05、`SELECT.md`、`yoriai-select-v1`)。正解の分かっている問いで、12 体までの全ての組み合わせについて、多数決の正解の数、全員がそろって外した問いの数、誤りの相関(Kish の数)を出し、大きさごとに一番よい組と同点の組の数、1 体ずつ外した時の変化、問いの半分で選んで残り半分で数えた結果を返します。grounding 60 の 1 回目では、どちらの半分で選んでも、いちばん良い 1 体が残り半分で 8 体の合議と同じかそれ以上に当たりました(59 問中 58 対 57)。この問いでは 8 体を並べても足しになっていない、ということで、実効票数 1.09 が言っていた事と同じです。これは後から見つけた事で、grounding 60 の事前登録の数字ではありません。`python3 python/yoriai_select.py votes.json`、`POST https://yoriai-ai.com/select`、MCP の道具 `select_panel` で同じ計算が回ります。
 
-promptfoo や Inspect AI で審査役を回しているなら、その結果のファイルのまま測れます(`python -m yoriai measure results.json --from promptfoo`、Inspect AI は `--from inspect`。`integrations/` と `CONVERT.md`)。
+promptfoo や Inspect AI で審査役を回しているなら、その結果のファイルのまま測れます(`python -m yoriai measure results.json --from promptfoo`、Inspect AI は `--from inspect`、DeepEval は `--from deepeval`。`integrations/` と `CONVERT.md`)。
+
+数字 1 つでは分からない事も、`--details` で横に出ます(2026-12-28、`DETAILS.md`、`yoriai-details-v1`)。審査役ごとの答えた数と落ちた数、全員が答えた問いだけの数、落ちた答えをほかの審査役と同じ・逆に埋めた時の数、2 体ずつの一致と「一緒に間違えた数」、問いを引き直した 95% の幅、審査役の名札、AI を使わない検査の合格率です。難しい問いで 1 体が動かなくなると、票が減っただけで独立して見える(作った例で 1.199 が 1.450)ので、答えが欠けている時は `--details` を付けなくても 1 行で知らせます。
 
 ブラウザでも試せます: [yoriai-ai.com/try](https://yoriai-ai.com/try)(英語)。スプレッドシートから貼った表、CSV、JSON のどれでもよく、計算はブラウザの中で、口が回すのと同じ `js/measure.js` が行います。受領証を頼まない限り、票はどこにも送りません。
 

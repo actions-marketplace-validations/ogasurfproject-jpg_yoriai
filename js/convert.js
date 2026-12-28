@@ -103,6 +103,24 @@ const whole = (x) => (typeof x === "number" && Number.isInteger(x) && Math.abs(x
 // prompt), "t<testIdx>" or the test variable questionVar; the label is "pass" or "fail". A grader error (metadata.graderError
 // true, as promptfoo marks it) is no vote.
 export function fromPromptfoo(doc, { questionVar = null } = {}) {
+  const rows = pfQuestions(doc, questionVar).map(([q, r]) => [q, pfJudges(r)]);
+  const base = new Map(), sources = [], cells = [], key = new Map();
+  for (const [q, judges] of rows) {
+    const occur = new Map();
+    for (const c of judges) {
+      const b = pfName(c.assertion);
+      occur.set(b, (occur.get(b) || 0) + 1);
+      const id = JSON.stringify([b, occur.get(b)]);
+      if (!key.has(id)) { key.set(id, id); base.set(id, b); sources.push(id); }
+      if ((obj(c.metadata) && c.metadata.graderError === true) || typeof c.pass !== "boolean") continue;
+      cells.push([id, q, c.pass ? "pass" : "fail"]);
+    }
+  }
+  return votesOf(sources, base, cells, "the results hold no model-graded assertion (llm-rubric and the like) with a verdict");
+}
+
+// The results of the file, each with the name of its question (CONVERT.md 3.2).
+function pfQuestions(doc, questionVar) {
   const results = pfResults(doc);
   const multi = results.some((r) => obj(r) && r.promptIdx !== undefined && r.promptIdx !== null && whole(r.promptIdx) !== 0);
   const rows = [], seen = new Map();
@@ -122,21 +140,9 @@ export function fromPromptfoo(doc, { questionVar = null } = {}) {
     }
     seen.set(q, (seen.get(q) || 0) + 1);
     if (seen.get(q) > 1) q = `${q}#${seen.get(q)}`;
-    rows.push([q, pfJudges(r)]);
+    rows.push([q, r]);
   });
-  const base = new Map(), sources = [], cells = [], key = new Map();
-  for (const [q, judges] of rows) {
-    const occur = new Map();
-    for (const c of judges) {
-      const b = pfName(c.assertion);
-      occur.set(b, (occur.get(b) || 0) + 1);
-      const id = JSON.stringify([b, occur.get(b)]);
-      if (!key.has(id)) { key.set(id, id); base.set(id, b); sources.push(id); }
-      if ((obj(c.metadata) && c.metadata.graderError === true) || typeof c.pass !== "boolean") continue;
-      cells.push([id, q, c.pass ? "pass" : "fail"]);
-    }
-  }
-  return votesOf(sources, base, cells, "the results hold no model-graded assertion (llm-rubric and the like) with a verdict");
+  return rows;
 }
 
 // ---- Inspect AI ----
@@ -239,6 +245,25 @@ function deCases(doc) {
 // The judges among the entries of metricsData or classifications: objects whose name and evaluationModel are names.
 const deEntries = (c, key) => (Array.isArray(c[key]) ? c[key].filter((e) => obj(e) && text(e.name) && text(e.evaluationModel)) : []);
 
+// The classifiers of a test case: the entries of classifications with the same name and evaluation model, together.
+function deGroups(c) {
+  const groups = new Map();
+  let last = null;
+  for (const e of Array.isArray(c.classifications) ? c.classifications : []) {
+    if (!(obj(e) && text(e.name))) last = null;
+    else if (text(e.evaluationModel)) {
+      const b = `${e.name} (${e.evaluationModel})`;
+      if (!groups.has(b)) groups.set(b, []);
+      groups.get(b).push(e);
+      last = b;
+    } else if (last !== null && groups.get(last)[0].name === e.name) {
+      // A further label of the classifier just named: DeepEval writes the evaluation model on the first only.
+      groups.get(last).push(e);
+    } else last = null;
+  }
+  return [...groups.values()];
+}
+
 // The votes of a DeepEval test run (the test_run_<time>.json DeepEval writes to results_folder or DEEPEVAL_RESULTS_FOLDER,
 // or .deepeval/.latest_run_full.json). A voter is a metric or a classifier that names its evaluation model, named
 // "<name> (<evaluationModel>)"; a question is a test case, named by its name. A metric votes "pass" or "fail" from its
@@ -264,25 +289,117 @@ export function fromDeepeval(doc) {
       const id = source(e);
       if (typeof e.success === "boolean" && !text(e.error)) cells.push([id, q, e.success ? "pass" : "fail"]);
     }
-    const groups = new Map();
-    let last = null;
-    for (const e of Array.isArray(c.classifications) ? c.classifications : []) {
-      if (!(obj(e) && text(e.name))) last = null;
-      else if (text(e.evaluationModel)) {
-        const b = `${e.name} (${e.evaluationModel})`;
-        if (!groups.has(b)) groups.set(b, []);
-        groups.get(b).push(e);
-        last = b;
-      } else if (last !== null && groups.get(last)[0].name === e.name) {
-        // A further label of the classifier just named: DeepEval writes the evaluation model on the first only.
-        groups.get(last).push(e);
-      } else last = null;
-    }
-    for (const g of groups.values()) {
+    for (const g of deGroups(c)) {
       const id = source(g[0]);
       const labelled = g.filter((e) => text(e.label));
       if (labelled.length === 1 && !g.some((e) => text(e.error))) cells.push([id, q, labelled[0].label]);
     }
   });
   return votesOf(sources, base, cells, "the test run holds no metric or classifier with an evaluation model and a verdict");
+}
+
+// ---- What stands beside the votes (DETAILS.md): the judges that ran and gave no vote, and why; a card per judge; the rules ----
+// Keeps the fields that say the same in every entry of a judge; one that changes from entry to entry is left out.
+function card(cards, id, fields) {
+  if (!cards.has(id)) cards.set(id, new Map());
+  const c = cards.get(id);
+  for (const [f, x] of fields) {
+    const t = label(x);
+    if (!c.has(f)) c.set(f, t);
+    else if (c.get(f) !== t) c.set(f, null);
+  }
+}
+function rule(rules, ran, name, q, x) {
+  ran.set(name, (ran.get(name) || 0) + 1);
+  const key = ran.get(name) === 1 ? name : `${name} #${ran.get(name)}`;
+  if (!rules.has(key)) rules.set(key, new Map());
+  if (!rules.get(key).has(q)) rules.get(key).set(q, x);
+}
+const plain = (m) => { const o = Object.create(null); for (const [k, v] of m) o[k] = v instanceof Map ? plain(v) : v; return o; };
+function beside(sources, base, votes, gone, cards, rules) {
+  const names = numberNames(sources, base), missing = new Map();
+  for (const [id, q, why] of gone) {
+    const n = names.get(id);
+    if (!missing.has(n)) missing.set(n, new Map());
+    missing.get(n).set(q, why);
+  }
+  const judges = new Map(sources.map((id) => [names.get(id), new Map([...cards.get(id)].filter(([, t]) => t !== null))]));
+  return { votes: votes.votes, missing: plain(missing), rules: plain(rules), judges: plain(judges) };
+}
+
+// fromDeepeval's votes, and beside them: missing (a judge that ran on a test case and gave no vote, with the reason), judges
+// (a card each: metric, model, threshold, strict_mode, as the file has them) and rules (the metrics that name no evaluation
+// model: exact match, JSON checks and the like, pass or fail per test case).
+export function detailsFromDeepeval(doc) {
+  const votes = fromDeepeval(doc);
+  const base = new Map(), sources = [], gone = [], cards = new Map(), rules = new Map(), seen = new Map();
+  for (const c of deCases(doc)) {
+    let q = c.name;
+    seen.set(q, (seen.get(q) || 0) + 1);
+    if (seen.get(q) > 1) q = `${q}#${seen.get(q)}`;
+    const occur = new Map(), ran = new Map();
+    const source = (e, fields) => {
+      const b = `${e.name} (${e.evaluationModel})`;
+      occur.set(b, (occur.get(b) || 0) + 1);
+      const id = JSON.stringify([b, occur.get(b)]);
+      if (!base.has(id)) { base.set(id, b); sources.push(id); }
+      card(cards, id, [["metric", e.name], ["model", e.evaluationModel], ...fields.map(([f, k]) => [f, e[k]])]);
+      return id;
+    };
+    for (const e of deEntries(c, "metricsData")) {
+      const id = source(e, [["threshold", "threshold"], ["strict_mode", "strictMode"]]);
+      if (text(e.error)) gone.push([id, q, "error"]);
+      else if (typeof e.success !== "boolean") gone.push([id, q, "no verdict"]);
+    }
+    for (const e of Array.isArray(c.metricsData) ? c.metricsData : []) {
+      if (obj(e) && text(e.name) && !text(e.evaluationModel)) rule(rules, ran, e.name, q, typeof e.success === "boolean" && !text(e.error) ? (e.success ? "pass" : "fail") : null);
+    }
+    for (const g of deGroups(c)) {
+      const id = source(g[0], []);
+      const n = g.filter((e) => text(e.label)).length;
+      if (g.some((e) => text(e.error))) gone.push([id, q, "error"]);
+      else if (n !== 1) gone.push([id, q, n ? "more than one label" : "no label"]);
+    }
+  }
+  return beside(sources, base, votes, gone, cards, rules);
+}
+
+// fromPromptfoo's votes, and beside them: missing (a grader that ran and gave no verdict, with the reason), judges (a card each:
+// type, metric and model, the model being the grading provider's id) and rules (the assertions no model grades: contains,
+// is-json and the like, pass or fail per test).
+export function detailsFromPromptfoo(doc, { questionVar = null } = {}) {
+  const votes = fromPromptfoo(doc, { questionVar });
+  const base = new Map(), sources = [], gone = [], cards = new Map(), rules = new Map();
+  for (const [q, r] of pfQuestions(doc, questionVar)) {
+    const occur = new Map(), ran = new Map();
+    for (const c of pfJudges(r)) {
+      const a = c.assertion, b = pfName(a);
+      occur.set(b, (occur.get(b) || 0) + 1);
+      const id = JSON.stringify([b, occur.get(b)]);
+      if (!base.has(id)) { base.set(id, b); sources.push(id); }
+      const p = obj(a.provider) ? a.provider.id : a.provider;
+      const script = text(p) && (p.includes("://") || p.startsWith("exec:") || p.startsWith("python:")); // a program or an address, not a model's name
+      card(cards, id, [["type", pfType(a)], ["metric", a.metric], [script ? "provider" : "model", text(p) ? p : null]]);
+      if (obj(c.metadata) && c.metadata.graderError === true) gone.push([id, q, "error"]);
+      else if (typeof c.pass !== "boolean") gone.push([id, q, "no verdict"]);
+    }
+    for (const c of pfRules(r)) rule(rules, ran, text(c.assertion.metric) ? c.assertion.metric : c.assertion.type, q, typeof c.pass === "boolean" ? (c.pass ? "pass" : "fail") : null);
+  }
+  return beside(sources, base, votes, gone, cards, rules);
+}
+
+// The assertions of one result that no model graded, in the order and with the care for repeats of pfJudges.
+function pfRules(result) {
+  const g = result.gradingResult;
+  const comps = obj(g) && Array.isArray(g.componentResults) ? g.componentResults : [];
+  const is = (c) => obj(c) && obj(c.assertion) && text(c.assertion.type) && !pfIsJudge(c) && !Array.isArray(c.componentResults);
+  const top = comps.filter(is), found = [];
+  const walk = (cs, depth) => {
+    for (const c of cs) {
+      if (is(c)) { if (depth === 0 || !top.some((t) => same(c, t))) found.push(c); }
+      else if (obj(c) && !pfIsJudge(c) && Array.isArray(c.componentResults)) walk(c.componentResults, depth + 1);
+    }
+  };
+  walk(comps, 0);
+  return found;
 }

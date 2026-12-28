@@ -31,6 +31,9 @@ print("python select: %d of %d vectors match" % (sel_total - len(sel_bad), sel_t
 import check_convert_python  # noqa: E402  the votes from promptfoo, Inspect AI and DeepEval (yoriai-convert-v1)
 con_total, con_bad = check_convert_python.run()
 print("python convert: %d of %d vectors match" % (con_total - len(con_bad), con_total))
+import check_details_python  # noqa: E402  what stands beside the number (yoriai-details-v1)
+det_total, det_bad = check_details_python.run()
+print("python details: %d of %d vectors match" % (det_total - len(det_bad), det_total))
 import check_log_entries_python  # noqa: E402  the entries the log takes besides receipts (LOG.md section 12)
 le_total, le_bad = check_log_entries_python.run()
 print("python log entries: %d of %d vectors match" % (le_total - len(le_bad), le_total))
@@ -56,6 +59,6 @@ import yoriai_verify  # noqa: E402  the witnessed council record, checked from e
 rec_ok = yoriai_verify.verify_dir(os.path.join(HERE, "..", "records", "witnessed-council-20261204", "publish"), quiet=True,
                                   attestors_file=os.path.join(HERE, "..", "witness", "attestors.json"))
 print("python record: records/witnessed-council-20261204 %s" % ("verifies" if rec_ok else "DOES NOT VERIFY"))
-failed = bad or log_bad or lw_bad or wit_bad or sel_bad or con_bad or le_bad or tdx_bad or ef_bad or aj_bad or ea_bad or ev_bad or lc_bad or not rec_ok
-print("VECTORS_PASS" if not failed else "VECTORS_FAIL %s %s %s %s %s %s %s %s %s %s %s %s %s %s" % (bad[:10], log_bad[:10], lw_bad[:10], wit_bad[:10], sel_bad[:10], con_bad[:10], le_bad[:10], tdx_bad[:10], ef_bad[:10], aj_bad[:10], ea_bad[:10], ev_bad[:10], lc_bad[:10], "" if rec_ok else "record"))
+failed = bad or log_bad or lw_bad or wit_bad or sel_bad or con_bad or det_bad or le_bad or tdx_bad or ef_bad or aj_bad or ea_bad or ev_bad or lc_bad or not rec_ok
+print("VECTORS_PASS" if not failed else "VECTORS_FAIL %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s" % (bad[:10], log_bad[:10], lw_bad[:10], wit_bad[:10], sel_bad[:10], con_bad[:10], det_bad[:10], le_bad[:10], tdx_bad[:10], ef_bad[:10], aj_bad[:10], ea_bad[:10], ev_bad[:10], lc_bad[:10], "" if rec_ok else "record"))
 sys.exit(1 if failed else 0)

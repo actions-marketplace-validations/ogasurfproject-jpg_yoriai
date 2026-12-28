@@ -103,4 +103,5 @@ When no vote is found: `no judges: the test run holds no metric or classifier wi
 
 - A test case's own `success`, the run's `metricsScores`, `testPassed` and `testFailed` are aggregates, not judges.
 - Scores are not read: a metric's verdict is its `success` against its own threshold, as DeepEval decided it.
+- The rules, the errors and the settings of the judges are not votes. [`DETAILS.md`](DETAILS.md) section 8 reads them, to stand beside the measurement.
 - DeepEval's expected outputs are not right answers for the judges' verdicts. Give `gold` separately, keyed by the test case names.

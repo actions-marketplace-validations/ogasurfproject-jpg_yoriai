@@ -60,6 +60,14 @@ npx yoriai measure runs/test_run_<time>.json --from deepeval              # or w
 
 A judge is named by its metric or classifier and its model, as `Correctness [GEval] (gpt-4.1)`. Each test case is a question, named by its `name`: give your test cases names to key `--gold` by. A metric votes `pass` or `fail`, and a classifier votes its label. A metric that failed to run (DeepEval writes `success: false` with the error) has no vote, and a metric that names no model, such as an exact match, is not a judge. DeepEval wants each classifier in a run to have its own name, so name the classifiers of a panel apart (`refusal by gpt`, `refusal by claude`).
 
+With `--details` (0.16.16 or later) the answer also says what stands beside the number ([`DETAILS.md`](../DETAILS.md)): how many test cases each judge answered and how many it failed on, the same numbers on the cases every judge answered, what the failed ones can hide, every pair of judges, a 95% range from drawing the test cases again, each judge's metric, model and threshold, and the pass rate of the metrics that name no model:
+
+```sh
+python -m yoriai measure runs/test_run_<time>.json --from deepeval --gold gold.csv --details
+```
+
+A judge that fails on the hard cases makes a panel look more independent than it is, so a missing verdict is named on the error stream also without `--details`. DeepEval does not write the provider or the revision of a model: put what you know in a file and add `--judges cards.json` (`{"Correctness [GEval] (gpt-4.1)": {"provider": "openai", "revision": "2025-04-14", "temperature": 0}}`). `--details` works the same way with `--from promptfoo`, and with votes from anywhere else.
+
 ## In CI
 
 `from:` takes `promptfoo`, `inspect` or `deepeval`, as `--from` does:

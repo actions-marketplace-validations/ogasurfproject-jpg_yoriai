@@ -25,6 +25,14 @@ From the command line, with one judgement per row (`voter,question,label`):
 npx yoriai measure judgements.csv --gold gold.csv
 ```
 
+## What one number can hide
+
+```
+npx yoriai measure judgements.csv --gold gold.csv --details
+```
+
+Three judges share ten mistakes on the hard cases: 1.199 independent judgements. The third one crashes on those cases, and the same panel reads 1.450. Nothing became more independent; a judge went missing. `--details` (`details(...)`) reports who answered how much, the same numbers on the questions every judge answered, the missing answers filled in both ways (1.199 and 1.930 here), every pair of judges with the errors they share, and a 95% range from drawing the questions again. From a DeepEval or promptfoo run (`--from deepeval`, `--from promptfoo`) it also reads the failures, each judge's model and settings, and the pass rates of the checks no model made. When an answer is missing, `measure` says so on the error stream also without `--details`. The method is fixed in [`DETAILS.md`](https://github.com/ogasurfproject-jpg/yoriai/blob/main/DETAILS.md).
+
 ## Ask a signed answer again
 
 Four small open models (Ministral 3 3B, Granite 4.2 3B, Qwen3 4B, Gemma 4 E2B) answered 180 questions each inside a locked machine at Google, and the machine signed every answer. If an answer is real, your computer gives the same one, to the last bit of every number the words were chosen from:
@@ -68,7 +76,7 @@ It checks the signed record, fetches the numbers a piece starts from and its own
 
 ```
 npx yoriai provenance   # the commit the files come from; every SHA-256 checked
-npx yoriai selftest     # the repository's own conformance checkers: 120 measurement, 454 log, 213 witness, 54 select and 47 conversion vectors
+npx yoriai selftest     # the repository's own conformance checkers: 120 measurement, 454 log, 217 witness, 54 select, 47 conversion and 58 details vectors, and more
 ```
 
 The files under `ref/` are the repository's own, byte for byte. The package adds only `index.js` and `cli.js`. No dependencies, Node 20 or later. Apache-2.0. By YORIAI (Yakumo Co., Ltd.). The Python twin is `pip install yoriai`.
