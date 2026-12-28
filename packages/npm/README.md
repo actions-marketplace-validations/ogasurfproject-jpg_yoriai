@@ -36,6 +36,17 @@ npx yoriai replay ministral F20    # check the signatures, fetch the model once 
 
 It ends with `PORTABLE_REPLAY_SAME 1 of 1` or says what differs. Every file it fetches has its SHA-256 in the package, and nothing is sent. It takes a few minutes and about 4 GB of free memory; Gemma 4 E2B needs Node 24. The same in a browser, with nothing to install: [replay.yoriai-ai.com](https://replay.yoriai-ai.com).
 
+## You do not have to take Google's word alone
+
+Who says which program ran in that machine? Google does, with a signature. So the same program ran again, and that time Intel's service looked at the machine and signed. One command checks both records, each against the root certificate of the company that signed it, and compares all 180 answers:
+
+```
+npx yoriai vouchers        # under 3 MB to fetch, no model
+npx yoriai vouchers F20    # and shows this answer under both
+```
+
+It ends with `TWO_VOUCHERS_SAME 180 of 180` or says which answers differ. What is left to trust is in [`records/attested-judge-4/`](https://github.com/ogasurfproject-jpg/yoriai/tree/main/records/attested-judge-4): Intel's processor, Google's data center and its image of the locked machine, and one of the two services.
+
 ## Check a small piece of one
 
 One of those answers is also cut into 13,153 pieces: the numbers between the steps of its calculation are written down, and every piece can be done again on its own, without the model.

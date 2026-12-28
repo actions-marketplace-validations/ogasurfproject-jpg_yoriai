@@ -29,7 +29,7 @@ PYTHON = (sorted("python/" + os.path.basename(p) for p in glob.glob(os.path.join
                    for p in glob.glob(os.path.join(ROOT, "records", "witnessed-council-20261204", "**", "*"), recursive=True)
                    if os.path.isfile(p)))
 NPM = ["js/measure.js", "js/log.js", "js/witness.js", "js/enclave.js", "js/select.js", "js/convert.js", "js/yoriai_tdx.js", "js/x509ct.js", "js/enclave_fetch.js", "js/enclave_answer.js", "js/attested_judge.js", "js/package.json",
-       "portable/judge.mjs", "portable/weights.mjs", "portable/repeat.mjs", "portable/signed_answers.json",
+       "portable/judge.mjs", "portable/weights.mjs", "portable/repeat.mjs", "portable/signed_answers.json", "portable/vouchers.mjs", "portable/two_vouchers.json",
        "pieces/pieces.mjs", "pieces/marks.mjs", "pieces/remote.mjs", "pieces/modules/yoriai-piece.mjs", "pieces/modules/yoriai-piece.wasm",
        "records/pieces-1/answer.json", "records/pieces-1/plan.json", "records/pieces-1/leaves.bin",
        "vectors/check_js.mjs", "vectors/check_log_js.mjs", "vectors/check_log_witness_js.mjs", "vectors/check_witness_js.mjs", "vectors/check_select_js.mjs",
