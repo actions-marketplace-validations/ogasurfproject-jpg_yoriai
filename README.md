@@ -255,7 +255,7 @@ What people have done is marked on a map everybody sees. A mark carries a result
 
 This is about whether an answer is the model's, not whether it is right. As a council these four are weak: they held 1.626, 2.067 and 1.951 voters' worth of independent judgement, and their majority was right on 59%, 53% and 57% of the questions.
 
-Google still has to be trusted, for its token, and the publisher, for what went into the file. How the records are made: [`ATTESTED_JUDGE.md`](ATTESTED_JUDGE.md).
+For which program ran, one of these judges no longer rests on Google's word alone. On 2026-12-28 the same image ran twice: Google's service vouched for one boot, Intel's for the other, and all 180 answers are the same in both, in every bit ([`records/attested-judge-4/`](records/attested-judge-4/)). For the other records of this section Google still has to be trusted, for its token. For all of them the hardware has to be, and the publisher, for what went into the file. How the records are made: [`ATTESTED_JUDGE.md`](ATTESTED_JUDGE.md).
 
 ## Recompute Issue 1 yourself
 
@@ -335,6 +335,8 @@ node vectors/check_js.mjs           # VECTORS_PASS
 
 [`CONVERT.md`](CONVERT.md) fixes how the votes are read from a promptfoo results file or an Inspect AI eval log (`yoriai-convert-v1`). [`vectors/convert-v1.json`](vectors/convert-v1.json) holds 31 cases, 8 of them errors, built from real runs of promptfoo 0.127.0 and inspect-ai 0.3.295 ([`integrations/`](integrations/) holds what made them) and from edits of them, and the same two commands run them.
 
+[`DETAILS.md`](DETAILS.md) fixes what stands beside the number (`yoriai-details-v1`): coverage per judge and per question, the questions every judge answered, the missing answers filled in both ways, every pair of judges, a 95% range from drawing the questions again, a card per judge, and the rules that ran beside them. [`vectors/details-v1.json`](vectors/details-v1.json) holds 24 inputs, 8 of them errors, and 34 files of DeepEval and promptfoo, and the same two commands run them.
+
 If you write an implementation in another language and it passes the vectors, open an issue and we will list it. Sections 9a and 9b of the spec describe the index of an issue and the comparisons with known answers.
 
 ## Issue 2 is fixed before it runs
@@ -365,6 +367,7 @@ Kohli, *Nine Judges, Two Effective Votes: Correlated Errors Undermine LLM Evalua
 | `LOG.md` | receipts and the measurement log (`yoriai-log-v1`) |
 | `SELECT.md`, `python/yoriai_select.py`, `js/select.js` | which judges to keep (`yoriai-select-v1`): every sub-panel scored, the best of each size, and a held-out check |
 | `CONVERT.md`, `python/yoriai_convert.py`, `js/convert.js` | the votes of a panel read from a promptfoo results file or an Inspect AI eval log (`yoriai-convert-v1`) |
+| `DETAILS.md`, `python/yoriai_details.py`, `js/details.js` | what stands beside the number (`yoriai-details-v1`): who answered how much, every pair of judges, a 95% range, and what missing answers can hide |
 | `integrations/` | measuring a panel run in promptfoo or Inspect AI, and the runs the conversion's vectors come from |
 | `python/yoriai_measure.py` | reference implementation (Python) |
 | `js/measure.js` | reference implementation (JavaScript), the very file that serves yoriai-ai.com |
@@ -413,6 +416,7 @@ Kohli, *Nine Judges, Two Effective Votes: Correlated Errors Undermine LLM Evalua
 | `records/attested-judge-2/` | a council of eight open-weights judges from eight makers on all 180 questions of the three sets: 8 bundles, each `VERIFIED`, the boots that are not counted, the replays on other machines, and the programs that compute the numbers |
 | `records/portable-judge-1/` | the portable judge on four kinds of machine: 48 pairs of question and model, the same bits everywhere |
 | `records/attested-judge-3/` | four small open-weights judges on all 180 questions, with the engine that any computer can repeat: 4 bundles, each `VERIFIED`, 1,488 replays on other machines, and the programs that compute the numbers |
+| `records/attested-judge-4/` | one of those judges in two boots of one image, one with Google's token and one with Intel's: 2 bundles, each `VERIFIED`, the same 180 answers in every bit |
 | `anchors/` | OpenTimestamps proofs (Bitcoin) of Issue 1's keys, definition and result, of Issue 2's questions, the people's ballot settings and commitments, and the sealed forecast of the people's answers, and of the ChaosNLI record's keys and results |
 
 The service that runs councils (choosing the models, putting the questions, collecting and signing the replies) is operated by Yakumo Co., Ltd. and is not part of this repository. Everything needed to check its output is.
@@ -443,6 +447,8 @@ ChaosNLI-MNLI の 60 組では、Kohli(2026)の聞き方にできるだけ合わ
 
 どの計算機でも同じ答えを出し直せる形も作りました(2026-12-25 と 26、[`records/attested-judge-3/`](records/attested-judge-3/))。小さい公開の AI 4 体(Ministral 3 3B、Granite 4.2 3B、Qwen3 4B、Gemma 4 E2B)が、WebAssembly で作った道具([`portable/`](portable/))を使って、隔離された機械の中で 180 問に答え、答えに 1 つずつ署名しています。GitHub の機械が、720 の答えを Linux の x86-64(Intel か AMD)と ARM で 1 回ずつ、うち 48 は Windows でも出し直し、1,488 回とも、文も、言葉を選んだ元の数字も、最後の 1 bit まで同じでした。[replay.yoriai-ai.com](https://replay.yoriai-ai.com) を開けば、自分のパソコンのブラウザーでも出し直せます。端末なら `npx yoriai replay ministral F20` の 1 行です。答えのうちの 1 つは、計算の途中の数まで書き取って 13,153 個の小さなかけらに切ってあり、[pieces.yoriai-ai.com](https://pieces.yoriai-ai.com) で、スマートフォンのブラウザーでも 1 つずつやり直して確かめられます([`pieces/`](pieces/))。種類の違う 4 台の機械(Linux の x86-64 と ARM、macOS、Windows)が、AI のファイルから書き取りをやり直し、13,153 個とも最後の 1 bit まで同じでした。端末なら `npx yoriai pieces` の 1 行で、AI のファイルなしに確かめられます。誰かがやり直したかけらには、みんなで見る地図に印が付きます。印には、かけら 1 つ分の計算をしないと出せない結果が入っていて、本当に計算したかを、ほかの誰でもやり直して確かめられます。会社の外の人が自分の端末で 1 つ確かめ、知らせてくれた数は、今は 3 件です([`VERIFIED.md`](VERIFIED.md#pieces-done-on-other-peoples-devices))。ここで分かるのは、その答えが本当にその AI の答えかどうかで、正しいかどうかではありません。この 4 体の多数決が正しかった割合は 59%、53%、57% でした。
 
+「どのプログラムが動いたか」を、Google 1 社の言葉に頼らなくてよい答えも出しました(2026-12-28、[`records/attested-judge-4/`](records/attested-judge-4/))。同じ image を 2 回起こし、片方は Google の検証の口が、もう片方は Intel の検証の口が、それぞれの署名で保証しています。180 の答えは、文も、選ばれた元の数の最後の 1 bit まで、2 つとも同じでした。Intel の処理装置と、Google の機械そのものは、まだ信じてもらうしかありません。
+
 自前の問い grounding 60(`datasets/grounding-60-en/`、CC BY 4.0)では、「答えは出典に支持されるか、支持されないか、矛盾するか」の 60 組について、問いと数え方を先に固定し、作り手の意図した答えを封じ、AI の回しと封を人の判定が始まる前に Bitcoin に刻んでから、4 社 8 体の AI(呼び出しはすべて証人つき)と Prolific の 50 人に答えさせました。1 回目で 8 体が持っていた独立した判断は 1.092 人分で、50 人から引いた人なら約 1.191 人分にあたります(8 人なら 2.296 人分)。人の多数の答えに対して、いちばん良い 1 体は 59 問中 0.983、8 体の多数決は 0.966(同票は誤りとして数えた値)でした。8 体の外し方は、問いが人にとってどれだけ難しかったかで説明できる以上にそろっていました(誤りの相関 0.699、難しさで説明できる幅は 0.588〜0.643)。誤り 17 個のうち 12 個は出典の範囲を広げた問いに集まり、そこは人と作り手の答えも分かれた所です。`python3 datasets/grounding-60-en/compute.py --check` で、署名つきの記録からすべての数字を計算し直せます。
 
 2 組目の following 60(`datasets/following-60-en/`)は、答えが与えられた 1 つの決まり(コンマを使わない、文の数をちょうどにする、大文字を使わない、語数の上限など 10 種類)を守っているかを問います。ここでは正解を誰も決めません。決まりは短いプログラムが確かめ、そのプログラムは人の判定が集まるまで封じました。問い、手順、出す数字は、AI にも人にも聞く前に [PREREGISTRATION.md](datasets/following-60-en/PREREGISTRATION.md) で固定しました。
@@ -457,7 +463,9 @@ ChaosNLI-MNLI の 60 組では、Kohli(2026)の聞き方にできるだけ合わ
 
 どの審査役を残すかも測れます(2026-12-05、`SELECT.md`、`yoriai-select-v1`)。正解の分かっている問いで、12 体までの全ての組み合わせについて、多数決の正解の数、全員がそろって外した問いの数、誤りの相関(Kish の数)を出し、大きさごとに一番よい組と同点の組の数、1 体ずつ外した時の変化、問いの半分で選んで残り半分で数えた結果を返します。grounding 60 の 1 回目では、どちらの半分で選んでも、いちばん良い 1 体が残り半分で 8 体の合議と同じかそれ以上に当たりました(59 問中 58 対 57)。この問いでは 8 体を並べても足しになっていない、ということで、実効票数 1.09 が言っていた事と同じです。これは後から見つけた事で、grounding 60 の事前登録の数字ではありません。`python3 python/yoriai_select.py votes.json`、`POST https://yoriai-ai.com/select`、MCP の道具 `select_panel` で同じ計算が回ります。
 
-promptfoo や Inspect AI で審査役を回しているなら、その結果のファイルのまま測れます(`python -m yoriai measure results.json --from promptfoo`、Inspect AI は `--from inspect`。`integrations/` と `CONVERT.md`)。
+promptfoo や Inspect AI で審査役を回しているなら、その結果のファイルのまま測れます(`python -m yoriai measure results.json --from promptfoo`、Inspect AI は `--from inspect`、DeepEval は `--from deepeval`。`integrations/` と `CONVERT.md`)。
+
+数字 1 つでは分からない事も、`--details` で横に出ます(2026-12-28、`DETAILS.md`、`yoriai-details-v1`)。審査役ごとの答えた数と落ちた数、全員が答えた問いだけの数、落ちた答えをほかの審査役と同じ・逆に埋めた時の数、2 体ずつの一致と「一緒に間違えた数」、問いを引き直した 95% の幅、審査役の名札、AI を使わない検査の合格率です。難しい問いで 1 体が動かなくなると、票が減っただけで独立して見える(作った例で 1.199 が 1.450)ので、答えが欠けている時は `--details` を付けなくても 1 行で知らせます。
 
 ブラウザでも試せます: [yoriai-ai.com/try](https://yoriai-ai.com/try)(英語)。スプレッドシートから貼った表、CSV、JSON のどれでもよく、計算はブラウザの中で、口が回すのと同じ `js/measure.js` が行います。受領証を頼まない限り、票はどこにも送りません。
 

@@ -28,10 +28,10 @@ import sys
 import urllib.error
 import urllib.request
 
-__version__ = "0.16.14"
+__version__ = "0.16.16"
 SPEC = "yoriai-measure-v2"
 BASE = "https://yoriai-ai.com"
-__all__ = ["measure", "published", "compare", "select", "from_promptfoo", "from_inspect", "from_deepeval", "verify_receipt", "verify_witness",
+__all__ = ["measure", "details", "missing_note", "beside", "published", "compare", "select", "from_promptfoo", "from_inspect", "from_deepeval", "verify_receipt", "verify_witness",
            "votes_from_rows", "read_rows", "selftest", "provenance", "REPO", "SPEC", "BASE", "__version__"]
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
@@ -251,6 +251,30 @@ def from_deepeval(source):
     model is a voter, named "<name> (<model>)"; each test case is a question, named by its name. A metric votes "pass" or
     "fail", a classifier its label; an error is no vote. Returns {"votes": ...}, the input of measure()."""
     return _ref("yoriai_convert").from_deepeval(_doc(source))
+
+
+def details(args):
+    """What stands beside the one number (yoriai-details-v1, DETAILS.md), from the input of measure(): how much each judge
+    answered and why it did not, the numbers on the questions every judge answered, the missing answers filled in both ways,
+    every pair of judges, a 95% range from drawing the questions again. args may also hold "missing" (voter -> question ->
+    reason), "judges" (voter -> card: provider, model, revision, ...) and "rules" (rule -> question -> pass, fail or null);
+    beside() reads all three from a DeepEval or promptfoo file."""
+    return _ref("yoriai_details").details(args)
+
+
+def missing_note(args):
+    """One line for people when a judge has no vote on a question that others answered, else None."""
+    return _ref("yoriai_details").missing_note(args)
+
+
+def beside(source, tool, question_var=None):
+    """The votes of a DeepEval ("deepeval") or promptfoo ("promptfoo") run together with what stands beside them: the judges
+    that ran and gave no vote, a card per judge, and the rules that no model graded. The input of details()."""
+    if tool == "deepeval":
+        return _ref("yoriai_convert").details_from_deepeval(_doc(source))
+    if tool == "promptfoo":
+        return _ref("yoriai_convert").details_from_promptfoo(_doc(source), question_var)
+    raise ValueError("beside() reads deepeval and promptfoo, not %s" % tool)
 
 
 def selftest():

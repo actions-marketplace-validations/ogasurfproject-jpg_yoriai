@@ -25,6 +25,14 @@ From the command line, with one judgement per row (`voter,question,label`):
 npx yoriai measure judgements.csv --gold gold.csv
 ```
 
+## What one number can hide
+
+```
+npx yoriai measure judgements.csv --gold gold.csv --details
+```
+
+Three judges share ten mistakes on the hard cases: 1.199 independent judgements. The third one crashes on those cases, and the same panel reads 1.450. Nothing became more independent; a judge went missing. `--details` (`details(...)`) reports who answered how much, the same numbers on the questions every judge answered, the missing answers filled in both ways (1.199 and 1.930 here), every pair of judges with the errors they share, and a 95% range from drawing the questions again. From a DeepEval or promptfoo run (`--from deepeval`, `--from promptfoo`) it also reads the failures, each judge's model and settings, and the pass rates of the checks no model made. When an answer is missing, `measure` says so on the error stream also without `--details`. The method is fixed in [`DETAILS.md`](https://github.com/ogasurfproject-jpg/yoriai/blob/main/DETAILS.md).
+
 ## Ask a signed answer again
 
 Four small open models (Ministral 3 3B, Granite 4.2 3B, Qwen3 4B, Gemma 4 E2B) answered 180 questions each inside a locked machine at Google, and the machine signed every answer. If an answer is real, your computer gives the same one, to the last bit of every number the words were chosen from:
@@ -35,6 +43,17 @@ npx yoriai replay ministral F20    # check the signatures, fetch the model once 
 ```
 
 It ends with `PORTABLE_REPLAY_SAME 1 of 1` or says what differs. Every file it fetches has its SHA-256 in the package, and nothing is sent. It takes a few minutes and about 4 GB of free memory; Gemma 4 E2B needs Node 24. The same in a browser, with nothing to install: [replay.yoriai-ai.com](https://replay.yoriai-ai.com).
+
+## You do not have to take Google's word alone
+
+Who says which program ran in that machine? Google does, with a signature. So the same program ran again, and that time Intel's service looked at the machine and signed. One command checks both records, each against the root certificate of the company that signed it, and compares all 180 answers:
+
+```
+npx yoriai vouchers        # under 3 MB to fetch, no model
+npx yoriai vouchers F20    # and shows this answer under both
+```
+
+It ends with `TWO_VOUCHERS_SAME 180 of 180` or says which answers differ. What is left to trust is in [`records/attested-judge-4/`](https://github.com/ogasurfproject-jpg/yoriai/tree/main/records/attested-judge-4): Intel's processor, Google's data center and its image of the locked machine, and one of the two services.
 
 ## Check a small piece of one
 
@@ -57,7 +76,7 @@ It checks the signed record, fetches the numbers a piece starts from and its own
 
 ```
 npx yoriai provenance   # the commit the files come from; every SHA-256 checked
-npx yoriai selftest     # the repository's own conformance checkers: 120 measurement, 454 log, 213 witness, 54 select and 47 conversion vectors
+npx yoriai selftest     # the repository's own conformance checkers: 120 measurement, 454 log, 217 witness, 54 select, 47 conversion and 58 details vectors, and more
 ```
 
 The files under `ref/` are the repository's own, byte for byte. The package adds only `index.js` and `cli.js`. No dependencies, Node 20 or later. Apache-2.0. By YORIAI (Yakumo Co., Ltd.). The Python twin is `pip install yoriai`.

@@ -1,0 +1,67 @@
+{
+ "boots": {
+  "earlier": {
+   "blocks": [
+    981555,
+    981571
+   ],
+   "boot": "8d253f0d17cd63284505b4972aff6ddf81a344af22a7f625a53941070c73950f",
+   "hardware": "GCP_INTEL_TDX",
+   "image_digest": "sha256:89bf3ad39149e51d24cb56240cca3bc805d054798924c248d8076c4123d9973a",
+   "token_from": "google",
+   "token_time": 1798205471
+  },
+  "google": {
+   "blocks": [
+    981917,
+    981935
+   ],
+   "boot": "4306ebb3efe1a3829fd582360294e4667e81064293efc2b86be47d7da519d8e5",
+   "hardware": "GCP_INTEL_TDX",
+   "image_digest": "sha256:be1c8a9677861514508c1ed2536de7e6a645c545fed19f4306394a3a49b4ca32",
+   "token_from": "google",
+   "token_time": 1798421558
+  },
+  "intel": {
+   "blocks": [
+    981917,
+    981935
+   ],
+   "boot": "095d67b4a6f5e741a8867dc35e885eb351386176cfdaa63093a76c9f02ac4b94",
+   "hardware": "INTEL_TDX",
+   "image_digest": "sha256:be1c8a9677861514508c1ed2536de7e6a645c545fed19f4306394a3a49b4ca32",
+   "token_from": "intel",
+   "token_time": 1798421600
+  }
+ },
+ "format": "yoriai-two-vouchers-results-v1",
+ "google_and_earlier": {
+  "answered_in_both": 180,
+  "not_the_same": [],
+  "questions": 180,
+  "same_logits": 180,
+  "same_request": 180,
+  "same_text": 180,
+  "same_tokens": 180
+ },
+ "google_and_intel": {
+  "answered_in_both": 180,
+  "not_the_same": [],
+  "questions": 180,
+  "same_logits": 180,
+  "same_request": 180,
+  "same_text": 180,
+  "same_tokens": 180
+ },
+ "intel_and_earlier": {
+  "answered_in_both": 180,
+  "not_the_same": [],
+  "questions": 180,
+  "same_logits": 180,
+  "same_request": 180,
+  "same_text": 180,
+  "same_tokens": 180
+ },
+ "model": "ministral-3-3b-q4_k_m",
+ "plan": "enclave/JUDGE_PLAN_5.md"
+}

@@ -11,6 +11,10 @@
                                                   or inspect log dump LOG.eval); a panel's graders are voters
   yoriai measure TEST_RUN.json --from deepeval    the judges of a DeepEval test run (results_folder or
                                                   DEEPEVAL_RESULTS_FOLDER): each metric and classifier with a model
+  yoriai measure ... --details [--judges CARDS.json]
+                                                  also what stands beside the number (yoriai-details-v1): who answered
+                                                  how much, the questions every judge answered, every pair, a 95% range,
+                                                  a card per judge, and the rules that ran beside them
   yoriai convert promptfoo|inspect|deepeval FILE [...]
                                                   the votes only, as JSON, with the question ids to key gold by
   yoriai measure ... --receipt                    measure at https://yoriai-ai.com, record it in the public log,
@@ -55,8 +59,10 @@ def _opts(argv, flags=()):
     return pos, opts
 
 
-def _from(path, opts):
+def _from(path, opts, beside=False):
     src = opts.get("--from")
+    if beside and src in ("promptfoo", "deepeval"):
+        return yoriai.beside(path, src, opts.get("--question-var"))
     if src == "promptfoo":
         return yoriai.from_promptfoo(path, opts.get("--question-var"))
     if src == "inspect":
@@ -69,7 +75,7 @@ def _from(path, opts):
 
 def _input(path, opts):
     if opts.get("--from"):
-        args = _from(path, opts)
+        args = _from(path, opts, beside=True)
     elif path.lower().endswith(".json"):
         with open(path, encoding="utf-8") as f:
             args = json.load(f)
@@ -80,16 +86,32 @@ def _input(path, opts):
         rows = yoriai.read_rows(opts["--gold"])
         args["gold"] = {str(r[opts.get("--question", "question")]): str(r[opts.get("--label", "label")])
                         for r in rows if str(r.get(opts.get("--label", "label")) or "") != ""}
+    if "--judges" in opts:
+        with open(opts["--judges"], encoding="utf-8") as f:
+            given = json.load(f)
+        have = args.get("judges") if isinstance(args.get("judges"), dict) else {}
+        args["judges"] = {**have, **{v: {**have.get(v, {}), **c} if isinstance(c, dict) else c for v, c in given.items()}} if isinstance(given, dict) else given
     return args
 
 
 def cmd_measure(argv):
-    pos, opts = _opts(argv, flags=("--receipt", "--publish"))
+    pos, opts = _opts(argv, flags=("--receipt", "--publish", "--details"))
     if len(pos) != 1:
         print(__doc__.strip())
         return 2
-    answer = yoriai.measure(_input(pos[0], opts), receipt=bool(opts.get("--receipt")), base=opts.get("--base", yoriai.BASE),
+    args = _input(pos[0], opts)
+    beside = {k: args.pop(k) for k in ("missing", "judges", "rules") if isinstance(args, dict) and k in args}
+    answer = yoriai.measure(args, receipt=bool(opts.get("--receipt")), base=opts.get("--base", yoriai.BASE),
                             publish=bool(opts.get("--publish")))
+    if "error" not in answer:
+        if opts.get("--details"):
+            answer["details"] = yoriai.details({**args, **beside})
+            if "error" in answer["details"]:
+                raise ValueError(answer["details"]["error"])
+        else:
+            note = yoriai.missing_note({**args, **beside})
+            if note:
+                print("yoriai: " + note, file=sys.stderr)
     text = json.dumps(answer, ensure_ascii=False, indent=2)
     if "--out" in opts:
         with open(opts["--out"], "w", encoding="utf-8") as f:
