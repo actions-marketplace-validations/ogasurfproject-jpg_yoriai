@@ -87,6 +87,20 @@ versions that do the same.
 `.github/workflows/portable-judge.yml`, started by hand, rebuilds the three modules, says whether they are the ones in
 `modules.sha256`, asks each model of `models.json` on Linux on x86-64, Linux on ARM, macOS on Apple silicon and Windows, and compares.
 
+## Related work
+
+Checking a model's answer by computing it again is an active field. [TOPLOC](https://arxiv.org/abs/2501.16007) keeps a short proof of
+the largest values inside the model; the checker computes them again and accepts small differences, which lets it work across
+different GPUs. [DiFR](https://arxiv.org/abs/2511.20621) fixes the random seed and measures how far the tokens are from those a
+trusted reference gives. [Cankaya](https://arxiv.org/abs/2606.00279) gets the exact bits from unmodified GPU software, by knowing
+enough about the hardware and the batches that every rounding can be done again, on the same hardware or in an emulator.
+[EigenAI](https://arxiv.org/abs/2602.00182) and [BitExact LLM](https://arxiv.org/abs/2612.14014) change the kernels or the arithmetic so
+that the bits repeat, the first on one kind of GPU, the second across accelerators and CPUs.
+
+Here the choice is another one. Nothing has to be known about the computer that gave the answer, because WebAssembly fixes every
+rounding, and the checker needs a browser or Node.js. The price is speed, and that the models are small: on 8 virtual CPUs without a
+GPU, the median answer of about 40 tokens took 17 seconds with the fastest of the four judges and 61 with the slowest.
+
 ## What this does not show
 
 - That an answer is right. A wrong answer repeats just as well.

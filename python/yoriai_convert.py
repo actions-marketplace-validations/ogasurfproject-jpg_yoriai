@@ -426,6 +426,45 @@ def _beside(sources, base, votes, gone, cards, rules):
             "judges": {names[s]: {f: t for f, t in cards[s].items() if t is not None} for s in sources}}
 
 
+# DETAILS.md section 8.1: what an error's own words say about why the verdict is missing. The first phrase found decides, in this order.
+_WHY = (
+    ("rate limit", ("rate limit", "rate limits", "rate limited", "ratelimit", "ratelimited", "too many requests", "quota", "throttle", "throttled", "throttling", "overloaded", "resource exhausted", "code 429", "status 429", "error 429", "http 429")),
+    ("timeout", ("timeout", "timeouts", "timed out", "etimedout", "deadline exceeded")),
+    ("cut off", ("length limit", "length finish", "finish reason length", "stop reason max tokens", "truncated")),
+    ("refusal", ("refusal", "refused to answer", "refused to respond", "refused to evaluate", "content filter", "content filtered", "content policy", "content management policy", "safety filter", "safety filters", "safety setting", "safety settings", "blocked by safety", "finish reason safety", "prohibited content")),
+    ("broken or empty JSON", ("invalid json", "json invalid", "valid json", "malformed json", "json decode", "extract json", "parse json", "json parse", "expecting value", "unexpected token", "unexpected end of json", "unterminated string", "empty response", "empty output", "no output")),
+    ("schema", ("validation error", "validation errors", "field required", "expected schema", "schema validation", "schema mismatch")),
+)
+_WHY_ALONE = {"429": "rate limit", "length": "cut off", "max tokens": "cut off"}
+
+
+def _error_words(text):
+    """The words of an error, lowercase, one space between them: letters and digits of ASCII, broken where a capital starts a word."""
+    text = text.split("Traceback (most recent call last)")[0]
+    out, n = [], len(text)
+    up, low = lambda c: "A" <= c <= "Z", lambda c: "a" <= c <= "z"
+    for i, c in enumerate(text):
+        if not (up(c) or low(c) or "0" <= c <= "9"):
+            out.append(" ")
+            continue
+        p = text[i - 1] if i else " "
+        if up(c) and (low(p) or "0" <= p <= "9" or (up(p) and i + 1 < n and low(text[i + 1]))):
+            out.append(" ")
+        out.append(chr(ord(c) + 32) if up(c) else c)
+    return " ".join(x for x in "".join(out).split(" ") if x)
+
+
+def error_reason(text):
+    """"error: <kind>" when the words of the error name one of the kinds of DETAILS.md section 8.1, else "error"."""
+    words = _error_words(text) if isinstance(text, str) else ""
+    if words in _WHY_ALONE:
+        return "error: " + _WHY_ALONE[words]
+    for kind, phrases in _WHY:
+        if any(" %s " % p in " %s " % words for p in phrases):
+            return "error: " + kind
+    return "error"
+
+
 def details_from_deepeval(doc):
     """from_deepeval's votes, and beside them: missing (a judge that ran on a test case and gave no vote, with the reason),
     judges (a card each: metric, model, threshold, strict_mode, as the file has them) and rules (the metrics that name no
@@ -452,7 +491,7 @@ def details_from_deepeval(doc):
         for e in _de_entries(case, "metricsData"):
             s = source(e, (("threshold", "threshold"), ("strict_mode", "strictMode")))
             if _text(e.get("error")):
-                gone.append((s, q, "error"))
+                gone.append((s, q, error_reason(e["error"])))
             elif not isinstance(e.get("success"), bool):
                 gone.append((s, q, "no verdict"))
         for e in xs if isinstance(xs, list) else []:
@@ -463,7 +502,7 @@ def details_from_deepeval(doc):
             s = source(g[0], ())
             n = sum(1 for e in g if _text(e.get("label")))
             if any(_text(e.get("error")) for e in g):
-                gone.append((s, q, "error"))
+                gone.append((s, q, error_reason(next(e["error"] for e in g if _text(e.get("error"))))))
             elif n != 1:
                 gone.append((s, q, "more than one label" if n else "no label"))
     return _beside(sources, base, votes, gone, cards, rules)
@@ -491,7 +530,7 @@ def details_from_promptfoo(doc, question_var=None):
             _card(cards, s, {"type": _pf_type(a), "metric": a.get("metric"), "provider" if script else "model": p if _text(p) else None})
             meta = c.get("metadata")
             if _obj(meta) and meta.get("graderError") is True:
-                gone.append((s, q, "error"))
+                gone.append((s, q, error_reason(c.get("reason"))))
             elif not isinstance(c.get("pass"), bool):
                 gone.append((s, q, "no verdict"))
         for c in _pf_rules(r):
@@ -680,7 +719,7 @@ def _ot_read(doc, question_attr=None, judge_attr=None, pass_at=None, scorers=Non
         lb, score = at.get("gen_ai.evaluation.score.label"), at.get("gen_ai.evaluation.score.value")
         score = None if isinstance(score, (str, bool)) or label(score) is None else score
         kind = at.get("gen_ai.evaluation.evaluator.type")
-        why = "error" if _text(at.get("error.type")) else None
+        why = error_reason(at["error.type"]) if _text(at.get("error.type")) else None
         if why is None and not _text(lb):
             if score is None:
                 why = "no verdict"

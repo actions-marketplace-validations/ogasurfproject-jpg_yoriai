@@ -3,15 +3,14 @@
 // node portable/chain_test.mjs. Nothing is fetched: the blocks and the calendar here are made up, the records are real.
 import { readFileSync } from 'node:fs';
 import * as log from '../js/log.js';
-import { Broken, chain, inBitcoin, main, numberAndEntry, sameUnderBoth, votesSigned } from './chain.mjs';
+import { Broken, chain, inBitcoin, main, numberAndEntry, proofRead, sameUnderIntel, votesSigned } from './chain.mjs';
 import { pins as answerPins } from './repeat.mjs';
-import { compare, pins as voucherPins } from './vouchers.mjs';
 
 const read = (p) => JSON.parse(readFileSync(new URL('../' + p, import.meta.url), 'utf8')), copy = (x) => structuredClone(x), bad = [], enc = (s) => new TextEncoder().encode(s);
 let refused = 0;
 const breaks = async (what, link, why, f) => { try { await f(); bad.push(`${what}: passed`); } catch (e) { if (e instanceof Broken && e.link === link && e.message.includes(why)) refused++; else bad.push(`${what}: link ${e.link}, ${e.message}`); } };
 const C = chain(), P = answerPins(), run = P.runs.find((r) => C.judges.every((j) => r.models.some((m) => m.name === j))), policy = read(run.policy.path);
-const bundles = Object.fromEntries(C.judges.map((j) => [j, read(run.models.find((m) => m.name === j).bundle.path)])), V = voucherPins(), M = C.two_vouchers;
+const bundles = Object.fromEntries(C.judges.map((j) => [j, read(run.models.find((m) => m.name === j).bundle.path)])), M = 'ministral-3-3b-q4_k_m';
 const with_ = (f) => { const c = copy(C); f(c); return c; };
 
 // links 1 and 2
@@ -32,14 +31,16 @@ const salted = cat([0xf0, 4, 1, 2, 3, 4], [0x08]), root = log.otsApply(0x08, new
 const varint = (n) => { const o = []; for (; n > 127; n = Math.floor(n / 128)) o.push((n % 128) | 128); return [...o, n]; }, HV = varint(H), CAL = 'https://alice.btc.calendar.opentimestamps.org';
 const bitcoin = [0, 0x05, 0x88, 0x96, 0x0d, 0x73, 0xd7, 0x19, 0x01, HV.length, ...HV], pending = [0, 0x83, 0xdf, 0xe3, 0x0d, 0x2e, 0xf9, 0x0c, 0x8e, CAL.length + 1, CAL.length, ...enc(CAL)];
 const done = cat(HEAD, digest, salted, bitcoin), waiting = cat(HEAD, digest, salted, pending), rootHex = log.hex(root.slice().reverse()), A = C.answer.receipt.body.after_block;
+// the block that the finished proof beside the record leads to, whose merkle root the made-up explorers below repeat
+const REAL = log.otsWalk(proofRead(C, new Uint8Array(readFileSync(new URL('../records/chain-1/proof.ots', import.meta.url))))[1]).filter(([k]) => k === 'bitcoin').sort((a, b) => a[1] - b[1])[0];
 const world = (o = {}) => async (u) => {
   const s = new URL(u), x = s.pathname;
   if (o.down?.some((d) => s.host.includes(d))) throw new Error('down');
   if (s.host === 'yoriai-ai.com') return x === `/log/anchor/${C.answer.receipt.inclusion.head.size}` ? (o.proof ? enc(JSON.stringify({ ots: log.b64(o.proof) })) : null) : null;
   if (s.host.endsWith('opentimestamps.org')) return x === `/timestamp/${log.hex(root)}` && o.ready ? Uint8Array.from(bitcoin) : null;
-  const other = o.lies === s.host, hash = { [H]: 'ab'.repeat(32), [A.height]: o.after ?? A.hash };
+  const other = o.lies === s.host, hash = { [H]: 'ab'.repeat(32), [REAL[1]]: 'ad'.repeat(32), [A.height]: o.after ?? A.hash };
   if (x.startsWith('/api/block-height/')) return enc(other ? 'cd'.repeat(32) : hash[x.split('/').pop()]);
-  return enc(JSON.stringify({ merkle_root: x.includes('ab'.repeat(32)) ? o.root ?? rootHex : '00'.repeat(32), timestamp: 1800000000 }));
+  return enc(JSON.stringify({ merkle_root: x.includes('ab'.repeat(32)) ? o.root ?? rootHex : x.includes('ad'.repeat(32)) ? o.root ?? log.hex(REAL[2].slice().reverse()) : '00'.repeat(32), timestamp: 1800000000 }));
 };
 for (const [what, get, proof] of [['a finished proof at hand', world(), done], ['the proof of the log, finished by a calendar', world({ proof: waiting, ready: true }), null], ['one explorer silent', world({ down: ['mempool'] }), done]]) {
   const b = await inBitcoin(C, get, proof); if (!b || b.height !== H || b.after.height !== A.height) bad.push(what);
@@ -68,19 +69,23 @@ const b2 = copy(bundles[M]); b2.records.pop();
 await breaks('the last record left out', 4, 'does not check', () => votesSigned(C, { ...bundles, [M]: b2 }, policy));
 
 // link 5
-const two = await compare({ google: read(V.bundles.google.path), intel: read(V.bundles.intel.path) }, read(V.policy.path)), s = sameUnderBoth(C, bundles[M], two);
-if (s.answers !== 180 || s.votes !== 60) bad.push('180 answers under both');
-await breaks('answers of another judge', 5, 'are not the ones', async () => sameUnderBoth(C, bundles[C.judges[0]], two));
-const less = { ...two, answers: { ...two.answers, intel: new Map(two.answers.intel) } }; less.answers.intel.set('F07', { ...less.answers.intel.get('F07'), numbers: 'another' });
-await breaks('one bit under Intel\'s word', 5, 'F07', async () => sameUnderBoth(C, bundles[M], less));
+const each = (k) => Object.fromEntries(C.judges.map((j) => [j, read(C.intel[j][k].path)])), I = each('bundle'), IP = each('policy'), [J0, J1] = C.judges;
+if (await sameUnderIntel(C, bundles, I, IP) !== 720) bad.push("720 answers under Google's word and under Intel's");
+await breaks("Google's record in the place of Intel's", 5, "the token is not Intel's", () => sameUnderIntel(C, bundles, { ...I, [M]: bundles[M] }, { ...IP, [M]: policy }));
+await breaks("two judges under each other's name", 5, 'is of', () => sameUnderIntel(C, bundles, { ...I, [J0]: I[J1], [J1]: I[J0] }, { ...IP, [J0]: IP[J1], [J1]: IP[J0] }));
+await breaks("a policy with another root than Intel's", 5, 'untrusted_root', () => sameUnderIntel(C, bundles, I, { ...IP, [J0]: { ...IP[J0], ita: { ...IP[J0].ita, root_pem: policy.enclave.root_pem } } }));
+await breaks('an answer of another judge', 5, 'not the same', () => sameUnderIntel(C, { ...bundles, [J0]: bundles[J1] }, I, IP));
+const b3 = copy(I[J1]), e3 = b3.exchanges[7], x3 = Buffer.from(e3.response_b64, 'base64'); x3[x3.length - 9] ^= 1; e3.response_b64 = x3.toString('base64');
+await breaks("one bit of an answer under Intel's word", 5, 'does not check', () => sameUnderIntel(C, bundles, { ...I, [J1]: b3 }, IP));
 
 // the whole program: the lines it ends in, with the pieces made up
 const lines = async (args, get, work) => { const o = []; const code = await main([...args, '--dir', new URL('..', import.meta.url).pathname + 'records/chain-1/none'], 'x', (l) => o.push(...String(l).split('\n')), get, work); return [code, o.filter((l) => /^(CHAIN_|STOP)/.test(l)).join('|')]; };
-const at = C.others[0].mark, list = (o) => async (u) => (u.startsWith('https://pieces.') ? enc(JSON.stringify({ lines: Array.from({ length: 9 }, (_, i) => (C.others.find((x) => x.mark === at + i)?.line ?? 'x') + (o ?? '\n')) })) : world({ proof: waiting })(u));
+const at = C.others[0].mark, list = (o, w) => async (u) => (u.startsWith('https://pieces.') ? enc(JSON.stringify({ lines: Array.from({ length: 9 }, (_, i) => (C.others.find((x) => x.mark === at + i)?.line ?? 'x') + (o ?? '\n')) })) : world(w)(u));
 if (P.base) for (const [what, args, get, work, code, end] of [
   ['only the records', ['--records'], async () => { throw new Error('nothing is to be asked'); }, null, 0, 'CHAIN_RECORDS_HOLD'],
-  ['all but Bitcoin', ['2'], list(), async () => 0, 3, 'CHAIN_WAITS_FOR_BITCOIN'],
-  ['a server that does not answer', ['2'], async () => { throw new Error('yoriai-ai.com: down'); }, async () => 0, 2, 'STOP: yoriai-ai.com: down'],
+  ['every link', ['2'], list(), async () => 0, 0, 'CHAIN_WHOLE'],
+  ['a block that does not hold it', ['2'], list(undefined, { root: '11'.repeat(32) }), async () => 0, 1, 'CHAIN_BROKEN at link 3'],
+  ['a server that does not answer', ['2'], async () => { throw new Error('down'); }, async () => 0, 2, 'STOP: no block explorer answered'],
   ['pieces that cannot be fetched', ['2'], list(), async () => { throw new Error('no numbers'); }, 2, 'STOP: no numbers'],
   ['a piece that differs', ['2'], list(), async (a) => (a[0] === '2' ? 1 : 0), 1, 'CHAIN_BROKEN at link 6'],
   ['a mark that does not hold', ['2'], list(), async (a) => (a[0] === '--mark' ? 1 : 0), 1, 'CHAIN_BROKEN at link 7'],

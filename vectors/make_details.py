@@ -1,7 +1,7 @@
 """Write vectors/details-v1.json from scratch, or compare it with --check: python3 vectors/make_details.py [--check]
 
-The three panels of 60 cases stand for what a reader of the DeepEval discussion asked for: three judges that answer alike, one strong
-judge beside two weaker ones that err together, and one judge that fails on part of the cases. Their answers are made up, drawn from
+The three panels of 60 cases are the ones Priyabrata Biswal proposed in the DeepEval discussion (DETAILS.md section 11): three judges that
+answer alike, one strong judge beside two weaker ones that err together, and one judge that fails on part of the cases. Their answers are made up, drawn from
 fixed texts with SHA-256, so anybody gets the same ones.
 """
 import json
@@ -99,6 +99,35 @@ DEEPEVAL = {"testCases": [
         {"name": "Exact Match", "success": True}]} for i in range(6)]}
 
 
+# What the tools and the providers' clients write when a judge gives no verdict, and what DETAILS.md section 8.1 makes of it. The first ones are
+# in the words of deepeval 4.3.7, openai 3.76.1, litellm 1.115.1, promptfoo 0.128.0, pydantic and some providers, with made-up fillings; then come
+# names that an error.type may hold; then near misses.
+ERRORS = [
+    "RateLimitError: Error code: 429 - {'error': {'message': 'Rate limit reached for gpt-x on tokens per min (TPM): Limit 30000. Please try again in 1.2s.', 'type': 'tokens', 'code': 'rate_limit_exceeded'}}",
+    "RateLimitError: Error code: 429 - {'error': {'message': 'You exceeded your current quota', 'code': 'insufficient_quota'}}",
+    "litellm.RateLimitError: AnthropicException - Overloaded", "InternalServerError: Error code: 529 - {'type': 'error', 'error': {'type': 'overloaded_error', 'message': 'Overloaded'}}",
+    "API error: 429 Too Many Requests\n{\"error\":\"slow down\"}", "ThrottlingException: An error occurred (ThrottlingException) when calling the Converse operation",
+    "ResourceExhausted: 429 RESOURCE_EXHAUSTED. Resource has been exhausted (e.g. check quota).",
+    "APITimeoutError: Request timed out.", "Timed out after 180.00s while evaluating metric. Increase DEEPEVAL_PER_TASK_TIMEOUT_SECONDS_OVERRIDE or set DEEPEVAL_LOG_STACK_TRACES=1 for full traceback.",
+    "Skipped due to case timeout.", "Request timed out after 300000 ms", "litellm.Timeout: APITimeoutError - Request timed out.", "DeadlineExceeded: 504 Deadline Exceeded",
+    "LengthFinishReasonError: Could not parse response content as the length limit was reached - CompletionUsage(completion_tokens=16)", "ValueError: the reply was truncated",
+    "ContentFilterFinishReasonError: Could not parse response content as the request was rejected by the content filter",
+    "litellm.ContentPolicyViolationError: AzureException - The response was filtered due to the prompt triggering Azure OpenAI's content management policy.",
+    "Refusal: I'm sorry, I can't help with that.", "ValueError: no candidates, finish_reason: SAFETY",
+    "ValueError: Evaluation LLM outputted an invalid JSON. Please use a better evaluation model.", "Evaluation LLM outputted an invalid JSON. Please use a better evaluation model.",
+    "ValidationError: 1 validation error for Verdict\n  Invalid JSON: EOF while parsing a value at line 1 column 0 [type=json_invalid, input_value='', input_type=str]",
+    "Could not extract JSON from llm-rubric response", "SyntaxError: Unexpected token 'S', \"Sure! Here\"... is not valid JSON", "SyntaxError: Unexpected end of JSON input",
+    "JSONDecodeError: Expecting value: line 1 column 1 (char 0)", "No output",
+    "ValidationError: 1 validation error for Verdict\nverdict\n  Field required [type=missing, input_value={'score': 1}, input_type=dict]",
+    "APIResponseValidationError: Data returned by API invalid for expected schema.",
+    "429", "rate_limit_exceeded", "openai.RateLimitError", "timeout", "TIMEOUT", "java.net.SocketTimeoutException", "content_filter", "max_tokens", "length", "json_decode_error", "ETIMEDOUT",
+    "error", "", "_OTHER", "AttributeError: 'NoneType' object has no attribute 'find'", "APIConnectionError: Connection error.", "Error: connect ECONNREFUSED 127.0.0.1:11434", "ConnectError: connection refused",
+    "BadRequestError: Error code: 400 - Unsupported parameter: 'max_tokens' is not supported with this model. Use 'max_completion_tokens' instead.",
+    "AuthenticationError: Error code: 401 - Incorrect API key provided", "MemoryError: runtime out of memory after 1429 tokens", "separate limits", "KeyError: 'x'\nTraceback (most recent call last):\n  run_sync_with_timeout(_run_case)",
+    "\u30bf\u30a4\u30e0\u30a2\u30a6\u30c8 timeout\u3002", "\U0001F600RateLimit\U0001F600", None, 429,
+]
+
+
 def build():
     cases = [{"name": n, "input": i, "expected": yd.details(i), "note": yd.missing_note(i)} for n, i in panels() + small()]
     doc = json.load(open(os.path.join(HERE, "convert-v1.json"), encoding="utf-8"))
@@ -114,8 +143,9 @@ def build():
             r["error"] = str(e)
     return {"name": "yoriai-details-v1 vectors", "method": yd.DETAILS_V1, "generated_by": "vectors/make_details.py",
             "compare": "details(input) equals expected and the note equals note, as JSON values; for a reader, what stands beside the votes of the file "
-                       "equals expected, or the error text equals error. convert_case is the index of a case of vectors/convert-v1.json",
-            "count": len(cases), "readers_count": len(readers), "cases": cases, "readers": readers}
+                       "equals expected, or the error text equals error; for an error, its reason equals reason. convert_case is the index of a case of vectors/convert-v1.json",
+            "count": len(cases), "readers_count": len(readers), "errors_count": len(ERRORS), "cases": cases, "readers": readers,
+            "errors": [{"error": x, "reason": cv.error_reason(x)} for x in ERRORS]}
 
 
 if __name__ == "__main__":
@@ -126,4 +156,4 @@ if __name__ == "__main__":
         sys.exit(0 if ok else 1)
     open(path, "w", encoding="utf-8").write(text)
     d = json.loads(text)
-    print("%d cases and %d readers, %d bytes" % (d["count"], d["readers_count"], len(text.encode())))
+    print("%d cases, %d readers and %d errors, %d bytes" % (d["count"], d["readers_count"], d["errors_count"], len(text.encode())))

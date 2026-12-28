@@ -1,7 +1,7 @@
 // Run the JavaScript details against vectors/details-v1.json (yoriai-details-v1): node vectors/check_details_js.mjs
 import { readFileSync } from "node:fs";
 import { details, missingNote } from "../js/details.js";
-import { detailsFromDeepeval, detailsFromPromptfoo, detailsFromOtel } from "../js/convert.js";
+import { detailsFromDeepeval, detailsFromPromptfoo, detailsFromOtel, errorReason } from "../js/convert.js";
 
 const canon = (v) => Array.isArray(v) ? "[" + v.map(canon).join(",") + "]"
   : v && typeof v === "object" ? "{" + Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + canon(v[k])).join(",") + "}" : JSON.stringify(v);
@@ -21,7 +21,8 @@ export async function run() {
     } catch (e) { ok = "error" in c && e.message === c.error; }
     if (!ok) bad.push("reader-" + k);
   });
-  return [doc.cases.length + doc.readers.length, bad];
+  doc.errors.forEach((c, k) => { if (errorReason(c.error) !== c.reason) bad.push("error-" + k); });
+  return [doc.cases.length + doc.readers.length + doc.errors.length, bad];
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

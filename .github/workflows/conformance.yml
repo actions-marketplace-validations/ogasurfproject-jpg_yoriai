@@ -61,7 +61,8 @@ jobs:
           python3 records/attested-judge-4/compute.py --check
           node portable/vouchers.mjs pins --check
           node portable/vouchers_test.mjs
-          if [ -f records/attested-judge-5/results.json ]; then python3 records/attested-judge-5/compute.py --check; fi
+          python3 records/attested-judge-5/compute.py --check
+          node portable/chain.mjs pins --check
           node portable/chain.mjs --records
           node portable/chain_test.mjs
       - name: The packages build from this commit and pass their own selftest

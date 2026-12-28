@@ -328,6 +328,39 @@ function beside(sources, base, votes, gone, cards, rules) {
   return { votes: votes.votes, missing: plain(missing), rules: plain(rules), judges: plain(judges) };
 }
 
+// DETAILS.md section 8.1: what an error's own words say about why the verdict is missing. The first phrase found decides, in this order.
+const WHY = [
+  ["rate limit", ["rate limit", "rate limits", "rate limited", "ratelimit", "ratelimited", "too many requests", "quota", "throttle", "throttled", "throttling", "overloaded", "resource exhausted", "code 429", "status 429", "error 429", "http 429"]],
+  ["timeout", ["timeout", "timeouts", "timed out", "etimedout", "deadline exceeded"]],
+  ["cut off", ["length limit", "length finish", "finish reason length", "stop reason max tokens", "truncated"]],
+  ["refusal", ["refusal", "refused to answer", "refused to respond", "refused to evaluate", "content filter", "content filtered", "content policy", "content management policy", "safety filter", "safety filters", "safety setting", "safety settings", "blocked by safety", "finish reason safety", "prohibited content"]],
+  ["broken or empty JSON", ["invalid json", "json invalid", "valid json", "malformed json", "json decode", "extract json", "parse json", "json parse", "expecting value", "unexpected token", "unexpected end of json", "unterminated string", "empty response", "empty output", "no output"]],
+  ["schema", ["validation error", "validation errors", "field required", "expected schema", "schema validation", "schema mismatch"]],
+];
+const WHY_ALONE = new Map([["429", "rate limit"], ["length", "cut off"], ["max tokens", "cut off"]]);
+
+// The words of an error, lowercase, one space between them: letters and digits of ASCII, broken where a capital starts a word.
+function errorWords(text) {
+  text = text.split("Traceback (most recent call last)")[0];
+  const up = (c) => c >= "A" && c <= "Z" && c.length === 1, low = (c) => c >= "a" && c <= "z" && c.length === 1, digit = (c) => c >= "0" && c <= "9" && c.length === 1;
+  let out = "";
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i], p = i ? text[i - 1] : " ";
+    if (!(up(c) || low(c) || digit(c))) { out += " "; continue; }
+    if (up(c) && (low(p) || digit(p) || (up(p) && i + 1 < text.length && low(text[i + 1])))) out += " ";
+    out += up(c) ? String.fromCharCode(c.charCodeAt(0) + 32) : c;
+  }
+  return out.split(" ").filter((x) => x).join(" ");
+}
+
+// "error: <kind>" when the words of the error name one of the kinds of DETAILS.md section 8.1, else "error".
+export function errorReason(text) {
+  const words = typeof text === "string" ? errorWords(text) : "";
+  if (WHY_ALONE.has(words)) return "error: " + WHY_ALONE.get(words);
+  for (const [kind, phrases] of WHY) if (phrases.some((p) => ` ${words} `.includes(` ${p} `))) return "error: " + kind;
+  return "error";
+}
+
 // fromDeepeval's votes, and beside them: missing (a judge that ran on a test case and gave no vote, with the reason), judges
 // (a card each: metric, model, threshold, strict_mode, as the file has them) and rules (the metrics that name no evaluation
 // model: exact match, JSON checks and the like, pass or fail per test case).
@@ -349,7 +382,7 @@ export function detailsFromDeepeval(doc) {
     };
     for (const e of deEntries(c, "metricsData")) {
       const id = source(e, [["threshold", "threshold"], ["strict_mode", "strictMode"]]);
-      if (text(e.error)) gone.push([id, q, "error"]);
+      if (text(e.error)) gone.push([id, q, errorReason(e.error)]);
       else if (typeof e.success !== "boolean") gone.push([id, q, "no verdict"]);
     }
     for (const e of Array.isArray(c.metricsData) ? c.metricsData : []) {
@@ -358,7 +391,7 @@ export function detailsFromDeepeval(doc) {
     for (const g of deGroups(c)) {
       const id = source(g[0], []);
       const n = g.filter((e) => text(e.label)).length;
-      if (g.some((e) => text(e.error))) gone.push([id, q, "error"]);
+      if (g.some((e) => text(e.error))) gone.push([id, q, errorReason(g.find((e) => text(e.error)).error)]);
       else if (n !== 1) gone.push([id, q, n ? "more than one label" : "no label"]);
     }
   }
@@ -381,7 +414,7 @@ export function detailsFromPromptfoo(doc, { questionVar = null } = {}) {
       const p = obj(a.provider) ? a.provider.id : a.provider;
       const script = text(p) && (p.includes("://") || p.startsWith("exec:") || p.startsWith("python:")); // a program or an address, not a model's name
       card(cards, id, [["type", pfType(a)], ["metric", a.metric], [script ? "provider" : "model", text(p) ? p : null]]);
-      if (obj(c.metadata) && c.metadata.graderError === true) gone.push([id, q, "error"]);
+      if (obj(c.metadata) && c.metadata.graderError === true) gone.push([id, q, errorReason(c.reason)]);
       else if (typeof c.pass !== "boolean") gone.push([id, q, "no verdict"]);
     }
     for (const c of pfRules(r)) rule(rules, ran, text(c.assertion.metric) ? c.assertion.metric : c.assertion.type, q, typeof c.pass === "boolean" ? (c.pass ? "pass" : "fail") : null);
@@ -513,7 +546,7 @@ function otRead(doc, { questionAttr = null, judgeAttr = null, passAt = null, sco
     let lb = at.get("gen_ai.evaluation.score.label"), score = at.get("gen_ai.evaluation.score.value");
     if (typeof score !== "number" || label(score) === null) score = null;
     const kind = at.get("gen_ai.evaluation.evaluator.type");
-    let why = text(at.get("error.type")) ? "error" : null;
+    let why = text(at.get("error.type")) ? errorReason(at.get("error.type")) : null;
     if (why === null && !text(lb)) {
       if (score === null) why = "no verdict";
       else if (passAt !== null) lb = score >= passAt ? "pass" : "fail";

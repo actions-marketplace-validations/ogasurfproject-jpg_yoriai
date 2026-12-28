@@ -9,7 +9,57 @@
   "ministral-3-3b-q4_k_m",
   "qwen3-4b-q4_k_m"
  ],
- "two_vouchers": "ministral-3-3b-q4_k_m",
+ "base": "https://raw.githubusercontent.com/ogasurfproject-jpg/yoriai/v0.16.20/",
+ "intel": {
+  "gemma-4-e2b-qat-q4_0": {
+   "bundle": {
+    "path": "records/attested-judge-5/bundle_gemma-4-e2b-qat-q4_0.json",
+    "size": 1291417,
+    "sha256": "626a2c8ef79adedf4e38600bd6ae159d1d89b67e5e534c218c452c5d06226548"
+   },
+   "policy": {
+    "path": "records/attested-judge-5/check_policy.json",
+    "size": 7326,
+    "sha256": "97c3b7cd0f5f9effbeb740f6888690522999551e383210592099cf496e7c2c69"
+   }
+  },
+  "granite-4.2-3b-q4_k_m": {
+   "bundle": {
+    "path": "records/attested-judge-5/bundle_granite-4.2-3b-q4_k_m.json",
+    "size": 1296219,
+    "sha256": "575d15fc5aaa8dc45175f8b787dd2c83525f62076d5de356ebe7ab61c0d686af"
+   },
+   "policy": {
+    "path": "records/attested-judge-5/check_policy.json",
+    "size": 7326,
+    "sha256": "97c3b7cd0f5f9effbeb740f6888690522999551e383210592099cf496e7c2c69"
+   }
+  },
+  "ministral-3-3b-q4_k_m": {
+   "bundle": {
+    "path": "records/attested-judge-4/bundle_intel.json",
+    "size": 1288075,
+    "sha256": "e3e8383a1d53f8c65bee784a27cd5edf3a703474f0e6e9ba46a9bdc8fd7df1a2"
+   },
+   "policy": {
+    "path": "records/attested-judge-4/check_policy.json",
+    "size": 7326,
+    "sha256": "97c3b7cd0f5f9effbeb740f6888690522999551e383210592099cf496e7c2c69"
+   }
+  },
+  "qwen3-4b-q4_k_m": {
+   "bundle": {
+    "path": "records/attested-judge-5/bundle_qwen3-4b-q4_k_m.json",
+    "size": 1279564,
+    "sha256": "673671944d331120e8c7bbeb9ced241855fe70c5dcbafaa56c09a1c978db44cc"
+   },
+   "policy": {
+    "path": "records/attested-judge-5/check_policy.json",
+    "size": 7326,
+    "sha256": "97c3b7cd0f5f9effbeb740f6888690522999551e383210592099cf496e7c2c69"
+   }
+  }
+ },
  "others": [
   {
    "mark": 8771,

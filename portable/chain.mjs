@@ -4,13 +4,14 @@
 //   node portable/chain.mjs [N]        N pieces of one answer done here, drawn here (3 when N is not given)
 //        [--dir FOLDER]                where fetched records are kept, and the finished proof of link 3 (chain-1.ots)
 //        [--records]                   only what the records themselves show: no pieces, no marks, and Bitcoin is not asked
+//   node portable/chain.mjs pins --check | --write     the files that records/chain-1/chain.json names, against those of this repository
 //
 // Every link starts from what the link before it ends in:
 //   1  the number: how many independent votes four judges hold on 60 questions, computed here from their votes
 //   2  the log: these votes and this number are what an entry of the public log committed to
 //   3  Bitcoin: the head of the log that holds the entry stands in a block, as two block explorers show it
 //   4  the votes: each one is read here from an answer that a locked machine signed, with the model's file named
-//   5  two companies: one judge gave the same answers, to the last bit, under Google's word and under Intel's
+//   5  two companies: each judge gave the same answers, to the last bit, in another machine that Intel's word names instead of Google's
 //   6  the bits: pieces of one of those answers are done again here, without the model's file
 //   7  other people: the marks that people outside our company left when they did a piece on their own device are done again here
 // The last line is CHAIN_WHOLE, or CHAIN_BROKEN with the link. A server that does not answer is neither: the program stops with
@@ -27,7 +28,7 @@ import { measure } from '../js/measure.js';
 import { votesInReply } from '../js/witness.js';
 import { main as pieces } from '../pieces/remote.mjs';
 import { pinned, pins as answerPins } from './repeat.mjs';
-import { answersOf, compare, pins as voucherPins } from './vouchers.mjs';
+import { answersOf } from './vouchers.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = dirname(HERE), SITE = 'https://yoriai-ai.com', EXPLORERS = ['https://mempool.space/api', 'https://blockstream.info/api'];
 const sha = (b) => createHash('sha256').update(b).digest('hex'), read = (p) => JSON.parse(readFileSync(join(ROOT, p), 'utf8')), day = (t) => new Date(t * 1000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
@@ -75,17 +76,21 @@ export async function block(height, get) {
 
 // 3: the head of the receipt in Bitcoin. null while the calendars have not put it in a block. proof: an OpenTimestamps proof that
 // is at hand; without one the log's own is asked for. What comes back carries the finished proof, which needs nobody's server.
+const blocksOf = (node) => log.otsWalk(node).filter(([kind]) => kind === 'bitcoin').sort((a, b) => a[1] - b[1]);
+export function proofRead(c, proof) {
+  let d, node;
+  try { [d, node] = log.otsParseFile(proof); } catch (e) { throw new Broken(3, `the proof cannot be read: ${e.message}`); }
+  must(log.hex(d) === log.hex(log.anchorDigest(c.answer.receipt.inclusion.head)), 3, 'the proof is for another head of the log');
+  return [d, node];
+}
 export async function inBitcoin(c, get, proof = null) {
-  const head = c.answer.receipt.inclusion.head, want = log.hex(log.anchorDigest(head));
+  const head = c.answer.receipt.inclusion.head;
   if (!proof) {
     const b = await get(`${SITE}/log/anchor/${head.size}`);
     if (!b) return null;
     proof = log.unb64(JSON.parse(new TextDecoder().decode(b)).ots);
   }
-  let d, node;
-  try { [d, node] = log.otsParseFile(proof); } catch (e) { throw new Broken(3, `the proof cannot be read: ${e.message}`); }
-  must(log.hex(d) === want, 3, 'the proof is for another head of the log');
-  const blocks = () => log.otsWalk(node).filter(([kind]) => kind === 'bitcoin').sort((a, b) => a[1] - b[1]);
+  const [d, node] = proofRead(c, proof), blocks = () => blocksOf(node);
   if (!blocks().length) {
     let asked = 0, silent = 0;
     await log.otsUpgrade(node, async (u) => { asked++; return get(u).catch(() => { silent++; return null; }); });
@@ -121,16 +126,34 @@ export async function votesSigned(c, bundles, policy) {
   return out;
 }
 
-// 5: the judge that ran under both companies' word gave there the answers its votes were read from
-export function sameUnderBoth(c, bundle, two) {
-  const mine = answersOf(bundle), qs = Object.keys(c.request.votes[c.two_vouchers]), a = two.answers;
-  must(!two.different.length, 5, `the two boots differ on ${two.different.join(', ')}`);
-  const other = [...mine.keys()].filter((q) => ['request', 'text', 'tokens', 'numbers'].some((p) => !mine.get(q) || mine.get(q)[p] !== a.google.get(q)?.[p] || mine.get(q)[p] !== a.intel.get(q)?.[p]));
-  must(!other.length && qs.every((q) => mine.has(q)), 5, `the answers under Google's and Intel's word are not the ones its votes were read from: ${other.join(', ')}`);
-  return { answers: mine.size, votes: qs.length };
+// 5: the machines above are named by Google's token. Each judge ran again in one that Intel's token names, and gave the same answers.
+export async function sameUnderIntel(c, bundles, intel, policies) {
+  let answers = 0;
+  for (const j of c.judges) {
+    const v = await checkBundle(intel[j], policies[j]);
+    must(v.verdict === 'VERIFIED' && v.facts.token.from === 'intel', 5, `the record of ${j} under Intel's word does not check: ${v.checks.filter(([, s]) => s === 'fail').map(([n, , d]) => `${n}: ${d}`).join('; ') || 'the token is not Intel\'s'}`);
+    must(v.facts.weights.name === j, 5, `the record under Intel's word for ${j} is of ${v.facts.weights.name}`);
+    const a = answersOf(bundles[j]), b = answersOf(intel[j]), other = [...a.keys()].filter((q) => ['request', 'text', 'tokens', 'numbers'].some((p) => !a.get(q) || a.get(q)[p] !== b.get(q)?.[p]));
+    must(!other.length && a.size === b.size, 5, `the answers of ${j} under Google's word and under Intel's are not the same: ${other.join(', ')}`);
+    answers += a.size;
+  }
+  return answers;
 }
 
+const made = () => {
+  const c = read('records/chain-1/chain.json'), pin = ({ path }) => { const b = readFileSync(join(ROOT, path)); return { path, size: b.length, sha256: sha(b) }; };
+  for (const j of c.judges) c.intel[j] = { bundle: pin(c.intel[j].bundle), policy: pin(c.intel[j].policy) };
+  return JSON.stringify(c, null, 1) + '\n';
+};
+
 export async function main(argv, cmd = 'node portable/chain.mjs', say = console.log, get = bytesOf, work = pieces) {
+  if (argv[0] === 'pins') {
+    const p = join(ROOT, 'records/chain-1/chain.json');
+    if (argv[1] === '--write') writeFileSync(p, made());
+    else if (made() !== readFileSync(p, 'utf8')) { say('CHAIN_PINS_DIFFER chain.json does not name the files of this repository'); return 1; }
+    say('CHAIN_PINNED');
+    return 0;
+  }
   const a = [...argv], i = a.indexOf('--dir'), dir = resolve(i < 0 ? join(homedir(), '.cache', 'yoriai') : a.splice(i, 2)[1] ?? (() => { throw new Error('--dir needs a value'); })());
   const k = a.indexOf('--records'), only = k >= 0 && a.splice(k, 1).length > 0, n = Number(a[0] ?? 3);
   if (a.length > 1 || !Number.isInteger(n) || n < 1) throw new Error(`usage: ${cmd} [N] [--dir FOLDER] [--records]`);
@@ -139,10 +162,14 @@ export async function main(argv, cmd = 'node portable/chain.mjs', say = console.
     const m = await numberAndEntry(c);
     say(`1  the number     ${judges.length} AI judges, ${qs} questions, ${judges.length * qs} votes: they hold ${m.effective_voters} independent votes, computed here`);
     say(`2  the log        entry ${r.index} of the public log committed to these votes and this number on ${r.body.issued_at.slice(0, 16).replace('T', ' ')} UTC; its signature and its place in the log check`);
+    const own = [join(ROOT, 'records/chain-1/proof.ots'), join(dir, 'chain-1.ots')];
     let waits = false;
-    if (only) say('3  Bitcoin        not asked (--records)');
-    else {
-      const own = [join(ROOT, 'records/chain-1/proof.ots'), join(dir, 'chain-1.ots')], at = own.find((p) => existsSync(p)), b = await inBitcoin(c, get, at ? new Uint8Array(readFileSync(at)) : null);
+    if (only) {
+      const to = blocksOf(proofRead(c, new Uint8Array(readFileSync(own[0])))[1])[0];
+      must(to, 3, 'the proof beside the record names no block');
+      say(`3  Bitcoin        the proof beside the record leads from the head of the log to block ${to[1]}; whether the block holds it was not asked (--records)`);
+    } else {
+      const at = own.find((p) => existsSync(p)), b = await inBitcoin(c, get, at ? new Uint8Array(readFileSync(at)) : null);
       waits = !b;
       if (b && !at) { mkdirSync(dir, { recursive: true }); writeFileSync(own[1], b.proof); }
       say(b ? `3  Bitcoin        made after block ${b.after.height} (${day(b.after.time)}) and before block ${b.height} (${day(b.time)}); ${b.seen.join(' and ')} ${b.seen.length > 1 ? 'agree' : 'shows it'}`
@@ -154,13 +181,14 @@ export async function main(argv, cmd = 'node portable/chain.mjs', say = console.
     const signed = await votesSigned(c, bundles, await fetched(run.policy, P.base));
     say(`4  the votes      all ${Object.values(signed).reduce((s, x) => s + x.votes, 0)} are read here from answers that ${judges.length} locked machines signed, each naming the model's file:`);
     for (const j of judges) { const y = run.models.find((z) => z.name === j); say(`                  ${y.title}, ${y.maker}: ${signed[j].votes} votes, file ${signed[j].weights.slice(0, 16)}…, boot ${signed[j].boot.slice(0, 16)}…`); }
-    const V = voucherPins(), two = await compare({ google: await fetched(V.bundles.google, V.base), intel: await fetched(V.bundles.intel, V.base) }, await fetched(V.policy, V.base));
-    const both = sameUnderBoth(c, bundles[c.two_vouchers], two);
-    say(`5  two companies  ${V.title.split(',')[0]} answered again in two more machines, one vouched for by Google and one by Intel: all ${both.answers} answers, its ${both.votes} votes here among them, are the same in every bit`);
-    const one = read('records/pieces-1/answer.json').answer;
-    must(one.bundle === run.models.find((y) => y.name === c.two_vouchers).bundle.path && Object.hasOwn(c.request.votes[c.two_vouchers], one.item), 6, 'the answer in pieces is not one of these votes');
-    if (only) { say(`6  the bits       not done (--records); the vote on ${one.item} is the one in pieces\n7  other people   not done (--records)\n\nCHAIN_RECORDS_HOLD ${m.effective_voters}: links 1, 2, 4 and 5`); return 0; }
-    say(`6  the bits       its vote on ${one.item}, "${c.request.votes[c.two_vouchers][one.item]}", is cut into pieces. ${n} of them, drawn on this computer:\n`);
+    const intel = {}, policies = {};
+    for (const j of judges) { intel[j] = await fetched(c.intel[j].bundle, c.base); policies[j] = await fetched(c.intel[j].policy, c.base); }
+    const both = await sameUnderIntel(c, bundles, intel, policies);
+    say(`5  two companies  Google signed which program ran in those machines. The same ${judges.length} judges answered again in ${judges.length} machines that Intel vouches for: all ${both} answers, the ${judges.length * qs} votes here among them, are the same in every bit`);
+    const one = read('records/pieces-1/answer.json').answer, cut = judges.find((j) => run.models.find((y) => y.name === j).bundle.path === one.bundle);
+    must(cut && Object.hasOwn(c.request.votes[cut], one.item), 6, 'the answer in pieces is not one of these votes');
+    if (only) { say(`6  the bits       not done (--records); the vote of ${run.models.find((y) => y.name === cut).title} on ${one.item} is the one in pieces\n7  other people   not done (--records)\n\nCHAIN_RECORDS_HOLD ${m.effective_voters}: links 1, 2, 4 and 5`); return 0; }
+    say(`6  the bits       the answer behind the vote of ${run.models.find((y) => y.name === cut).title} on ${one.item}, "${c.request.votes[cut][one.item]}", is cut into pieces. ${n} of them, drawn on this computer:\n`);
     must(await work([String(n), '--dir', dir], cmd) === 0, 6, 'a piece done here is not the recorded one');
     say(`\n7  other people   ${c.others.length} people outside our company did a piece on their own device and told us. Their marks, done again here:\n`);
     must(await work([...c.others.flatMap((x) => ['--mark', String(x.mark)]), '--dir', dir], cmd) === 0, 7, 'a mark does not hold what its piece gives');

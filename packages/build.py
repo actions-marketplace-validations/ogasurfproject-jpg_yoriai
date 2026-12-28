@@ -32,7 +32,7 @@ NPM = ["js/measure.js", "js/log.js", "js/witness.js", "js/enclave.js", "js/selec
        "portable/judge.mjs", "portable/weights.mjs", "portable/repeat.mjs", "portable/signed_answers.json", "portable/vouchers.mjs", "portable/two_vouchers.json", "portable/chain.mjs",
        "pieces/pieces.mjs", "pieces/marks.mjs", "pieces/remote.mjs", "pieces/modules/yoriai-piece.mjs", "pieces/modules/yoriai-piece.wasm",
        "records/pieces-1/answer.json", "records/pieces-1/plan.json", "records/pieces-1/leaves.bin",
-       "records/chain-1/chain.json", "records/chain-1/request.json", "records/chain-1/answer.json",
+       "records/chain-1/chain.json", "records/chain-1/request.json", "records/chain-1/answer.json", "records/chain-1/proof.ots",
        "vectors/check_js.mjs", "vectors/check_log_js.mjs", "vectors/check_log_witness_js.mjs", "vectors/check_witness_js.mjs", "vectors/check_select_js.mjs",
        "vectors/check_convert_js.mjs", "vectors/check_details_js.mjs", "vectors/check_tdx_js.mjs", "vectors/check_enclave_fetch_js.mjs", "vectors/check_attested_judge_js.mjs", "vectors/check_log_entries_js.mjs", "vectors/check_enclave_answer_js.mjs", "vectors/check_enclave_votes_js.mjs", "vectors/check_log_cosign_js.mjs", "vectors/tdx_shared_js.mjs"]
 
