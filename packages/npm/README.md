@@ -99,6 +99,7 @@ npx yoriai council --new > question.json     # a question to start from: twelve 
 npx yoriai council question.json             # ask; writes council-<fingerprint>.json
 npx yoriai council question.json --expect 64DIGITS   # count again: the record somebody else has?
 npx yoriai council --check RECORD.json --draw 5      # five answers of somebody else's record, drawn here, asked again
+npx yoriai council part qwen3 question.json q2.json --share 2/6   # many items: one judge's second share of six; council join makes the record
 ```
 
 The record is a function of the question. Whoever puts the same question to the same judges, on whatever computer, gets the same file, byte for byte. Each judge is asked every item twice, the second time with the options turned, and has no vote where its answer turns with them; an option is decided when more than half of all judges voted for it, and otherwise the record says `no decision`. [`COUNCIL.md`](https://github.com/ogasurfproject-jpg/yoriai/blob/main/COUNCIL.md) has the form, and [`records/council-1/`](https://github.com/ogasurfproject-jpg/yoriai/tree/main/records/council-1) the first one: the same record on three kinds of machine, seven of twelve disputes decided, six of them rightly.

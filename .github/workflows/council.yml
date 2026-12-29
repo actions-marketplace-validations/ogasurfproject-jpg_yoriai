@@ -79,6 +79,8 @@ jobs:
         with:
           node-version: 24.24.0
       - run: node portable/council.mjs part "$JUDGE" "$QUESTION" part.json --dir work --share "$SHARE/$(node -p 'JSON.parse(process.env.LIST).length')"
+      - if: matrix.share == 1 && matrix.runner == 'ubuntu-24.04'
+        run: node portable/council.mjs marks "$JUDGE" --dir work
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: part-${{ matrix.runner }}-${{ matrix.judge }}-${{ matrix.share }}

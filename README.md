@@ -349,6 +349,8 @@ node vectors/check_js.mjs           # VECTORS_PASS
 
 [`DETAILS.md`](DETAILS.md) fixes what stands beside the number (`yoriai-details-v1`): coverage per judge and per question, the questions every judge answered, the missing answers filled in both ways, every pair of judges, a 95% range from drawing the questions again, a card per judge, and the rules that ran beside them. [`vectors/details-v1.json`](vectors/details-v1.json) holds 24 inputs, 8 of them errors, and 71 files of DeepEval, promptfoo and OpenTelemetry, and the same two commands run them.
 
+[`COUNCIL.md`](COUNCIL.md) fixes the council anybody can count again (`yoriai-council-v1`): the question, the bytes every judge is sent, how a vote is read, and every byte of the record. [`vectors/council-v1.json`](vectors/council-v1.json) holds 251 cases, 155 questions, 47 sets of made-up answers and 49 files that say they are records, and the same two commands run them, on two programs of which the second was first written from the page alone.
+
 If you write an implementation in another language and it passes the vectors, open an issue and we will list it. Sections 9a and 9b of the spec describe the index of an issue and the comparisons with known answers.
 
 ## Issue 2 is fixed before it runs

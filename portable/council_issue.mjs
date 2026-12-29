@@ -20,7 +20,7 @@ export function fromIssue(body) {
   if (at.some((x, i) => i && x.from < at[i - 1].to)) throw new Error('the parts of the form are not in their order');
   const end = text.lastIndexOf('\n### Before you send it\n');        // the box that was ticked comes last
   at.forEach((x, i) => { const v = text.slice(x.to, at[i + 1]?.from ?? (end > x.to ? end : undefined)).trim(); got[FIELDS[x.k]] = v === '_No response_' ? '' : v; });
-  const options = got.options.split('\n').filter((l) => l.trim()).map((l) => { const m = /^\s*([a-z][a-z0-9_]{0,31})\s*:\s*(.+?)\s*$/.exec(l); if (!m) throw new Error('an option is one line: a short id in small letters, a colon, and what it means'); return [m[1], m[2]]; });
+  const options = got.options.split('\n').filter((l) => l.trim()).map((l) => { const m = /^([a-z][a-z0-9_]{0,31})[ \t]*:(.*)$/.exec(l.trim()); if (!m || !m[2].trim()) throw new Error('an option is one line: a short id in small letters, a colon, and what it means'); return [m[1], m[2].trim()]; });
   if (new Set(options.map(([k]) => k)).size !== options.length) throw new Error('an option id is there twice');
   const items = got.items.split(/\n[ \t]*-{3,}[ \t]*\n/).map((s) => s.trim()).filter(Boolean); if (items.length > 20) throw new Error('at most 20 items in one issue');
   return questionOf({ format: 'yoriai-council-question-v1', question: got.question, purpose: got.purpose, options: Object.fromEntries(options), items: items.map((t, n) => ({ id: `Q${String(n + 1).padStart(2, '0')}`, text: t })) });
@@ -28,14 +28,15 @@ export function fromIssue(body) {
 
 export function answerOf(raw, url) {
   const r = JSON.parse(raw), print = createHash('sha256').update(raw).digest('hex'), id = (x) => { if (!/^[A-Za-z0-9_.-]{1,64}$/.test(x)) throw new Error('not an id'); return '`' + x + '`'; }, n = (x) => { if (!Number.isInteger(x)) throw new Error('not a number'); return String(x); };
+  const sha64 = (x) => { if (!/^[0-9a-f]{64}$/.test(x)) throw new Error('not a fingerprint'); return x; };
   if (!/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/actions\/runs\/\d+$/.test(url)) throw new Error('not the address of a run');
   const o = Object.keys(r.question.options);
   return [`${n(r.judges.length)} open judges answered, each without seeing the others, and each asked twice with the options turned the second time.`, '',
     `| Item | Decision | ${o.map(id).join(' | ')} | no vote |`, `|---|---|${o.map(() => '---|').join('')}---|`,
     ...r.decisions.map((d) => `| ${id(d.item)} | ${d.decision === null ? 'no decision' : `**${id(d.decision)}**`} | ${o.map((k) => n(d.count[k])).join(' | ')} | ${n(d.no_vote)} |`), '',
     `An option is decided when more than half of all judges voted for it. The judges are small models and err: ${r.judges.map((j) => id(j.name)).join(', ')}.`, '',
-    'The fingerprint of the record:', '', '```', print, '```', '',
-    `The record, with every answer and its reason, is the file \`record\` of [this run](${url}). Do not believe us: save its \`question.json\` and count again. Whoever puts the same question to the same judges gets the same fingerprint ([how](https://github.com/ogasurfproject-jpg/yoriai/blob/main/COUNCIL.md)).`, ''].join('\n');
+    'The fingerprint of the record:', '', '```', print, '```', '', 'The fingerprint of the question that was asked:', '', '```', sha64(r.question_sha256), '```', '',
+    `The record, with every answer and its reason, is the file \`record\` of [this run](${url}). Do not believe us: save its \`question.json\` and count again. What was asked is in that file, also if the text of this issue is changed later. Whoever puts the same question to the same judges gets the same fingerprint ([how](https://github.com/ogasurfproject-jpg/yoriai/blob/main/COUNCIL.md)).`, ''].join('\n');
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

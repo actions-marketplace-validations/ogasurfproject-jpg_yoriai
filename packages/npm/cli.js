@@ -27,6 +27,7 @@ yoriai council QUESTION.json                  put a question of your own to four
               [--expect SHA256]               wherever it is asked, so anybody can count the votes again (COUNCIL.md; about 10 GB of models, fetched once)
               [--only JUDGE,...] [--judges FILE] [--out FILE] [--votes FILE] [--threads N] [--dir FOLDER]
 yoriai council --check RECORD.json [--draw N] count the votes in a record of somebody else, and ask N of its answers again (2)
+yoriai council part JUDGE QUESTION.json FILE [--share K/N], then council join QUESTION.json FILE...   divide the work among computers: the same record
 yoriai council --new                          a question file to start from
 yoriai selftest                               the repository's conformance checkers, on this package's files
 yoriai provenance                             the commit the files come from, and every SHA-256 checked

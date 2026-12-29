@@ -44,6 +44,14 @@ yoriai measure judgements.csv --gold gold.csv --details
 
 Three judges share ten mistakes on the hard cases: 1.199 independent judgements. The third one crashes on those cases, and the same panel reads 1.450. Nothing became more independent; a judge went missing. `--details` (`yoriai.details(...)`) reports who answered how much, the same numbers on the questions every judge answered, the missing answers filled in both ways (1.199 and 1.930 here), every pair of judges with the errors they share, and a 95% range from drawing the questions again. From a DeepEval or promptfoo run (`--from deepeval`, `--from promptfoo`) it also reads the failures, each judge's model and settings, and the pass rates of the checks no model made. When an answer is missing, `measure` says so on the error stream also without `--details`. The method is fixed in [`DETAILS.md`](https://github.com/ogasurfproject-jpg/yoriai/blob/main/DETAILS.md).
 
+## Count a council's votes again
+
+`npx yoriai council` (the npm package) puts a question to four open judges, and its record is the same file wherever the same question is asked. This package counts such a record with a program of its own, from the judges' answers alone: every vote, every decision, every byte ([`COUNCIL.md`](https://github.com/ogasurfproject-jpg/yoriai/blob/main/COUNCIL.md)).
+
+```
+yoriai council council-f8aac008475b7739.json    # ends with COUNCIL_COUNTED and the record's fingerprint, or says what does not fit
+```
+
 ## Nothing leaves your machine unless you ask
 
 `yoriai.measure(...)` runs the reference implementation in the package. `yoriai.measure(..., receipt=True)` and `yoriai measure ... --receipt` send the input to https://yoriai-ai.com, which measures it with the same code, records salted hashes of the input and the answer in a public append-only log (yoriai-log-v1, a Merkle tree like Certificate Transparency, its heads timestamped in Bitcoin), and returns a signed receipt. The package then checks the receipt itself: the signature against the log key it pins, the inclusion proof, the input and answer the receipt commits to, and the answer computed again; when the input has witness records, also the service's report on them, computed again with the attestors and enclaves the package pins (WITNESS.md section 13). Anyone holding the receipt can check it later with `yoriai verify-receipt`.
@@ -52,7 +60,7 @@ Three judges share ten mistakes on the hard cases: 1.199 independent judgements.
 
 ```
 yoriai provenance   # the commit the files come from; every SHA-256 checked
-yoriai selftest     # the repository's own conformance checkers: 123 measurement, 455 log, 234 witness, 56 select, 84 conversion and 95 details vectors, and more
+yoriai selftest     # the repository's own conformance checkers: 123 measurement, 455 log, 234 witness, 56 select, 84 conversion, 95 details and 251 council vectors, and more
 ```
 
 The files under `yoriai/_repo` are the repository's own, byte for byte: the reference implementation, the conformance vectors and their checkers, the pinned log key and attestor addresses, and the three specifications. The package adds only `yoriai/__init__.py` and `yoriai/__main__.py`.
