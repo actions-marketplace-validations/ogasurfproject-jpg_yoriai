@@ -11,7 +11,8 @@
 //   2  the log: these votes and this number are what an entry of the public log committed to
 //   3  Bitcoin: the head of the log that holds the entry stands in a block, as two block explorers show it
 //   4  the votes: each one is read here from an answer that a locked machine signed, with the model's file named
-//   5  two companies: each judge gave the same answers, to the last bit, in another machine that Intel's word names instead of Google's
+//   5  three companies: each judge gave the same answers, to the last bit, in a machine that Intel's word names instead of Google's, and
+//      in one that no such word names: a processor of AMD's, in Microsoft's cloud, reported by itself what it ran
 //   6  the bits: pieces of one of those answers are done again here, without the model's file
 //   7  other people: the marks that people outside our company left when they did a piece on their own device are done again here
 // The last line is CHAIN_WHOLE, or CHAIN_BROKEN with the link. A server that does not answer is neither: the program stops with
@@ -126,15 +127,17 @@ export async function votesSigned(c, bundles, policy) {
   return out;
 }
 
-// 5: the machines above are named by Google's token. Each judge ran again in one that Intel's token names, and gave the same answers.
-export async function sameUnderIntel(c, bundles, intel, policies) {
+// 5: the machines above are named by Google's token. Each judge ran again in one that Intel's token names (who: 'intel'), and in one whose
+// AMD processor signed the report itself (who: 'amd'), and gave the same answers.
+export const WORD = { intel: 'Intel', amd: 'AMD' };
+export async function sameUnder(who, c, bundles, other, policies) {
   let answers = 0;
   for (const j of c.judges) {
-    const v = await checkBundle(intel[j], policies[j]);
-    must(v.verdict === 'VERIFIED' && v.facts.token.from === 'intel', 5, `the record of ${j} under Intel's word does not check: ${v.checks.filter(([, s]) => s === 'fail').map(([n, , d]) => `${n}: ${d}`).join('; ') || 'the token is not Intel\'s'}`);
-    must(v.facts.weights.name === j, 5, `the record under Intel's word for ${j} is of ${v.facts.weights.name}`);
-    const a = answersOf(bundles[j]), b = answersOf(intel[j]), other = [...a.keys()].filter((q) => ['request', 'text', 'tokens', 'numbers'].some((p) => !a.get(q) || a.get(q)[p] !== b.get(q)?.[p]));
-    must(!other.length && a.size === b.size, 5, `the answers of ${j} under Google's word and under Intel's are not the same: ${other.join(', ')}`);
+    const v = await checkBundle(other[j], policies[j]);
+    must(v.verdict === 'VERIFIED' && v.facts.token.from === who, 5, `the record of ${j} under ${WORD[who]}'s word does not check: ${v.checks.filter(([, s]) => s === 'fail').map(([n, , d]) => `${n}: ${d}`).join('; ') || `the word is not ${WORD[who]}'s`}`);
+    must(v.facts.weights.name === j, 5, `the record under ${WORD[who]}'s word for ${j} is of ${v.facts.weights.name}`);
+    const a = answersOf(bundles[j]), b = answersOf(other[j]), not = [...a.keys()].filter((q) => ['request', 'text', 'tokens', 'numbers'].some((p) => !a.get(q) || a.get(q)[p] !== b.get(q)?.[p]));
+    must(!not.length && a.size === b.size, 5, `the answers of ${j} under Google's word and under ${WORD[who]}'s are not the same: ${not.join(', ')}`);
     answers += a.size;
   }
   return answers;
@@ -142,7 +145,7 @@ export async function sameUnderIntel(c, bundles, intel, policies) {
 
 const made = () => {
   const c = read('records/chain-1/chain.json'), pin = ({ path }) => { const b = readFileSync(join(ROOT, path)); return { path, size: b.length, sha256: sha(b) }; };
-  for (const j of c.judges) c.intel[j] = { bundle: pin(c.intel[j].bundle), policy: pin(c.intel[j].policy) };
+  for (const who of Object.keys(WORD)) for (const j of c.judges) c[who][j] = { bundle: pin(c[who][j].bundle), policy: pin(c[who][j].policy) };
   return JSON.stringify(c, null, 1) + '\n';
 };
 
@@ -181,10 +184,14 @@ export async function main(argv, cmd = 'node portable/chain.mjs', say = console.
     const signed = await votesSigned(c, bundles, await fetched(run.policy, P.base));
     say(`4  the votes      all ${Object.values(signed).reduce((s, x) => s + x.votes, 0)} are read here from answers that ${judges.length} locked machines signed, each naming the model's file:`);
     for (const j of judges) { const y = run.models.find((z) => z.name === j); say(`                  ${y.title}, ${y.maker}: ${signed[j].votes} votes, file ${signed[j].weights.slice(0, 16)}…, boot ${signed[j].boot.slice(0, 16)}…`); }
-    const intel = {}, policies = {};
-    for (const j of judges) { intel[j] = await fetched(c.intel[j].bundle, c.base); policies[j] = await fetched(c.intel[j].policy, c.base); }
-    const both = await sameUnderIntel(c, bundles, intel, policies);
-    say(`5  two companies  Google signed which program ran in those machines. The same ${judges.length} judges answered again in ${judges.length} machines that Intel vouches for: all ${both} answers, the ${judges.length * qs} votes here among them, are the same in every bit`);
+    const again = {};
+    for (const who of Object.keys(WORD)) {
+      const other = {}, policies = {};
+      for (const j of judges) { other[j] = await fetched(c[who][j].bundle, c.base); policies[j] = await fetched(c[who][j].policy, c.base); }
+      again[who] = await sameUnder(who, c, bundles, other, policies);
+    }
+    must(again.intel === again.amd, 5, 'the machines did not answer the same number of questions');
+    say(`5  whose word     Google signed which program ran in those machines. The same ${judges.length} judges answered again in ${judges.length} machines that Intel vouches for, and in ${judges.length} in Microsoft's cloud whose AMD processors signed it themselves: all ${again.amd} answers, the ${judges.length * qs} votes here among them, are the same in every bit under all three`);
     const one = read('records/pieces-1/answer.json').answer, cut = judges.find((j) => run.models.find((y) => y.name === j).bundle.path === one.bundle);
     must(cut && Object.hasOwn(c.request.votes[cut], one.item), 6, 'the answer in pieces is not one of these votes');
     if (only) { say(`6  the bits       not done (--records); the vote of ${run.models.find((y) => y.name === cut).title} on ${one.item} is the one in pieces\n7  other people   not done (--records)\n\nCHAIN_RECORDS_HOLD ${m.effective_voters}: links 1, 2, 4 and 5`); return 0; }

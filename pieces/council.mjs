@@ -30,13 +30,13 @@ export function answers (root = ROOT) {
   })
 }
 
-const run = (say, ...x) => new Promise((resolve) => {
+export const run = (say, ...x) => new Promise((resolve) => {
   const t = Date.now(), p = spawn(process.execPath, x, { stdio: ['ignore', 'pipe', 'pipe'] }); let out = '', err = ''; p.stdout.on('data', (d) => { out += d }); p.stderr.on('data', (d) => { err = (err + d).slice(-2000) })
   // a program that stops says why in the line of its error, above the places it came from
   p.on('close', (code) => { const l = err.trim().split('\n'), why = l.findLast((s) => /^\w*Error: /.test(s)) ?? l.slice(-3).join(' | '); if (code) say(why); resolve({ code, why, last: out.trim().split('\n').at(-1), seconds: Math.round((Date.now() - t) / 100) / 10 }) })
 })
 // the numbers in parts that a host takes: a table is never cut in two
-function parts (plan, file) {
+export function parts (plan, file) {
   const cut = [{ at: 0, bytes: 0 }]; for (const t of plan.tables) { const n = t.n * t.D * t.size; if (cut.at(-1).bytes && cut.at(-1).bytes + n > PART) cut.push({ at: t.byte, bytes: 0 }); cut.at(-1).bytes += n }
   const f = openSync(file, 'r'), buf = Buffer.alloc(1 << 24), whole = createHash('sha256')
   for (const c of cut) { const h = createHash('sha256'); for (let k = 0; k < c.bytes;) { const n = readSync(f, buf, 0, Math.min(buf.length, c.bytes - k), c.at + k); if (!n) throw new Error('the numbers end too early'); h.update(buf.subarray(0, n)); whole.update(buf.subarray(0, n)); k += n } c.sha256 = h.digest('hex') }

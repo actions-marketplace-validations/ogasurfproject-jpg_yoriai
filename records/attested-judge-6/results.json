@@ -1,0 +1,175 @@
+{
+ "amd_and": {
+  "google": {
+   "gemma-4-e2b-qat-q4_0": {
+    "answered_in_both": 180,
+    "not_the_same": [],
+    "questions": 180,
+    "same_logits": 180,
+    "same_request": 180,
+    "same_text": 180,
+    "same_tokens": 180
+   },
+   "granite-4.2-3b-q4_k_m": {
+    "answered_in_both": 180,
+    "not_the_same": [],
+    "questions": 180,
+    "same_logits": 180,
+    "same_request": 180,
+    "same_text": 180,
+    "same_tokens": 180
+   },
+   "ministral-3-3b-q4_k_m": {
+    "answered_in_both": 180,
+    "not_the_same": [],
+    "questions": 180,
+    "same_logits": 180,
+    "same_request": 180,
+    "same_text": 180,
+    "same_tokens": 180
+   },
+   "qwen3-4b-q4_k_m": {
+    "answered_in_both": 180,
+    "not_the_same": [],
+    "questions": 180,
+    "same_logits": 180,
+    "same_request": 180,
+    "same_text": 180,
+    "same_tokens": 180
+   }
+  },
+  "intel": {
+   "gemma-4-e2b-qat-q4_0": {
+    "answered_in_both": 180,
+    "not_the_same": [],
+    "questions": 180,
+    "same_logits": 180,
+    "same_request": 180,
+    "same_text": 180,
+    "same_tokens": 180
+   },
+   "granite-4.2-3b-q4_k_m": {
+    "answered_in_both": 180,
+    "not_the_same": [],
+    "questions": 180,
+    "same_logits": 180,
+    "same_request": 180,
+    "same_text": 180,
+    "same_tokens": 180
+   },
+   "ministral-3-3b-q4_k_m": {
+    "answered_in_both": 180,
+    "not_the_same": [],
+    "questions": 180,
+    "same_logits": 180,
+    "same_request": 180,
+    "same_text": 180,
+    "same_tokens": 180
+   },
+   "qwen3-4b-q4_k_m": {
+    "answered_in_both": 180,
+    "not_the_same": [],
+    "questions": 180,
+    "same_logits": 180,
+    "same_request": 180,
+    "same_text": 180,
+    "same_tokens": 180
+   }
+  }
+ },
+ "boots": {
+  "gemma-4-e2b-qat-q4_0": {
+   "blocks": [
+    982087,
+    982100
+   ],
+   "boot": "3d0b416fcc3e5eb09978d1fb5afffd9bfddd964418154c1feea405afd2d2b472",
+   "chip": "fbd888d9c727eec4",
+   "firmware": "581c00000000000c",
+   "from": "amd",
+   "hardware": "AMD_SEV_SNP",
+   "image_digest": "sha256:3a3946debae435884eabf3ff9d27094fe0c97fcd9ab7d21f5241ea6675cb1420",
+   "processor": "genoa",
+   "rules": "b4610dc049cae7385b120e30946894d72d19bfc3fc9c587974ce77c11ca78151",
+   "rules_kind": "infra",
+   "threads": 4,
+   "virtual_machine": {
+    "feed": "ContainerPlat-AMD-UVM",
+    "svn": 104
+   }
+  },
+  "granite-4.2-3b-q4_k_m": {
+   "blocks": [
+    982087,
+    982102
+   ],
+   "boot": "45c0899180e32f4e83522cac427779aa96c58d553be2ca3a3d288966a0e712ed",
+   "chip": "885089ff9562897c",
+   "firmware": "581b00000000000a",
+   "from": "amd",
+   "hardware": "AMD_SEV_SNP",
+   "image_digest": "sha256:3a3946debae435884eabf3ff9d27094fe0c97fcd9ab7d21f5241ea6675cb1420",
+   "processor": "genoa",
+   "rules": "48c097956d8eff7e756cb61d8e26a660c2dc95874c58eb7ad88bbfe9d6d1c515",
+   "rules_kind": "infra",
+   "threads": 7,
+   "virtual_machine": {
+    "feed": "ContainerPlat-AMD-UVM",
+    "svn": 104
+   }
+  },
+  "ministral-3-3b-q4_k_m": {
+   "blocks": [
+    982087,
+    982101
+   ],
+   "boot": "e4ef591e27306a9364cfac609299c54b38c407ef0dfda148b6a44c2b1be649c6",
+   "chip": "62dcab09015ed7ae",
+   "firmware": "581c00000000000c",
+   "from": "amd",
+   "hardware": "AMD_SEV_SNP",
+   "image_digest": "sha256:3a3946debae435884eabf3ff9d27094fe0c97fcd9ab7d21f5241ea6675cb1420",
+   "processor": "genoa",
+   "rules": "ef708c3539fdf92e3b7cbac9bd2d8b2c821891df3c37f1a0a0116a402a380225",
+   "rules_kind": "infra",
+   "threads": 7,
+   "virtual_machine": {
+    "feed": "ContainerPlat-AMD-UVM",
+    "svn": 104
+   }
+  },
+  "qwen3-4b-q4_k_m": {
+   "blocks": [
+    982087,
+    982124
+   ],
+   "boot": "086e6e9cba33f07267deb33a77e351fbd5fd28efcbc23ccc7ab7fe31ceaf2c3c",
+   "chip": "48ffd938c318f5d2",
+   "firmware": "581c00000000000c",
+   "from": "amd",
+   "hardware": "AMD_SEV_SNP",
+   "image_digest": "sha256:3a3946debae435884eabf3ff9d27094fe0c97fcd9ab7d21f5241ea6675cb1420",
+   "processor": "genoa",
+   "rules": "af898b0794bad82e13fae275a3f6f194e17dc99dff61dcc7bd39a1732a193b9d",
+   "rules_kind": "infra",
+   "threads": 4,
+   "virtual_machine": {
+    "feed": "ContainerPlat-AMD-UVM",
+    "svn": 104
+   }
+  }
+ },
+ "format": "yoriai-amd-boots-results-v1",
+ "plan": "enclave/JUDGE_PLAN_7.md",
+ "votes_under_amd": {
+  "effective_voters": "2.067",
+  "published": "2.067",
+  "same_as_the_request": {
+   "gemma-4-e2b-qat-q4_0": 60,
+   "granite-4.2-3b-q4_k_m": 60,
+   "ministral-3-3b-q4_k_m": 60,
+   "qwen3-4b-q4_k_m": 60
+  },
+  "set": "following-60-en"
+ }
+}

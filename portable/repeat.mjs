@@ -84,7 +84,7 @@ export async function pinned(p, base, dir, say) {
 }
 
 // The file of weights, hashed in full every time it is used.
-async function weightsOf(w, file, say) {
+export async function weightsOf(w, file, say) {
   if (!existsSync(file)) {
     mkdirSync(dirname(file), { recursive: true });
     say(`weights: fetching ${gb(w.size)} from the publisher, once: ${w.url}`);
@@ -98,7 +98,7 @@ async function weightsOf(w, file, say) {
 }
 
 // The module's two files side by side under the names judge.mjs opens them by.
-function moduleDir(files, kind, dir) {
+export function moduleDir(files, kind, dir) {
   const [js, wasm] = files.map(([at]) => at);
   if (dirname(js) === dirname(wasm) && js.endsWith(`yoriai-judge-${kind}.mjs`) && !js.startsWith(dir)) return dirname(js);
   const to = join(dir, 'modules-' + sha(Buffer.concat(files.map(([, b]) => b))).slice(0, 16));
@@ -131,7 +131,7 @@ function pick(P, name) {
 }
 
 // The engine holds this thread until it has the whole answer, so another one counts the seconds on a terminal.
-async function clock() {
+export async function clock() {
   if (!process.stderr.isTTY) return async () => {};
   const w = new Worker(`const { writeSync } = require('node:fs'), t = Date.now(); setInterval(() => { try { writeSync(2, '\\r  asking, ' + Math.round((Date.now() - t) / 1000) + ' s ') } catch {} }, 1000)`, { eval: true });
   await once(w, 'online');

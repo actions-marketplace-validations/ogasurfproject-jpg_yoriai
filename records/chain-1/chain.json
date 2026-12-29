@@ -9,7 +9,7 @@
   "ministral-3-3b-q4_k_m",
   "qwen3-4b-q4_k_m"
  ],
- "base": "https://raw.githubusercontent.com/ogasurfproject-jpg/yoriai/v0.16.20/",
+ "base": "https://raw.githubusercontent.com/ogasurfproject-jpg/yoriai/v0.16.21/",
  "intel": {
   "gemma-4-e2b-qat-q4_0": {
    "bundle": {
@@ -57,6 +57,56 @@
     "path": "records/attested-judge-5/check_policy.json",
     "size": 7326,
     "sha256": "97c3b7cd0f5f9effbeb740f6888690522999551e383210592099cf496e7c2c69"
+   }
+  }
+ },
+ "amd": {
+  "gemma-4-e2b-qat-q4_0": {
+   "bundle": {
+    "path": "records/attested-judge-6/bundle_gemma-4-e2b-qat-q4_0.json",
+    "size": 1315594,
+    "sha256": "0abebb9b1028adb051203b270529eedf483c6b802c01475944f2a04830094745"
+   },
+   "policy": {
+    "path": "records/attested-judge-6/check_policy.json",
+    "size": 6811,
+    "sha256": "e832e22814273ba8ac61dc9d41a0632d5cc9e9f69dab706bf9b6282d6aa70917"
+   }
+  },
+  "granite-4.2-3b-q4_k_m": {
+   "bundle": {
+    "path": "records/attested-judge-6/bundle_granite-4.2-3b-q4_k_m.json",
+    "size": 1320421,
+    "sha256": "b6769f6ca2c3b90749a81c309fedc43242762cbead800ca265f34ed99117a002"
+   },
+   "policy": {
+    "path": "records/attested-judge-6/check_policy.json",
+    "size": 6811,
+    "sha256": "e832e22814273ba8ac61dc9d41a0632d5cc9e9f69dab706bf9b6282d6aa70917"
+   }
+  },
+  "ministral-3-3b-q4_k_m": {
+   "bundle": {
+    "path": "records/attested-judge-6/bundle_ministral-3-3b-q4_k_m.json",
+    "size": 1312247,
+    "sha256": "15b775c30bee9a48484b6995f00642683b56a795aa69ecde175a928bdc28af57"
+   },
+   "policy": {
+    "path": "records/attested-judge-6/check_policy.json",
+    "size": 6811,
+    "sha256": "e832e22814273ba8ac61dc9d41a0632d5cc9e9f69dab706bf9b6282d6aa70917"
+   }
+  },
+  "qwen3-4b-q4_k_m": {
+   "bundle": {
+    "path": "records/attested-judge-6/bundle_qwen3-4b-q4_k_m.json",
+    "size": 1303908,
+    "sha256": "6cc70ff3dc922f725af8c95ac0d37f968786e847d955b14a597a7194e628e32f"
+   },
+   "policy": {
+    "path": "records/attested-judge-6/check_policy.json",
+    "size": 6811,
+    "sha256": "e832e22814273ba8ac61dc9d41a0632d5cc9e9f69dab706bf9b6282d6aa70917"
    }
   }
  },

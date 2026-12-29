@@ -32,6 +32,11 @@
                                                   check a receipt of the public log (the repository's own checker)
   yoriai verify-witness RECORD.json [--request REQUEST.json] [--live]
                                                   check a witnessed model call (yoriai-witness-v1)
+  yoriai council RECORD.json [--question QUESTION.json]
+                                                  count the votes in the record of a council again (yoriai-council-v1):
+                                                  every vote, decision and byte from the judges' answers in it. The judges
+                                                  themselves are asked by the npm package (npx yoriai council)
+  yoriai council --fingerprint QUESTION.json      the fingerprint of a question file
   yoriai selftest                                 the repository's conformance checkers, on this package's files
   yoriai provenance                               the commit the files come from, and every SHA-256 checked
   yoriai version
@@ -186,6 +191,8 @@ def main(argv=None):
             return yoriai._ref("yoriai_log").cmd_verify(rest)
         if cmd == "verify-witness" and rest:
             return yoriai._ref("yoriai_witness").main(["check"] + rest)
+        if cmd == "council" and rest:
+            return yoriai._ref("yoriai_council").main(rest)
         if cmd == "selftest":
             ok, out = yoriai.selftest()
             print(out)

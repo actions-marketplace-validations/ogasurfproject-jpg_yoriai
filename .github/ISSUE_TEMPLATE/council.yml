@@ -1,0 +1,52 @@
+name: Ask the council
+description: Put a question of your own to four open AI judges. Anybody can count their votes again.
+title: "Council: "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Four small open models from Mistral AI, IBM, Alibaba and Google answer, each without seeing the others. Everything you write here is public, and so is the answer. Please leave out names and anything private. The judges err; do not leave a decision about a person to them.
+
+        After one of us has looked at it, GitHub's machines ask the judges, which takes about half an hour for five items and up to two hours for twenty. The answer comes as a comment.
+  - type: input
+    id: question
+    attributes:
+      label: Question
+      placeholder: Was the rule kept?
+    validations:
+      required: true
+  - type: textarea
+    id: purpose
+    attributes:
+      label: How to judge
+      description: What counts and what does not. You can leave it empty.
+  - type: textarea
+    id: options
+    attributes:
+      label: Options
+      description: "2 to 8, one on each line: a short id in small letters, a colon, and what it means."
+      value: |
+        kept: What happened keeps the rule as it is written.
+        broken: What happened breaks the rule as it is written.
+    validations:
+      required: true
+  - type: textarea
+    id: items
+    attributes:
+      label: Items
+      description: What is to be decided. Up to 20; put a line with three dashes between two items.
+      placeholder: |
+        Rule: A book may be kept for at most 21 days.
+        What happened: Ben borrowed a book on 1 March and brought it back on 25 March.
+        ---
+        Rule: ...
+    validations:
+      required: true
+  - type: checkboxes
+    id: ok
+    attributes:
+      label: Before you send it
+      options:
+        - label: It holds no names of private people and nothing confidential.
+          required: true

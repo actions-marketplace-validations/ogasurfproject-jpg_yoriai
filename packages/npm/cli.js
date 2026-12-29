@@ -23,6 +23,12 @@ yoriai pieces [N] [--piece ID] [--end]        do N small pieces of a signed answ
 yoriai pieces [N] --marks | --mark NUMBER     do marks again that others left on that map: N drawn here, or this one
 yoriai chain [N] [--records] [--dir FOLDER]   one number about four judges followed to the bits: the votes, the log, Bitcoin, the signed answers,
               two companies' word, N pieces of one answer (3), and the marks of people outside our company
+yoriai council QUESTION.json                  put a question of your own to four open judges on this computer; the record is the same file, byte for byte,
+              [--expect SHA256]               wherever it is asked, so anybody can count the votes again (COUNCIL.md; about 10 GB of models, fetched once)
+              [--only JUDGE,...] [--judges FILE] [--out FILE] [--votes FILE] [--threads N] [--dir FOLDER]
+yoriai council --check RECORD.json [--draw N] count the votes in a record of somebody else, and ask N of its answers again (2)
+yoriai council part JUDGE QUESTION.json FILE [--share K/N], then council join QUESTION.json FILE...   divide the work among computers: the same record
+yoriai council --new                          a question file to start from
 yoriai selftest                               the repository's conformance checkers, on this package's files
 yoriai provenance                             the commit the files come from, and every SHA-256 checked
 yoriai version
@@ -150,6 +156,7 @@ async function main(argv) {
   }
   if (cmd === "replay") return (await import("./ref/portable/repeat.mjs")).main(rest, "npx yoriai replay");
   if (cmd === "vouchers") return (await import("./ref/portable/vouchers.mjs")).main(rest, "npx yoriai vouchers");
+  if (cmd === "council") return (await import("./ref/portable/council.mjs")).main(rest, "npx yoriai council");
   if (cmd === "chain") return (await import("./ref/portable/chain.mjs")).main(rest, "npx yoriai chain");
   if (cmd === "pieces") return (await import("./ref/pieces/remote.mjs")).main(rest, "npx yoriai pieces");
   if (cmd === "selftest") {
