@@ -7,6 +7,7 @@
 import { canonical, checkSig } from './log.js'
 import { summary, verifyItaToken, verifyToken } from './enclave.js'
 import { verifyEvidenceForToken } from './yoriai_tdx.js'
+import { verifySnp } from './yoriai_snp.js'
 import { b64, checkHeader, hex, MAX_TARGET, sha256, unb64 } from './x509ct.js'
 
 export const FORMAT = 'yoriai-attested-judge-v1'
@@ -14,6 +15,7 @@ export const BUNDLE_FORMAT = 'yoriai-attested-judge-bundle-v1'
 export const JOB_FORMAT = 'yoriai-judge-job-v1'
 export const NONCE_PREFIX = 'yoriai_keyset:'
 export const WEIGHTS_NONCE_PREFIX = 'yoriai_weights:'
+export const BLOCK_NONCE_PREFIX = 'yoriai_block:'
 export const KEM_SUITE = 'X25519-HKDF-SHA256-ChaCha20Poly1305'
 export const ZERO = '0'.repeat(64)
 export const SLACK = 7200
@@ -38,7 +40,8 @@ export function outputText (bytes) {
 }
 
 // policy: { enclave: {root_pem, image_digests, hardware, audience}, ita: {root_pem, issuer, hardware} (optional: Intel Trust
-//   Authority, for a boot whose token came from there; the images and the audience are the enclave's), intel: {root_der_b64, collateral} | null,
+//   Authority, for a boot whose token came from there; the images and the audience are the enclave's), snp: {roots, vm, policies: [{sha256,
+//   image_digest}]} (optional: for a boot on an AMD processor, whose own report stands in place of a token, WITNESS.md section 16), intel: {root_der_b64, collateral} | null,
 //   evidence_required, models: [{name, size, sha256}], generation: {request, max_tokens_cap} | null, max_target,
 //   jobs: [{name, sha256}] (optional: when present, a job must be one of them) }
 export async function checkBundle (bundle, policy) {
@@ -77,17 +80,30 @@ async function checkInner (bundle, policy, state) {
   const w = isObj(boot.body.weights) ? boot.body.weights : {}
   facts.boot = boot.boot
 
-  // 2. attestation: one token over the keyset, in a pinned image: Google's (gcp), or Intel Trust Authority's (ita: {report, x5c})
+  // 2. attestation: one token over the keyset, in a pinned image: Google's (gcp), or Intel Trust Authority's (ita: {report, x5c}); or the
+  //    report that an AMD processor signed (snp), which carries no time of its own and names the newest Bitcoin block instead
   const att = isObj(bundle.attestation) ? bundle.attestation : {}
   let payload = null; let nonces = []
   {
     const errs = []
     if (!isObj(ks) || typeof ks.sign !== 'string' || typeof ks.kem !== 'string' || ks.suite !== FORMAT || ks.kem_suite !== KEM_SUITE) errs.push('the boot record has no keyset')
     else if (keysetHash(ks) !== boot.boot) errs.push('the boot id is not the hash of the keyset')
-    const intel = att.ita !== undefined
-    const token = intel ? (isObj(att.ita) ? att.ita.report : null) : att.gcp
-    if (intel && att.gcp !== undefined) errs.push('two tokens')
+    const intel = att.ita !== undefined; const amd = att.snp !== undefined
+    const token = amd ? (isObj(att.snp) ? att.snp.report : null) : intel ? (isObj(att.ita) ? att.ita.report : null) : att.gcp
+    if ([att.gcp, att.ita, att.snp].filter((x) => x !== undefined).length > 1) errs.push('two tokens')
     else if (typeof token !== 'string') errs.push('no token')
+    else if (amd && !isObj(policy.snp)) errs.push('a report of an AMD processor, which the policy does not name')
+    else if (amd) {
+      if (!isObj(boot.body.attestation) || boot.body.attestation.token_sha256 !== shaHex(enc.encode(token))) errs.push('the token is not the one the boot record names')
+      const bl = boot.body.block; const c = blockOk(bl) ? checkHeader(bl, maxTarget) : { ok: false }
+      const v = verifySnp(att.snp, att.nonces, policy.snp, c.ok ? c.time : 0)
+      errs.push(...v.reasons)
+      nonces = Array.isArray(att.nonces) ? att.nonces : []
+      if (!nonces.includes(NONCE_PREFIX + boot.boot)) errs.push('nonce_does_not_name_the_keyset')
+      if (!c.ok || !nonces.includes(BLOCK_NONCE_PREFIX + bl.hash)) errs.push('nonce_does_not_name_the_block')
+      facts.token = { iat: c.ok ? c.time : null, hwmodel: v.facts.hwmodel ?? null, image_digest: v.facts.policy?.image_digest ?? null, from: 'amd' }
+      facts.snp = v.facts
+    }
     else if (intel && !isObj(policy.ita)) errs.push('a token of Intel Trust Authority, which the policy does not name')
     else {
       if (!isObj(boot.body.attestation) || boot.body.attestation.token_sha256 !== shaHex(enc.encode(token))) errs.push('the token is not the one the boot record names')
@@ -110,13 +126,14 @@ async function checkInner (bundle, policy, state) {
       facts.token = { iat: Number.isSafeInteger(s.iat) ? s.iat : null, hwmodel: s.hwmodel, image_digest: s.image_digest, from: intel ? 'intel' : 'google' }
     }
     const u = [...new Set(errs)]
-    add('attestation', u.length ? 'fail' : 'pass', u.length ? u.join(', ') : `${intel ? 'Intel Trust Authority' : 'Google'}'s token names keyset ${boot.boot.slice(0, 16)} in pinned image ${facts.token.image_digest}`)
+    add('attestation', u.length ? 'fail' : 'pass', u.length ? u.join(', ') : amd ? `the report of AMD's processor names keyset ${boot.boot.slice(0, 16)} in pinned image ${facts.token.image_digest}` : `${intel ? 'Intel Trust Authority' : 'Google'}'s token names keyset ${boot.boot.slice(0, 16)} in pinned image ${facts.token.image_digest}`)
   }
 
   // 3. evidence: the raw TDX quote to Intel's root (WITNESS.md section 13), when present
   {
     const named = isObj(boot.body.attestation) ? boot.body.attestation.evidence_sha256 : null
-    if (!isObj(att.evidence)) add('evidence', policy.evidence_required ? 'fail' : 'skip', policy.evidence_required ? 'no raw evidence, and the policy requires it' : 'no raw evidence')
+    if (att.snp !== undefined) add('evidence', 'skip', 'the report is the raw evidence')
+    else if (!isObj(att.evidence)) add('evidence', policy.evidence_required ? 'fail' : 'skip', policy.evidence_required ? 'no raw evidence, and the policy requires it' : 'no raw evidence')
     else if (named !== shaHex(canonical(att.evidence))) add('evidence', 'fail', 'the evidence is not the one the boot record names')
     else if (!policy.intel || !payload) add('evidence', 'fail', 'no Intel root in the policy, or no token to bind the evidence to')
     else {

@@ -55,10 +55,13 @@ print("python enclave votes: %d of %d vectors match" % (ev_total - len(ev_bad), 
 import check_log_cosign_python  # noqa: E402  a witness that cosigns by hand (LOG.md section 11)
 lc_total, lc_bad = check_log_cosign_python.run()
 print("python log cosign: %d of %d vectors match" % (lc_total - len(lc_bad), lc_total))
+import check_snp_python  # noqa: E402  the report of an AMD processor (WITNESS.md section 16)
+sn_total, sn_bad = check_snp_python.run()
+print("python snp: %d of %d vectors match" % (sn_total - len(sn_bad), sn_total))
 import yoriai_verify  # noqa: E402  the witnessed council record, checked from end to end
 rec_ok = yoriai_verify.verify_dir(os.path.join(HERE, "..", "records", "witnessed-council-20261204", "publish"), quiet=True,
                                   attestors_file=os.path.join(HERE, "..", "witness", "attestors.json"))
 print("python record: records/witnessed-council-20261204 %s" % ("verifies" if rec_ok else "DOES NOT VERIFY"))
-failed = bad or log_bad or lw_bad or wit_bad or sel_bad or con_bad or det_bad or le_bad or tdx_bad or ef_bad or aj_bad or ea_bad or ev_bad or lc_bad or not rec_ok
-print("VECTORS_PASS" if not failed else "VECTORS_FAIL %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s" % (bad[:10], log_bad[:10], lw_bad[:10], wit_bad[:10], sel_bad[:10], con_bad[:10], det_bad[:10], le_bad[:10], tdx_bad[:10], ef_bad[:10], aj_bad[:10], ea_bad[:10], ev_bad[:10], lc_bad[:10], "" if rec_ok else "record"))
+failed = bad or log_bad or lw_bad or wit_bad or sel_bad or con_bad or det_bad or le_bad or tdx_bad or ef_bad or aj_bad or ea_bad or ev_bad or lc_bad or sn_bad or not rec_ok
+print("VECTORS_PASS" if not failed else "VECTORS_FAIL %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s" % (bad[:10], log_bad[:10], lw_bad[:10], wit_bad[:10], sel_bad[:10], con_bad[:10], det_bad[:10], le_bad[:10], tdx_bad[:10], ef_bad[:10], aj_bad[:10], ea_bad[:10], ev_bad[:10], lc_bad[:10], sn_bad[:10], "" if rec_ok else "record"))
 sys.exit(1 if failed else 0)

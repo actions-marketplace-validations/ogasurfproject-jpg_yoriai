@@ -20,7 +20,8 @@ def run():
             ok = "error" in c and str(e) == c["error"]
         if not ok:
             bad.append("reader-%d" % k)
-    return len(doc["cases"]) + len(doc["readers"]), bad
+    bad += ["error-%d" % k for k, c in enumerate(doc["errors"]) if cv.error_reason(c["error"]) != c["reason"]]
+    return len(doc["cases"]) + len(doc["readers"]) + len(doc["errors"]), bad
 
 
 if __name__ == "__main__":

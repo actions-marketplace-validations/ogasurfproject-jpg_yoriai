@@ -1,0 +1,131 @@
+{
+ "boots": {
+  "gemma-4-e2b-qat-q4_0": {
+   "google": {
+    "blocks": [
+     981555,
+     981559
+    ],
+    "boot": "1ed3096463e1e047e790139dd608588b895d5c6e1dfcbe7b1739fa478c5c8924",
+    "hardware": "GCP_INTEL_TDX",
+    "image_digest": "sha256:89bf3ad39149e51d24cb56240cca3bc805d054798924c248d8076c4123d9973a",
+    "token_from": "google",
+    "token_time": 1798205523
+   },
+   "intel": {
+    "blocks": [
+     982022,
+     982028
+    ],
+    "boot": "cb91f563e28bb051187d6e8c9ef02cac798ef620aa23f86223cd2cc7ae00a527",
+    "hardware": "INTEL_TDX",
+    "image_digest": "sha256:be1c8a9677861514508c1ed2536de7e6a645c545fed19f4306394a3a49b4ca32",
+    "token_from": "intel",
+    "token_time": 1798471990
+   }
+  },
+  "granite-4.2-3b-q4_k_m": {
+   "google": {
+    "blocks": [
+     981555,
+     981572
+    ],
+    "boot": "3da4ec7566d4e44e3c85cd61935fe1260ac4932f0676de4b170c6a4bbf041f5f",
+    "hardware": "GCP_INTEL_TDX",
+    "image_digest": "sha256:89bf3ad39149e51d24cb56240cca3bc805d054798924c248d8076c4123d9973a",
+    "token_from": "google",
+    "token_time": 1798205451
+   },
+   "intel": {
+    "blocks": [
+     982022,
+     982043
+    ],
+    "boot": "54c8298e0239311ef2766a51e1a8d4c20cad6d953bebcabe0cc9a7a159d1cf36",
+    "hardware": "INTEL_TDX",
+    "image_digest": "sha256:be1c8a9677861514508c1ed2536de7e6a645c545fed19f4306394a3a49b4ca32",
+    "token_from": "intel",
+    "token_time": 1798471758
+   }
+  },
+  "ministral-3-3b-q4_k_m": {
+   "intel": {
+    "blocks": [
+     981917,
+     981935
+    ],
+    "boot": "095d67b4a6f5e741a8867dc35e885eb351386176cfdaa63093a76c9f02ac4b94",
+    "hardware": "INTEL_TDX",
+    "image_digest": "sha256:be1c8a9677861514508c1ed2536de7e6a645c545fed19f4306394a3a49b4ca32",
+    "token_from": "intel",
+    "token_time": 1798421600
+   }
+  },
+  "qwen3-4b-q4_k_m": {
+   "google": {
+    "blocks": [
+     981555,
+     981575
+    ],
+    "boot": "e862882034df4a7d2ed7ee9a8da9d123d748510229c68fc339e17ef755277fb8",
+    "hardware": "GCP_INTEL_TDX",
+    "image_digest": "sha256:89bf3ad39149e51d24cb56240cca3bc805d054798924c248d8076c4123d9973a",
+    "token_from": "google",
+    "token_time": 1798205609
+   },
+   "intel": {
+    "blocks": [
+     982022,
+     982046
+    ],
+    "boot": "18712bbb4311244cdaad3ae110cb35d03e8e73ddbb57712f6e6fdbccbb2b6c3d",
+    "hardware": "INTEL_TDX",
+    "image_digest": "sha256:be1c8a9677861514508c1ed2536de7e6a645c545fed19f4306394a3a49b4ca32",
+    "token_from": "intel",
+    "token_time": 1798471758
+   }
+  }
+ },
+ "format": "yoriai-intel-boots-results-v1",
+ "intel_and_google": {
+  "gemma-4-e2b-qat-q4_0": {
+   "answered_in_both": 180,
+   "not_the_same": [],
+   "questions": 180,
+   "same_logits": 180,
+   "same_request": 180,
+   "same_text": 180,
+   "same_tokens": 180
+  },
+  "granite-4.2-3b-q4_k_m": {
+   "answered_in_both": 180,
+   "not_the_same": [],
+   "questions": 180,
+   "same_logits": 180,
+   "same_request": 180,
+   "same_text": 180,
+   "same_tokens": 180
+  },
+  "qwen3-4b-q4_k_m": {
+   "answered_in_both": 180,
+   "not_the_same": [],
+   "questions": 180,
+   "same_logits": 180,
+   "same_request": 180,
+   "same_text": 180,
+   "same_tokens": 180
+  }
+ },
+ "plan": "enclave/JUDGE_PLAN_6.md",
+ "votes_under_intel": {
+  "effective_voters": "2.067",
+  "published": "2.067",
+  "same_as_the_request": {
+   "gemma-4-e2b-qat-q4_0": 60,
+   "granite-4.2-3b-q4_k_m": 60,
+   "ministral-3-3b-q4_k_m": 60,
+   "qwen3-4b-q4_k_m": 60
+  },
+  "set": "following-60-en"
+ }
+}

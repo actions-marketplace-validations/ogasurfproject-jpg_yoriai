@@ -143,6 +143,7 @@
       "flash_attn": "off"
     }
   },
+  "amd": { "port": 8080, "hours_at_most": 10, "hours_after_the_end": 3 },
   "portable": {
     "binary": "node",
     "script": "/app/portable/serve.mjs",

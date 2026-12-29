@@ -2,22 +2,24 @@
 // YORIAI attested judge (yoriai-attested-judge-v1): the program that runs inside Confidential Space, fetches a
 // model's open weights from their publisher, checks their SHA-256 against the value fixed in the image's policy, starts
 // a llama.cpp server on them (llama-server, or the portable judge of ../../portable), and answers through it with a fixed,
-// greedy generation setting. Google's token, or Intel Trust Authority's (and the raw TDX evidence), is asked for over the boot's keys AND the weights'
-// SHA-256, and every answer is signed into the per-boot hash chain of the shared skeleton (../core). Written new for YORIAI (Yakumo Co., Ltd.); no code of attestor-core or
+// greedy generation setting. Google's token, or Intel Trust Authority's (and the raw TDX evidence), or in a confidential container of
+// Azure the report of its AMD processor, is asked for over the boot's keys AND the weights' SHA-256, and every answer is signed into the per-boot hash chain of the shared skeleton (../core). Written new for YORIAI (Yakumo Co., Ltd.); no code of attestor-core or
 // REMORA. Shared skeleton: ../core/enclave_core.mjs (Boot, Launcher, Chain, canonicalBytes).
 import { createHash } from 'node:crypto'
 import { chmodSync, createWriteStream, mkdirSync, readFileSync, rmSync, statSync } from 'node:fs'
 import http from 'node:http'
+import { availableParallelism } from 'node:os'
 import { dirname, join } from 'node:path'
 import { spawn } from 'node:child_process'
 import { Boot, Chain, canonicalBytes, recordHash, sha256hex, ZERO } from '../core/enclave_core.mjs'
 import { newestBlock } from '../fetch/fetch_enclave.mjs'
 
-export const VERSION = '0.4.0'
+export const VERSION = '0.5.0'
 export const FORMAT = 'yoriai-attested-judge-v1'
 export const BUNDLE_FORMAT = 'yoriai-attested-judge-bundle-v1'
 export const JOB_FORMAT = 'yoriai-judge-job-v1'
 export const WEIGHTS_NONCE_PREFIX = 'yoriai_weights:' // 15 + 64 = 79 bytes, next to the 78-byte keyset nonce
+export const BLOCK_NONCE_PREFIX = 'yoriai_block:' // only for a processor's report, which carries no time: the newest Bitcoin block
 // What a client may send for one answer. Everything that shapes sampling is fixed by the enclave, not by the client.
 const CLIENT_KEYS = ['id', 'messages', 'max_tokens']
 const MAX_MESSAGES_BYTES = 256 * 1024
@@ -76,7 +78,7 @@ export function engineOf (policy, model) {
     const got = sha256hex(readFileSync(join(p.dir, `yoriai-judge-${model.module}.${ext}`)))
     if (got !== want) throw new Error(`the ${ext} file of the module ${model.module} is ${got}, the policy pins ${want}`)
   }
-  const s = p.server
+  const n = availableParallelism(); const m = n > 4 ? n - 1 : n; const s = { ...p.server, threads: Math.min(p.server.threads, m), threads_batch: Math.min(p.server.threads_batch, m) } // a smaller machine gets fewer; the bits do not depend on it
   return { binary: p.binary === 'node' ? process.execPath : p.binary, // the Node.js this program itself runs on
     args: (weights, port) => [p.script, '-m', weights, '--host', '127.0.0.1', '--port', String(port), '-t', String(s.threads), '-tb', String(s.threads_batch), '-c', String(s.ctx_size),
       '-b', String(s.batch_size), '-ub', String(s.ubatch_size), '-np', '1', '--no-cont-batching', '--no-cache-prompt', '-fa', s.flash_attn, '--module', model.module, '--dir', p.dir],
@@ -150,13 +152,14 @@ class JudgeChain extends Chain {
 
 // ---------- the app ----------
 // tokenFrom: whose token names this boot, 'google' (the default) or 'intel' (Intel Trust Authority, which the launcher asks only in a VM
-//   started with Intel as its verifier). The operator chooses it; the bundle carries the token, so a reader sees which it was.
+//   started with Intel as its verifier), or 'amd' (no token: the report of the AMD processor itself, ../core/snp.mjs). The operator
+//   chooses it; the bundle carries it, so a reader sees which it was.
 // policy (baked into the image): {audience, ita_certs, explorers, block_refresh_s, models: [{name, url, size, sha256}],
 //   llama: {binary, server: {...}}, portable: {binary, script, dir, commit, modules: {<kind>: {wasm_sha256, js_sha256}}, server: {...}},
 //   generation: {request: {...}, max_tokens_cap}}. A model with engine "portable" and a module runs on the portable judge.
 export class JudgeEnclave {
   constructor ({ launcher, policy, modelName, weightsPath, llamaPort = 8091, testSeed = null, tokenFrom = 'google' }) {
-    if (tokenFrom !== 'google' && tokenFrom !== 'intel') throw new Error('the token is from google or intel')
+    if (!['google', 'intel', 'amd'].includes(tokenFrom)) throw new Error('the token is from google or intel, or the report from amd')
     Object.assign(this, { launcher, policy, modelName, weightsPath, llamaPort, testSeed, tokenFrom })
     this.lock = Promise.resolve()
     this.lastBlock = null; this.lastBlockAt = 0
@@ -199,10 +202,11 @@ export class JudgeEnclave {
     if (!engine.check(String(props.build_info ?? ''))) throw new Error('llama-server is not the pinned build')
     const block = await this.block()
     const boot = new Boot({ testSeed: this.testSeed, extraKeyset: { suite: FORMAT } })
-    const nonces = boot.nonces([WEIGHTS_NONCE_PREFIX + this.weights.sha256])
-    const from = this.tokenFrom === 'intel' ? { ita: await this.launcher.itaToken(this.policy.audience, nonces, this.policy.ita_certs) } : { gcp: await this.launcher.token(this.policy.audience, nonces) }
-    const token = from.ita ? from.ita.report : from.gcp
-    const ev = await this.launcher.evidence(nonces)
+    const amd = this.tokenFrom === 'amd'
+    const nonces = boot.nonces([WEIGHTS_NONCE_PREFIX + this.weights.sha256, ...(amd ? [BLOCK_NONCE_PREFIX + block.hash] : [])])
+    const from = amd ? { snp: await this.launcher.snp(nonces) } : this.tokenFrom === 'intel' ? { ita: await this.launcher.itaToken(this.policy.audience, nonces, this.policy.ita_certs) } : { gcp: await this.launcher.token(this.policy.audience, nonces) }
+    const token = amd ? from.snp.report : from.ita ? from.ita.report : from.gcp
+    const ev = amd ? { error: 'the report is the raw evidence' } : await this.launcher.evidence(nonces)
     this.attestations = { format: FORMAT, boot: boot.id, keyset: boot.keyset, nonces, ...from, ...(ev.evidence ? { evidence: ev.evidence } : { evidence_error: ev.error }) }
     this.boot = boot
     this.chain = new JudgeChain(boot)
@@ -284,7 +288,7 @@ export class JudgeEnclave {
   // jobBytes: the job file exactly as read, so that its SHA-256 can be checked against the job record.
   bundle (jobBytes = null) {
     const a = this.attestations
-    return { format: BUNDLE_FORMAT, attestation: { ...(a.ita ? { ita: a.ita } : { gcp: a.gcp }), ...(a.evidence ? { evidence: a.evidence } : { evidence_error: a.evidence_error }) }, records: this.chain.records, exchanges: this.exchanges, ...(jobBytes ? { job_b64: jobBytes.toString('base64') } : {}) }
+    return { format: BUNDLE_FORMAT, attestation: { ...(a.snp ? { nonces: a.nonces, snp: a.snp } : a.ita ? { ita: a.ita } : { gcp: a.gcp }), ...(a.evidence ? { evidence: a.evidence } : { evidence_error: a.evidence_error }) }, records: this.chain.records, exchanges: this.exchanges, ...(jobBytes ? { job_b64: jobBytes.toString('base64') } : {}) }
   }
 
   listen (port = 8080, host = '0.0.0.0') {

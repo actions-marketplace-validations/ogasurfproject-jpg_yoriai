@@ -4,7 +4,7 @@ What stands beside the one number.
 
 `yoriai-measure-v2` ([`SPEC.md`](SPEC.md)) says how many independent judgements a panel holds. One number can hide who answered, which pair carries it, and how far it would move with other questions. This method reports those next to it: coverage per judge and per question, the same numbers on the questions every judge answered, the missing answers filled in both ways, every pair of judges, a range from drawing the questions again, a card per judge, and the rules that ran beside the judges. Nothing in `yoriai-measure-v2` changes.
 
-Two reference implementations follow it: `python/yoriai_details.py` and `js/details.js`. The file `vectors/details-v1.json` holds 24 inputs with their expected outputs, 8 of them errors, and 71 files of DeepEval, promptfoo and OpenTelemetry with what is read beside the votes. An implementation conforms when it returns the same JSON values for all of them. `python3 vectors/make_details.py --check` writes the file again and compares.
+Two reference implementations follow it: `python/yoriai_details.py` and `js/details.js`. The file `vectors/details-v1.json` holds 24 inputs with their expected outputs, 8 of them errors, 71 files of DeepEval, promptfoo and OpenTelemetry with what is read beside the votes, and 56 error texts with the reason read from them. An implementation conforms when it returns the same JSON values for all of them. `python3 vectors/make_details.py --check` writes the file again and compares.
 
 Words: MUST is normative. "Sorted" always means sorted by Unicode code point. Numbers with decimals are strings with three decimals, as in SPEC.md section 7. Sums run strictly left to right.
 
@@ -80,13 +80,32 @@ For each rule, sorted: `questions` = passes and fails together, `passed`, and `p
 
 `details_from_deepeval`, `details_from_promptfoo` and `details_from_otel` (`detailsFromDeepeval`, `detailsFromPromptfoo`, `detailsFromOtel`) return the votes of CONVERT.md, unchanged, and beside them `missing`, `judges` and `rules`. The names of the judges and the questions are those of CONVERT.md, also for a judge that never gave a vote.
 
-**DeepEval.** A metric with an evaluation model that has a recorded error is missing with the reason `error`, and one whose `success` is not a boolean with `no verdict`. A classifier is missing with `error`, `no label` or `more than one label`. A card holds `metric`, `model`, `threshold` and `strict_mode`; a field that changes from test case to test case is left out. The entries of `metricsData` that name no evaluation model are rules, `null` where they recorded an error.
+**DeepEval.** A metric with an evaluation model that has a recorded error is missing with the reason that section 8.1 reads from the error, and one whose `success` is not a boolean with `no verdict`. A classifier is missing with the reason of its first error, `no label` or `more than one label`. A card holds `metric`, `model`, `threshold` and `strict_mode`; a field that changes from test case to test case is left out. The entries of `metricsData` that name no evaluation model are rules, `null` where they recorded an error.
 
-**promptfoo.** A grader error is missing with the reason `error`, and a verdict that is not a boolean with `no verdict`. A card holds `type`, `metric` and `model`, the id of the grading provider; an id that is a program or an address (it holds `://`, or starts with `exec:` or `python:`) stands in `provider` instead, because it does not name a model. The assertions that no model graded are rules, named by their `metric`, else their type.
+**promptfoo.** A grader error is missing with the reason that section 8.1 reads from the assertion's `reason`, and a verdict that is not a boolean with `no verdict`. A card holds `type`, `metric` and `model`, the id of the grading provider; an id that is a program or an address (it holds `://`, or starts with `exec:` or `python:`) stands in `provider` instead, because it does not name a model. The assertions that no model graded are rules, named by their `metric`, else their type.
 
-**OpenTelemetry.** A result with an `error.type` is missing with the reason `error`, and one with neither a label nor a score with `no verdict`; a judge that has a vote for that output is not missing there. A card holds `metric` (the evaluation's name), `evaluator`, `version`, `model` and `type`, as CONVERT.md section 7.4 reads them. The results of a `deterministic` evaluator are rules, named as a voter would be, `null` where they have an error or no verdict; a score that is not whole is one of those without `pass_at`.
+**OpenTelemetry.** A result with an `error.type` is missing with the reason that section 8.1 reads from it, and one with neither a label nor a score with `no verdict`; a judge that has a vote for that output is not missing there. A card holds `metric` (the evaluation's name), `evaluator`, `version`, `model` and `type`, as CONVERT.md section 7.4 reads them. The results of a `deterministic` evaluator are rules, named as a voter would be, `null` where they have an error or no verdict; a score that is not whole is one of those without `pass_at`.
 
 A rule met a second time in one test case is `<rule> #2`, and so on. The files do not say the provider or the exact revision behind a model's name. Give what you know with `--judges CARDS.json`; its fields are added to the cards read from the file.
+
+### 8.1 Why a verdict is missing
+
+A judge that ran into a rate limit and a judge that refused are both missing, and a reader wants to know which it was: the first can be run again, the second will refuse again, and on the same kind of question. The tools keep only the text of the error, so the reason is read from its words.
+
+The words of a text are its longest runs of the letters and digits of ASCII, in lowercase, up to `Traceback (most recent call last)` where that occurs. A new word also starts at a capital that follows a small letter or a digit, and at a capital between a capital and a small letter: `APITimeoutError` has the words `api timeout error`. The kinds are tried in the order of the table. The first one with a phrase whose words stand next to each other in the text is the reason. A text that is nothing but `429` is a `rate limit`, one that is nothing but `length` or `max_tokens` a `cut off`. In every other case, also when there is no text, the reason is `error`.
+
+| Reason | What happened | Phrases |
+|---|---|---|
+| `error: rate limit` | the provider turned the call away: too many calls, a used-up quota, an overloaded service | `rate limit`, `rate limits`, `rate limited`, `ratelimit`, `ratelimited`, `too many requests`, `quota`, `throttle`, `throttled`, `throttling`, `overloaded`, `resource exhausted`, `code 429`, `status 429`, `error 429`, `http 429` |
+| `error: timeout` | no answer in time | `timeout`, `timeouts`, `timed out`, `etimedout`, `deadline exceeded` |
+| `error: cut off` | the answer ended at a length limit | `length limit`, `length finish`, `finish reason length`, `stop reason max tokens`, `truncated` |
+| `error: refusal` | the model refused, or a filter blocked the call or the answer | `refusal`, `refused to answer`, `refused to respond`, `refused to evaluate`, `content filter`, `content filtered`, `content policy`, `content management policy`, `safety filter`, `safety filters`, `safety setting`, `safety settings`, `blocked by safety`, `finish reason safety`, `prohibited content` |
+| `error: broken or empty JSON` | an answer came and could not be read, or there was none | `invalid json`, `json invalid`, `valid json`, `malformed json`, `json decode`, `extract json`, `parse json`, `json parse`, `expecting value`, `unexpected token`, `unexpected end of json`, `unterminated string`, `empty response`, `empty output`, `no output` |
+| `error: schema` | the answer could be read and lacked what the tool asks for | `validation error`, `validation errors`, `field required`, `expected schema`, `schema validation`, `schema mismatch` |
+
+This is a reading of messages that others write and change. It names the plain cases and says `error` for the rest. The text itself does not enter the output, because it can hold parts of a prompt. Whoever knows better gives the reason under `missing` (section 1).
+
+Whatever the reason, a missing verdict is counted as missing in section 2. It is never an abstention and never an agreement.
 
 ## 9. On the command line
 
@@ -100,3 +119,7 @@ yoriai measure votes.csv --details --judges cards.json
 ## 10. Notes
 
 `notes` says in sentences what a reader should not overlook, in this order: each voter with missing answers; the three readings of section 3; the voters that never answered; the judges with the same model; the cards without a revision.
+
+## 11. Thanks
+
+Priyabrata Biswal read the first version of the DeepEval reader and asked for most of what is here: coverage beside the number, the complete cases, drawing whole cases again, cards for the judges, and the rules apart from them. The first four cases of the vectors are the three panels he proposed, the third one before and after its judge fails. The kinds of section 8.1 are the ones he named as worth telling apart.

@@ -1,0 +1,14 @@
+{
+ "format": "yoriai-snp-trust-v1",
+ "what": "What a report of an AMD processor from a confidential container of Azure is checked against (WITNESS.md section 16)",
+ "roots": {
+  "milan": "69d063b45344d26a2e94e1f4210de49ef555308287d4c174445c95639a540bcd",
+  "genoa": "4c6598d19c18719c5dfd4a7d335f674e5bfe1d8f800cea2cf270c10d103db2f1",
+  "turin": "1f084161a44bb6d93778a904877d4819cafa5d05ef4193b2ded9dd9c73dd3f6a"
+ },
+ "roots_are": "the SHA-256 of the DER of AMD's root certificate (ARK) of each generation of processors, as AMD serves it at https://kdsintf.amd.com/vcek/v1/Milan/cert_chain, .../Genoa/cert_chain and .../Turin/cert_chain; read here from the copies in github.com/virtee/sev",
+ "vm": [
+  { "did": "did:x509:0:sha256:I__iuL25oXEVFdTP_aBLx_eT1RPHbCQ_ECBQfYZpt9s::eku:1.3.6.1.4.1.311.76.59.1.2", "feed": "ContainerPlat-AMD-UVM", "min_svn": 100 }
+ ],
+ "vm_is": "who signs the statement about the virtual machine that runs the containers (Microsoft Supply Chain RSA Root CA 2022, for that one purpose), and the oldest version of it that is taken"
+}

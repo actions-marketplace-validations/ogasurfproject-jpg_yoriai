@@ -202,6 +202,10 @@ export class Cone {
       return op([this.ref(src[0], [[0, a.ne[0]], box[0], share(2), share(3)]), this.ref(src[1], [[0, b.ne[0]], box[1], box[2], box[3]])]);
     }
     const wide = [[0, n.ne[0]], ...box.slice(1)], cut = (m) => this.sub(m, [box[0], ...ne.slice(1).map((x) => [0, x])]);
+    if (n.op === 'PAD') {                        // zeros behind the numbers of a narrow layer, where another layer is wider (Gemma 4)
+      const from = this.info(src[0]).ne; if (n.params.some((x, k) => x && k !== 1) || from[0] + n.params[1] !== n.ne[0]) throw new Error(`step PAD ${n.params}`);
+      return box[0][1] <= from[0] ? this.ref(src[0], box) : cut(op([this.ref(src[0], [[0, from[0]], ...box.slice(1)])], size(wide)));
+    }
     if (n.op === 'RMS_NORM' || n.op === 'NORM') return cut(op([this.ref(src[0], wide)], size(wide)));
     if (n.op === 'SOFT_MAX') { const m = src[1] != null ? this.info(src[1]) : null; return cut(op([this.ref(src[0], wide), m && this.ref(src[1], [[0, m.ne[0]], box[1], m.ne[2] === 1 ? [0, 1] : box[2], [0, 1]])], size(wide))); }
     if (n.op === 'ROPE') return cut(op([this.ref(src[0], wide), this.ref(src[1], [box[2], [0, 1], [0, 1], [0, 1]]), src[2] != null ? this.ref(src[2], full(this.info(src[2]).ne)) : null], size(wide)));

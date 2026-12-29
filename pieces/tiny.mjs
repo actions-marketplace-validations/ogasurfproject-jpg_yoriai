@@ -5,7 +5,7 @@ import { writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
 export function tiny (arch = 'mistral3', { layers = arch === 'gemma4' ? 5 : 2, d = 512, heads = arch === 'gemma4' ? 4 : 8, kv = arch === 'gemma4' ? 1 : 2, head = 64, ff = 1024 } = {}) {
-  const G = arch === 'gemma4', P = 256, near = (i) => i % 3 !== 2           // gemma4: most layers look at near words only, and the last two use the memory of others
+  const G = arch === 'gemma4', P = 256, near = (i) => i % 3 !== 2, HD = (i) => (G && !near(i) ? 2 * head : head)           // gemma4: most layers look at near words only and are narrower, and the last two use the memory of others
   let s = 0x9e3779b9; const rnd = () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return s >>> 0 }        // the same numbers every time
   const parts = [], u32 = (x) => { const b = Buffer.alloc(4); b.writeUInt32LE(x); return b }, u64 = (x) => { const b = Buffer.alloc(8); b.writeBigUInt64LE(BigInt(x)); return b }, f32 = (x) => { const b = Buffer.alloc(4); b.writeFloatLE(x); return b }
   const str = (x) => { const b = Buffer.from(x); return Buffer.concat([u64(b.length), b]) }, meta = []
@@ -17,7 +17,7 @@ export function tiny (arch = 'mistral3', { layers = arch === 'gemma4' ? 5 : 2, d
   put.s('general.architecture', arch); put.s('general.name', 'tiny'); put.u('general.file_type', 15)
   const a = (k) => `${arch}.${k}`
   put.u(a('context_length'), 8192); put.u(a('embedding_length'), d); put.u(a('block_count'), layers); put.u(a('feed_forward_length'), ff); put.u(a('attention.head_count'), heads); put.u(a('attention.head_count_kv'), kv)
-  put.u(a('attention.key_length'), head); put.u(a('attention.value_length'), head); put.u(a('rope.dimension_count'), head); put.f(a('rope.freq_base'), 10000); put.f(a('attention.layer_norm_rms_epsilon'), 1e-5); put.u(a('vocab_size'), V)
+  for (const k of ['attention.key_length', 'attention.value_length', 'rope.dimension_count']) put.u(a(k), G ? 2 * head : head); put.f(a('rope.freq_base'), 10000); put.f(a('attention.layer_norm_rms_epsilon'), 1e-5); put.u(a('vocab_size'), V)
   if (arch === 'mistral3') { put.f(a('attention.temperature_scale'), 0.1); put.s(a('rope.scaling.type'), 'yarn'); put.f(a('rope.scaling.factor'), 16); put.u(a('rope.scaling.original_context_length'), 16384); put.f(a('rope.scaling.yarn_log_multiplier'), 1) }
   if (arch === 'granite') { put.f(a('logit_scale'), 8); put.f(a('residual_scale'), 0.22); put.f(a('embedding_scale'), 12); put.f(a('attention.scale'), 0.015625) }
   if (G) { put.u(a('attention.shared_kv_layers'), 2); put.bs(a('attention.sliding_window_pattern'), [...Array(layers).keys()].map(near)); put.u(a('attention.sliding_window'), 512); put.f(a('rope.freq_base_swa'), 1000); put.u(a('embedding_length_per_layer_input'), P); put.u(a('attention.key_length_swa'), head); put.u(a('attention.value_length_swa'), head); put.u(a('rope.dimension_count_swa'), head); put.f(a('final_logit_softcapping'), 30) }
@@ -28,11 +28,11 @@ export function tiny (arch = 'mistral3', { layers = arch === 'gemma4' ? 5 : 2, d
   const T = [], one = (name, n) => T.push([name, [n], 0, Buffer.concat([...Array(n)].map(() => f32(0.9 + (rnd() % 1000) / 5000)))])
   const mat = (name, n, m, k = 12) => { const B = []; for (let i = 0; i < n * m / 256; i++) B.push(k === 12 ? Buffer.concat([half(0.00006), half(0.0004), noise(140)]) : Buffer.concat([noise(208), half(0.00003)])); T.push([name, [n, m], k, Buffer.concat(B)]) }
   mat('token_embd.weight', d, V, 14); one('output_norm.weight', d)
-  if (G) { mat('per_layer_token_embd.weight', P * layers, V, 14); mat('per_layer_model_proj.weight', d, P * layers); one('per_layer_proj_norm.weight', P); T.push(['rope_freqs.weight', [head / 2], 0, Buffer.concat([...Array(head / 2)].map(() => f32(1)))]) }
+  if (G) { mat('per_layer_token_embd.weight', P * layers, V, 14); mat('per_layer_model_proj.weight', d, P * layers); one('per_layer_proj_norm.weight', P); T.push(['rope_freqs.weight', [head], 0, Buffer.concat([...Array(head)].map(() => f32(1)))]) }
   for (let i = 0; i < layers; i++) {
-    const p = (x) => `blk.${i}.${x}.weight`
-    one(p('attn_norm'), d); mat(p('attn_q'), d, heads * head); mat(p('attn_k'), d, kv * head); mat(p('attn_v'), d, kv * head, i % 2 ? 14 : 12); mat(p('attn_output'), heads * head, d)
-    if (arch === 'qwen3' || G) { one(p('attn_q_norm'), head); one(p('attn_k_norm'), head) }
+    const p = (x) => `blk.${i}.${x}.weight`, h = HD(i)
+    one(p('attn_norm'), d); mat(p('attn_q'), d, heads * h); mat(p('attn_k'), d, kv * h); mat(p('attn_v'), d, kv * h, i % 2 ? 14 : 12); mat(p('attn_output'), heads * h, d)
+    if (arch === 'qwen3' || G) { one(p('attn_q_norm'), h); one(p('attn_k_norm'), h) }
     if (G) { one(p('post_attention_norm'), d); one(p('post_ffw_norm'), d); one(p('layer_output_scale'), 1); mat(p('inp_gate'), d, P); mat(p('proj'), P, d); one(p('post_norm'), d) }
     one(p('ffn_norm'), d); mat(p('ffn_gate'), d, ff); mat(p('ffn_up'), d, ff); mat(p('ffn_down'), ff, d, i % 2 ? 14 : 12)
   }

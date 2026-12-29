@@ -1,0 +1,113 @@
+# The 240 answers behind the number of records/chain-1 in pieces (pieces/council.mjs), on machines that have nothing in common: each
+# machine takes the models' files from their makers, gives every answer once more, writes the numbers between the steps down, and does every piece of
+# them again. "same" then holds the lists of all machines against each other. It takes hours, and is started by hand only.
+name: council-pieces
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "One of the four models, or all of them"
+        type: choice
+        default: all
+        options: [all, ministral-3-3b-q4_k_m, granite-4.2-3b-q4_k_m, qwen3-4b-q4_k_m, gemma-4-e2b-qat-q4_0]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: council-pieces-${{ inputs.model }}
+  cancel-in-progress: false
+
+jobs:
+  shard:
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 12          # the account has other work
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm, windows-2025]
+        model: ${{ fromJSON(inputs.model == 'all' && '["ministral-3-3b-q4_k_m", "granite-4.2-3b-q4_k_m", "qwen3-4b-q4_k_m", "gemma-4-e2b-qat-q4_0"]' || format('["{0}"]', inputs.model)) }}
+        shard: [1, 2, 3, 4]
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      MODEL: ${{ matrix.model }}
+      SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+      # What a machine finds is a result, not a red job. A machine that did not reach the end says so in its report.
+      - run: |
+          node pieces/council.mjs "$MODEL" "$SHARD/4" work report.json || echo "not everything came out the same; report.json says what"
+          # shellcheck disable=SC2016
+          node -e 'const r = JSON.parse(require("fs").readFileSync("report.json")), g = r.answers.filter((x) => x.same); console.log(`::notice title=${r.model} ${r.shard} ${r.machine.platform} ${r.machine.arch}::${g.length} of ${r.answers.length} answers, ${g.reduce((s, x) => s + x.pieces, 0)} pieces the same`)'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: council-${{ matrix.runner }}-${{ matrix.model }}-${{ matrix.shard }}
+          path: report.json
+          if-no-files-found: error
+  mac:                          # beside the others, because an account gets few of these machines at a time
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        runner: [macos-15]
+        model: ${{ fromJSON(inputs.model == 'all' && '["ministral-3-3b-q4_k_m", "granite-4.2-3b-q4_k_m", "qwen3-4b-q4_k_m", "gemma-4-e2b-qat-q4_0"]' || format('["{0}"]', inputs.model)) }}
+        shard: [1, 2, 3, 4]
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      MODEL: ${{ matrix.model }}
+      SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+      # What a machine finds is a result, not a red job. A machine that did not reach the end says so in its report.
+      - run: |
+          node pieces/council.mjs "$MODEL" "$SHARD/4" work report.json || echo "not everything came out the same; report.json says what"
+          # shellcheck disable=SC2016
+          node -e 'const r = JSON.parse(require("fs").readFileSync("report.json")), g = r.answers.filter((x) => x.same); console.log(`::notice title=${r.model} ${r.shard} ${r.machine.platform} ${r.machine.arch}::${g.length} of ${r.answers.length} answers, ${g.reduce((s, x) => s + x.pieces, 0)} pieces the same`)'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: council-${{ matrix.runner }}-${{ matrix.model }}-${{ matrix.shard }}
+          path: report.json
+          if-no-files-found: error
+  same:
+    needs: [shard, mac]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: council-*
+          path: reports
+      - run: |
+          node pieces/council.mjs --merge reports out | tee said || echo "not complete; machines.json says what is missing"
+          { echo '```'; cat said; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          tail -2 said | sed 's/^/::notice title=council::/'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: council
+          path: out
+          if-no-files-found: error

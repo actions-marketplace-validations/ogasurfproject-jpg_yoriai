@@ -57,13 +57,17 @@ jobs:
       - name: The enclave programs ask for their tokens as the checkers read them, and the same answers hold under two vouchers
         run: |
           node vectors/check_enclave_launcher.mjs
+          node vectors/check_enclave_amd.mjs
           python3 vectors/check_enclave_ports.py
           python3 records/attested-judge-4/compute.py --check
           node portable/vouchers.mjs pins --check
           node portable/vouchers_test.mjs
-          if [ -f records/attested-judge-5/results.json ]; then python3 records/attested-judge-5/compute.py --check; fi
+          python3 records/attested-judge-5/compute.py --check
+          if [ -f records/attested-judge-6/results.json ]; then python3 records/attested-judge-6/compute.py --check; fi
+          node portable/chain.mjs pins --check
           node portable/chain.mjs --records
           node portable/chain_test.mjs
+          node pieces/council.mjs --check
       - name: The packages build from this commit and pass their own selftest
         run: |
           python3 packages/build.py --out build-out

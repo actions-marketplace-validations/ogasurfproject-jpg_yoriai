@@ -255,17 +255,17 @@ What people have done is marked on a map everybody sees. A mark carries a result
 
 This is about whether an answer is the model's, not whether it is right. As a council these four are weak: they held 1.626, 2.067 and 1.951 voters' worth of independent judgement, and their majority was right on 59%, 53% and 57% of the questions.
 
-For which program ran, one of these judges no longer rests on Google's word alone. On 2026-12-28 the same image ran twice: Google's service vouched for one boot, Intel's for the other, and all 180 answers are the same in both, in every bit ([`records/attested-judge-4/`](records/attested-judge-4/)). For the other records of this section Google still has to be trusted, for its token. For all of them the hardware has to be, and the publisher, for what went into the file. How the records are made: [`ATTESTED_JUDGE.md`](ATTESTED_JUDGE.md).
+For which program ran, none of these four judges rests on Google's word alone any more. On 2026-12-28 one image ran twice with Ministral, one boot vouched for by Google's service and one by Intel's ([`records/attested-judge-4/`](records/attested-judge-4/)), and then the other three ran under Intel's word too ([`records/attested-judge-5/`](records/attested-judge-5/)). All 720 answers are the ones given under Google's word, in every bit. For the larger models of the section above Google still has to be trusted, for its token. For all of them the hardware has to be, and the publisher, for what went into the file. How the records are made: [`ATTESTED_JUDGE.md`](ATTESTED_JUDGE.md).
 
 ### One number, followed to the bits
 
-The parts above can also be followed as one line, from a published number down to single steps of a calculation. 2.067 is what those four judges hold on following 60. One command computes it from their 240 votes, checks that the public log committed to exactly these votes and this number, follows the log's head into a Bitcoin block, reads every vote again from the answers the enclaves signed, compares one judge's answers under Google's word and under Intel's, does random pieces of one of those answers again, and does again the marks that people outside our company left:
+The parts above can also be followed as one line, from a published number down to single steps of a calculation. 2.067 is what those four judges hold on following 60. One command computes it from their 240 votes, checks that the public log committed to exactly these votes and this number, follows the log's head into a Bitcoin block, reads every vote again from the answers the enclaves signed, compares all of them with the answers the same judges gave in machines that Intel vouches for instead of Google, does random pieces of one of those answers again, and does again the marks that people outside our company left:
 
 ```bash
 npx yoriai chain
 ```
 
-It fetches about 20 MB and no model. It ends with `CHAIN_WHOLE`, or names the link that does not hold. What a whole chain does not show is listed beside it ([`records/chain-1/`](records/chain-1/)): only one of the four judges has two vouchers, and only one of the 240 answers is in pieces.
+It fetches about 25 MB and no model. It ends with `CHAIN_WHOLE`, or names the link that does not hold. What a whole chain does not show is listed beside it ([`records/chain-1/`](records/chain-1/)): only one of the 240 answers is in pieces, and Intel's processor and Google's data centers are under both companies' word.
 
 ## Recompute Issue 1 yourself
 
@@ -427,6 +427,7 @@ Kohli, *Nine Judges, Two Effective Votes: Correlated Errors Undermine LLM Evalua
 | `records/portable-judge-1/` | the portable judge on four kinds of machine: 48 pairs of question and model, the same bits everywhere |
 | `records/attested-judge-3/` | four small open-weights judges on all 180 questions, with the engine that any computer can repeat: 4 bundles, each `VERIFIED`, 1,488 replays on other machines, and the programs that compute the numbers |
 | `records/attested-judge-4/` | one of those judges in two boots of one image, one with Google's token and one with Intel's: 2 bundles, each `VERIFIED`, the same 180 answers in every bit |
+| `records/attested-judge-5/` | the other three of those judges, each in a boot with Intel's token: 3 bundles, each `VERIFIED`, 540 answers the same in every bit as under Google's |
 | `records/chain-1/` | one number about four judges followed to the bits: its entry in the public log, its 240 votes in the signed answers, two companies' word, and pieces done again |
 | `anchors/` | OpenTimestamps proofs (Bitcoin) of Issue 1's keys, definition and result, of Issue 2's questions, the people's ballot settings and commitments, and the sealed forecast of the people's answers, and of the ChaosNLI record's keys and results |
 
@@ -460,7 +461,7 @@ ChaosNLI-MNLI の 60 組では、Kohli(2026)の聞き方にできるだけ合わ
 
 「どのプログラムが動いたか」を、Google 1 社の言葉に頼らなくてよい答えも出しました(2026-12-28、[`records/attested-judge-4/`](records/attested-judge-4/))。同じ image を 2 回起こし、片方は Google の検証の口が、もう片方は Intel の検証の口が、それぞれの署名で保証しています。180 の答えは、文も、選ばれた元の数の最後の 1 bit まで、2 つとも同じでした。Intel の処理装置と、Google の機械そのものは、まだ信じてもらうしかありません。
 
-これらを 1 本の線としてたどれるようにもしました([`records/chain-1/`](records/chain-1/))。following 60 で小さい公開の AI 4 体が持っていた独立した判断は 2.067 人分です。`npx yoriai chain` の 1 行で、この数字を 240 の票から計算し直し、公開の台帳の 69 番がこの票とこの数字を約束している事と、台帳の頭が Bitcoin のブロックに入っている事を確かめ、240 の票を署名つきの答えから 1 つずつ読み直し、1 体の答えを Google の保証と Intel の保証とで比べ、答えの 1 つの計算のかけらをその場でやり直し、会社の外の人が自分の機械でやったかけらの印もやり直します。どこかが違えば、違った所を名指しして止まります。2 社の保証があるのは 4 体のうち 1 体、かけらに切ってあるのは 240 の答えのうち 1 つだけです。
+これらを 1 本の線としてたどれるようにもしました([`records/chain-1/`](records/chain-1/))。following 60 で小さい公開の AI 4 体が持っていた独立した判断は 2.067 人分です。`npx yoriai chain` の 1 行で、この数字を 240 の票から計算し直し、公開の台帳の 69 番がこの票とこの数字を約束している事と、台帳の頭が Bitcoin のブロックに入っている事を確かめ、240 の票を署名つきの答えから 1 つずつ読み直し、4 体の 720 の答えを Google の保証と Intel の保証とで比べ、答えの 1 つの計算のかけらをその場でやり直し、会社の外の人が自分の機械でやったかけらの印もやり直します。どこかが違えば、違った所を名指しして止まります。かけらに切ってあるのは 240 の答えのうち 1 つだけで、Intel の処理装置と Google の機械は、どちらの保証でも信じてもらうしかありません。
 
 自前の問い grounding 60(`datasets/grounding-60-en/`、CC BY 4.0)では、「答えは出典に支持されるか、支持されないか、矛盾するか」の 60 組について、問いと数え方を先に固定し、作り手の意図した答えを封じ、AI の回しと封を人の判定が始まる前に Bitcoin に刻んでから、4 社 8 体の AI(呼び出しはすべて証人つき)と Prolific の 50 人に答えさせました。1 回目で 8 体が持っていた独立した判断は 1.092 人分で、50 人から引いた人なら約 1.191 人分にあたります(8 人なら 2.296 人分)。人の多数の答えに対して、いちばん良い 1 体は 59 問中 0.983、8 体の多数決は 0.966(同票は誤りとして数えた値)でした。8 体の外し方は、問いが人にとってどれだけ難しかったかで説明できる以上にそろっていました(誤りの相関 0.699、難しさで説明できる幅は 0.588〜0.643)。誤り 17 個のうち 12 個は出典の範囲を広げた問いに集まり、そこは人と作り手の答えも分かれた所です。`python3 datasets/grounding-60-en/compute.py --check` で、署名つきの記録からすべての数字を計算し直せます。
 

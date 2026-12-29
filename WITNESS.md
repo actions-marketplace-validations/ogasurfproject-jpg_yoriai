@@ -446,3 +446,26 @@ Every answer is a record signed with the boot's key, in the per-boot chain of se
 - **The runs YORIAI does not report.** A boot that is started and stopped, or a run on another image, is not in these records. Section 14's log of starts and ends is the way to count them; this section does not yet put the judge's runs in the log.
 
 Related work: Attestable Audits (Schnabl, Hugenroth, Marino, Beresford, arXiv 2506.23706) runs a benchmark with Llama-3.1-8B inside AWS Nitro Enclaves and publishes attested results; this section uses the same idea for one judge of a council and adds the weights' hash in the attestation's nonce, the per-answer chain, the fixed generation setting checked from the bytes sent, and the Bitcoin block. ManaTEE (TikTok, on Intel TDX or AMD SEV) signs a model hash and evaluation script hash under attestation. Google DeepMind's 2026 pilot ran a closed model in Confidential Space so that neither side saw the other's secrets; its aim is confidentiality, not showing which weights answered.
+
+## 16. A processor's own report
+
+Status (2026-12-29): specified, and tested on this repository's vectors, among them a report, its certificates, its rules and Microsoft's statement from a real container of Azure (public test data of 2023), and real reports of three generations of AMD's processors. No run of YORIAI's has been made with it yet; the first is planned in `enclave/JUDGE_PLAN_7.md`.
+
+In sections 13 to 15 a company's service looks at the machine and signs a token. This section has no such service. In a confidential container of Azure (AMD SEV-SNP) the program of section 15 asks the processor itself, over `/dev/sev-guest`, for a report of 1,184 bytes that the processor signs with a key of its own, and puts it in the bundle with three files that Azure lays beside the container:
+
+- `report`: which virtual machine was started (`measurement`), the SHA-256 of the rules it was started under (`host_data`), whether debugging is allowed, the version of the firmware, the number of the chip, and 64 bytes the program chose (`report_data`). They are the SHA-512 of its nonces, one a line: the hash of its keyset (section 14), the SHA-256 of the weights (section 15), and `yoriai_block:` with the hash of the newest Bitcoin block, because a report carries no time;
+- `host_certs`: the certificate of this processor's key, and AMD's two above it;
+- `security_policy`: the rules, a text that names every layer of the image by its hash, the command, and the settings that may be given. The machine refuses to start anything else. `enclave/judge/aci/read_rules.py` says in words what a text allows;
+- `reference_info`: a statement signed by Microsoft (COSE_Sign1) that this `measurement` is its virtual machine for containers, with the machine's version.
+
+`js/yoriai_snp.js` and `python/yoriai_snp.py` check, without a package and without a network: that the certificates end in AMD's root of that generation of processors, whose SHA-256 the policy pins (Milan, Genoa, Turin: `witness/amd_sev_snp.json`), each signed by the next (RSASSA-PSS, 4096 bits); that the processor's key signed the report (ECDSA, P-384), and that its certificate names this chip and this firmware; that debugging and migration are off and that a guest, not the host, asked; that the nonces are the ones in the report; that the rules hash to `host_data` and are pinned; and that Microsoft's statement is signed by the pinned issuer, is not older than the policy allows, and names this `measurement`. `vectors/snp-v1.json` holds both to the same reasons in the same order.
+
+**What it rests on:**
+
+- **AMD's processor, its firmware, and AMD's root key.** A flaw in SEV-SNP, or a leaked key, could let a host read or change what the program does, or sign for a machine that is not there.
+- **Microsoft, for one thing**: what is inside the virtual machine that enforces the rules. AMD's signature shows that the machine with this measurement was started with these rules. That this machine keeps them is Microsoft's word, and its code is public (hcsshim).
+- **The rules and the image.** That these layers are those of the listed image, which anybody can compute again (`.github/workflows/aci-rules.yml`, or Microsoft's tool), and that the image was built from the listed commit, as in section 15.
+- **Bitcoin and two explorers**, as in section 14: the block in the nonces says that the report is not older than that block.
+- What section 15 says about llama.cpp, the publisher, and the runs YORIAI does not report.
+
+It does not rest on Google, on Intel, or on an attestation service. A record of this section beside one of section 15 with the same answers leaves no single maker of processors and no single owner of data centers that both depend on.

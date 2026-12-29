@@ -52,10 +52,13 @@ console.log(`javascript enclave votes: ${evTotal - evBad.length} of ${evTotal} v
 const { run: runLogCosign } = await import("./check_log_cosign_js.mjs"); // a witness that cosigns by hand (LOG.md section 11)
 const [lcTotal, lcBad] = await runLogCosign();
 console.log(`javascript log cosign: ${lcTotal - lcBad.length} of ${lcTotal} vectors match`);
+const { run: runSnp } = await import("./check_snp_js.mjs"); // the report of an AMD processor (WITNESS.md section 16)
+const [snTotal, snBad] = runSnp();
+console.log(`javascript snp: ${snTotal - snBad.length} of ${snTotal} vectors match`);
 let offlineBad = 0; // the page that holds the counted enclave run (offline/README.md); in the repository only, not in the package
 if (existsSync(new URL("../offline/build.mjs", import.meta.url))) {
   try { await (await import("../offline/build.mjs")).check(); } catch (e) { offlineBad = 1; console.log("offline page: " + String(e.message || e)); }
 }
-const failed = bad.length || logBad.length || lwBad.length || witBad.length || selBad.length || conBad.length || detBad.length || leBad.length || tdxBad.length || efBad.length || ajBad.length || eaBad.length || evBad.length || lcBad.length || offlineBad;
-console.log(failed ? "VECTORS_FAIL " + [...bad.slice(0, 10), ...logBad.slice(0, 10), ...lwBad.slice(0, 10), ...witBad.slice(0, 10), ...selBad.map((k) => "select " + k).slice(0, 10), ...conBad.map((k) => "convert " + k).slice(0, 10), ...detBad.map((k) => "details " + k).slice(0, 10), ...leBad.map((k) => "log entries " + k).slice(0, 10), ...tdxBad.map((k) => "tdx " + k).slice(0, 10), ...efBad.map((k) => "enclave fetch " + k).slice(0, 10), ...ajBad.map((k) => "attested judge " + k).slice(0, 10), ...eaBad.map((k) => "enclave answer " + k).slice(0, 10), ...evBad.map((k) => "enclave votes " + k).slice(0, 10), ...lcBad.map((k) => "log cosign " + k).slice(0, 10), ...(offlineBad ? ["offline page"] : [])].join(" ") : "VECTORS_PASS");
+const failed = bad.length || logBad.length || lwBad.length || witBad.length || selBad.length || conBad.length || detBad.length || leBad.length || tdxBad.length || efBad.length || ajBad.length || eaBad.length || evBad.length || lcBad.length || snBad.length || offlineBad;
+console.log(failed ? "VECTORS_FAIL " + [...bad.slice(0, 10), ...logBad.slice(0, 10), ...lwBad.slice(0, 10), ...witBad.slice(0, 10), ...selBad.map((k) => "select " + k).slice(0, 10), ...conBad.map((k) => "convert " + k).slice(0, 10), ...detBad.map((k) => "details " + k).slice(0, 10), ...leBad.map((k) => "log entries " + k).slice(0, 10), ...tdxBad.map((k) => "tdx " + k).slice(0, 10), ...efBad.map((k) => "enclave fetch " + k).slice(0, 10), ...ajBad.map((k) => "attested judge " + k).slice(0, 10), ...eaBad.map((k) => "enclave answer " + k).slice(0, 10), ...evBad.map((k) => "enclave votes " + k).slice(0, 10), ...lcBad.map((k) => "log cosign " + k).slice(0, 10), ...snBad.map((k) => "snp " + k).slice(0, 10), ...(offlineBad ? ["offline page"] : [])].join(" ") : "VECTORS_PASS");
 process.exit(failed ? 1 : 0);
