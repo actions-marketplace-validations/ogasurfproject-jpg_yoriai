@@ -32,7 +32,8 @@ export function answers (root = ROOT) {
 
 const run = (say, ...x) => new Promise((resolve) => {
   const t = Date.now(), p = spawn(process.execPath, x, { stdio: ['ignore', 'pipe', 'pipe'] }); let out = '', err = ''; p.stdout.on('data', (d) => { out += d }); p.stderr.on('data', (d) => { err = (err + d).slice(-2000) })
-  p.on('close', (code) => { if (code) say(err.trim().split('\n').slice(-3).join(' | ')); resolve({ code, last: out.trim().split('\n').at(-1), seconds: Math.round((Date.now() - t) / 100) / 10 }) })
+  // a program that stops says why in the line of its error, above the places it came from
+  p.on('close', (code) => { const l = err.trim().split('\n'), why = l.findLast((s) => /^\w*Error: /.test(s)) ?? l.slice(-3).join(' | '); if (code) say(why); resolve({ code, why, last: out.trim().split('\n').at(-1), seconds: Math.round((Date.now() - t) / 100) / 10 }) })
 })
 // the numbers in parts that a host takes: a table is never cut in two
 function parts (plan, file) {
@@ -51,12 +52,12 @@ async function shard (name, part, work, report) {
   const one = async ({ item, seq }) => {
     const out = join(work, item), x = { item, seq }
     try {
-      const t = await run(say, join(HERE, 'trace.mjs'), model, join(ROOT, a.bundle), String(seq), out); x.answer_seconds = t.seconds; if (t.code) throw new Error('the answer did not come out as it was signed')
+      const t = await run(say, join(HERE, 'trace.mjs'), model, join(ROOT, a.bundle), String(seq), out); x.answer_seconds = t.seconds; if (t.code) throw new Error(t.why)
       const text = readFileSync(join(out, 'plan.json')), leaves = readFileSync(join(out, 'leaves.bin')), plan = layout(JSON.parse(text)); let times = 0; for (let i = 0; i < plan.leaves; i++) times += multiplications(piece(plan, i))
       Object.assign(x, { pieces: plan.leaves, multiplications: times, plan_sha256: sha(text), leaves_sha256: sha(leaves), numbers: { bytes: plan.bytes, sha256: plan.values_sha256, parts: parts(plan, join(out, 'values.bin')) } })
       const c = await run(say, join(HERE, 'check.mjs'), model, out, '--jobs', String(Math.max(1, Math.floor(availableParallelism() / once)))); x.check_seconds = c.seconds; x.same = c.last === 'PIECES_ALL_SAME'
     } catch (e) { x.same = false; x.error = String(e.message).slice(0, 200) }
-    rmSync(out, { recursive: true, force: true }); r.answers.push(x); save(); say(`${item} ${x.same ? `${x.pieces} pieces, all the same` : 'NOT THE SAME ' + (x.error ?? '')}, ${x.answer_seconds} s and ${x.check_seconds ?? 0} s`)
+    rmSync(out, { recursive: true, force: true }); r.answers.push(x); save(); say(`${item} ${x.same ? `${x.pieces} pieces, all the same` : 'NOT DONE: ' + (x.error ?? 'a piece did not come out')}, ${x.answer_seconds} s and ${x.check_seconds ?? 0} s`)
   }
   const queue = [...mine]; await Promise.all([...Array(once)].map(async () => { while (queue.length) await one(queue.shift()) }))
   r.answers.sort((x, y) => x.seq - y.seq); save(); const good = r.answers.filter((x) => x.same).length

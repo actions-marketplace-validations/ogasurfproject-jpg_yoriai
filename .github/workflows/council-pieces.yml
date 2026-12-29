@@ -5,12 +5,18 @@ name: council-pieces
 
 on:
   workflow_dispatch:
+    inputs:
+      model:
+        description: "One of the four models, or all of them"
+        type: choice
+        default: all
+        options: [all, ministral-3-3b-q4_k_m, granite-4.2-3b-q4_k_m, qwen3-4b-q4_k_m, gemma-4-e2b-qat-q4_0]
 
 permissions:
   contents: read
 
 concurrency:
-  group: council-pieces
+  group: council-pieces-${{ inputs.model }}
   cancel-in-progress: false
 
 jobs:
@@ -21,7 +27,7 @@ jobs:
       max-parallel: 12          # the account has other work
       matrix:
         runner: [ubuntu-24.04, ubuntu-24.04-arm, windows-2025]
-        model: [ministral-3-3b-q4_k_m, granite-4.2-3b-q4_k_m, qwen3-4b-q4_k_m, gemma-4-e2b-qat-q4_0]
+        model: ${{ fromJSON(inputs.model == 'all' && '["ministral-3-3b-q4_k_m", "granite-4.2-3b-q4_k_m", "qwen3-4b-q4_k_m", "gemma-4-e2b-qat-q4_0"]' || format('["{0}"]', inputs.model)) }}
         shard: [1, 2, 3, 4]
     runs-on: ${{ matrix.runner }}
     defaults:
@@ -54,7 +60,7 @@ jobs:
       max-parallel: 4
       matrix:
         runner: [macos-15]
-        model: [ministral-3-3b-q4_k_m, granite-4.2-3b-q4_k_m, qwen3-4b-q4_k_m, gemma-4-e2b-qat-q4_0]
+        model: ${{ fromJSON(inputs.model == 'all' && '["ministral-3-3b-q4_k_m", "granite-4.2-3b-q4_k_m", "qwen3-4b-q4_k_m", "gemma-4-e2b-qat-q4_0"]' || format('["{0}"]', inputs.model)) }}
         shard: [1, 2, 3, 4]
     runs-on: ${{ matrix.runner }}
     defaults:
