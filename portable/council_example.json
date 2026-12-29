@@ -1,0 +1,24 @@
+{
+ "format": "yoriai-council-question-v1",
+ "title": "Twelve small disputes",
+ "question": "Was the rule kept?",
+ "purpose": "Each item gives one rule of a community and something that happened. Judge only whether the rule, as it is written, was kept. Do not judge whether the rule is good, or whether anybody was kind.",
+ "options": {
+  "kept": "What happened keeps the rule as it is written.",
+  "broken": "What happened breaks the rule as it is written."
+ },
+ "items": [
+  {"id": "Q01", "text": "Rule: The shared kitchen has to be clean by 22:00.\nWhat happened: Mia cooked at 20:00 and had washed and wiped everything by 21:30."},
+  {"id": "Q02", "text": "Rule: A book may be kept for at most 21 days.\nWhat happened: Ben borrowed a book on 1 March and brought it back on 25 March."},
+  {"id": "Q03", "text": "Rule: In the courtyard, dogs have to be on a lead.\nWhat happened: Carla's dog ran without a lead on the meadow behind the house. It did not enter the courtyard."},
+  {"id": "Q04", "text": "Rule: Each flat may use its own parking space only.\nWhat happened: Flat 4 parked its car in its own space, and a guest of flat 4 used the empty space of flat 6."},
+  {"id": "Q05", "text": "Rule: After 23:00, music may be played with headphones only.\nWhat happened: At 23:30 Dan played a wooden guitar quietly in his room, with the door closed."},
+  {"id": "Q06", "text": "Rule: The shop gives the money back within 30 days when the receipt is shown.\nWhat happened: Eva came on day 12 without the receipt. The shop did not give the money back."},
+  {"id": "Q07", "text": "Rule: Extra hours have to be agreed with the manager before they are worked.\nWhat happened: Finn stayed two hours longer on Tuesday. On Wednesday he told the manager, who said that it was fine."},
+  {"id": "Q08", "text": "Rule: The club may decide only while at least five members are present.\nWhat happened: Six members came. Two of them left. The four who stayed then voted, and all four said yes."},
+  {"id": "Q09", "text": "Rule: Riders under the age of 12 have to wear a helmet.\nWhat happened: Gina turned 12 last week. Today she rode without a helmet."},
+  {"id": "Q10", "text": "Rule: Money leaves the fund only with two signatures.\nWhat happened: Ida signed. Jon wrote an e-mail that he agrees, but did not sign. The money was paid out."},
+  {"id": "Q11", "text": "Rule: Whoever takes the last sheet of paper has to refill the printer.\nWhat happened: Kai printed ten pages. Five sheets were left in the printer, and he did not refill it."},
+  {"id": "Q12", "text": "Rule: Visitors may stay overnight for up to three nights a month.\nWhat happened: Lena's sister stayed two nights at the beginning of May and one night at the end of May."}
+ ]
+}
