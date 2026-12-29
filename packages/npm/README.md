@@ -84,11 +84,11 @@ It checks the signed record, fetches the numbers a piece starts from and its own
 The parts above are also one line. Four small open judges hold 2.067 independent votes on 60 questions. This command starts at that number and ends in single steps of a calculation:
 
 ```
-npx yoriai chain        # about 25 MB to fetch, no model, nothing is sent
+npx yoriai chain        # about 30 MB to fetch, no model, nothing is sent
 npx yoriai chain 50     # with 50 pieces instead of 3
 ```
 
-It computes the number from the 240 votes, checks that an entry of the public log committed to these votes and this number, follows the log's head into a Bitcoin block as two block explorers show it, reads every vote again from the answers that locked machines signed, compares all of them with the answers the same judges gave in machines that Intel vouches for instead of Google, does pieces of one of those answers again, and does again the marks of people outside our company. It ends with `CHAIN_WHOLE`, or names the link that does not hold. What it does not show: [`records/chain-1/`](https://github.com/ogasurfproject-jpg/yoriai/tree/main/records/chain-1).
+It computes the number from the 240 votes, checks that an entry of the public log committed to these votes and this number, follows the log's head into a Bitcoin block as two block explorers show it, reads every vote again from the answers that locked machines signed, compares all of them with the answers the same judges gave in machines that Intel vouches for instead of Google, and in Microsoft's cloud on AMD's processors, does pieces of one of those answers again, and does again the marks of people outside our company. It ends with `CHAIN_WHOLE`, or names the link that does not hold. What it does not show: [`records/chain-1/`](https://github.com/ogasurfproject-jpg/yoriai/tree/main/records/chain-1).
 
 ## Nothing leaves your machine unless you ask
 

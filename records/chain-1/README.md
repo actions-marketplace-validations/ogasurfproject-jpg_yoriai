@@ -5,7 +5,7 @@ signed answers those votes were read from, down to single steps of the calculati
 on any computer with Node.js 20 or later:
 
 ```
-npx yoriai chain        # about 25 MB to fetch, no model, nothing is sent
+npx yoriai chain        # about 30 MB to fetch, no model, nothing is sent
 npx yoriai chain 50     # the same with 50 pieces instead of 3
 ```
 
@@ -22,7 +22,7 @@ Each one starts from what the one before it ends in.
 | 2 the log | the receipt of entry 69 of the public log is checked: its signature, its place in the log, and that these votes and this number are what the entry committed to | the signed head of the log |
 | 3 Bitcoin | the head is followed to a block, as two block explorers show it; the entry names an earlier block, so it was made between the two | the time |
 | 4 the votes | the four signed records of [`attested-judge-3`](../attested-judge-3/) are fetched and checked, and all 240 votes are read again from the answers in them | the answers, each signed inside a locked machine that names the model's file |
-| 5 two companies | Google signed which program ran in those four machines. The answers are compared with those the same four judges gave in machines that Intel vouches for ([`attested-judge-4`](../attested-judge-4/), [`attested-judge-5`](../attested-judge-5/)) | the same bits, on either company's word |
+| 5 whose word | Google signed which program ran in those four machines. The answers are compared with those the same four judges gave in machines that Intel vouches for ([`attested-judge-4`](../attested-judge-4/), [`attested-judge-5`](../attested-judge-5/)), and in Microsoft's cloud on AMD's processors, which sign the report themselves ([`attested-judge-6`](../attested-judge-6/)) | the same bits, whichever of the three you believe |
 | 6 the bits | Ministral's answer to question F20 is one of those the votes were read from, and it is cut into 13,153 pieces ([`pieces-1`](../pieces-1/)); some, drawn on your computer, are done again without the model's file | the steps of the calculation |
 | 7 other people | the marks that the three people listed in [`VERIFIED.md`](../../VERIFIED.md#pieces-done-on-other-peoples-devices) left when they did a piece on their own device are done again | work that was not ours |
 
@@ -37,7 +37,7 @@ node portable/chain_test.mjs        # copies with one thing changed, each broken
 ```
 
 `request.json` is what was measured, `answer.json` the answer with the log's receipt, `proof.ots` the finished OpenTimestamps proof of the log's
-head, `chain.json` the names of the parts and the SHA-256 of the files under Intel's word. With the proof here, link 3 needs two block explorers and nothing of ours.
+head, `chain.json` the names of the parts and the SHA-256 of the files under Intel's word and AMD's. With the proof here, link 3 needs two block explorers and nothing of ours.
 
 ## What a whole chain does not show
 
@@ -46,5 +46,5 @@ head, `chain.json` the names of the parts and the SHA-256 of the files under Int
 - **Every piece of that one.** You draw some. Each is one of 13,153, and a wrong piece shows only to who draws it; `npx yoriai pieces 13153` does them all.
 - **When the votes were cast.** Link 3 is about the entry in the log, made two days after the answers. The signed records name the Bitcoin blocks of their own time.
 - **Who the other people are.** Link 7 shows that the work of their pieces was done. That they did it is their word, given to us.
-- **The hardware.** Both companies' services read what Intel's processor signs, and the machines stand in Google's data centers.
+- **The hardware, as such.** Google's and Intel's services read what a processor of Intel's signs, in Google's data centers. The third word is that of AMD's processors in Microsoft's. A flaw in one kind leaves the other; that no maker's lock can be opened is not shown. Links 6 and 7 need no locked machine.
 - **Anything about closed models.** Which model answers behind a company's service stays that company's word ([`WITNESS.md`](../../WITNESS.md), section 8).

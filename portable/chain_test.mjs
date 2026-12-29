@@ -3,7 +3,7 @@
 // node portable/chain_test.mjs. Nothing is fetched: the blocks and the calendar here are made up, the records are real.
 import { readFileSync } from 'node:fs';
 import * as log from '../js/log.js';
-import { Broken, chain, inBitcoin, main, numberAndEntry, proofRead, sameUnderIntel, votesSigned } from './chain.mjs';
+import { Broken, WORD, chain, inBitcoin, main, numberAndEntry, proofRead, sameUnder, votesSigned } from './chain.mjs';
 import { pins as answerPins } from './repeat.mjs';
 
 const read = (p) => JSON.parse(readFileSync(new URL('../' + p, import.meta.url), 'utf8')), copy = (x) => structuredClone(x), bad = [], enc = (s) => new TextEncoder().encode(s);
@@ -69,14 +69,22 @@ const b2 = copy(bundles[M]); b2.records.pop();
 await breaks('the last record left out', 4, 'does not check', () => votesSigned(C, { ...bundles, [M]: b2 }, policy));
 
 // link 5
-const each = (k) => Object.fromEntries(C.judges.map((j) => [j, read(C.intel[j][k].path)])), I = each('bundle'), IP = each('policy'), [J0, J1] = C.judges;
-if (await sameUnderIntel(C, bundles, I, IP) !== 720) bad.push("720 answers under Google's word and under Intel's");
-await breaks("Google's record in the place of Intel's", 5, "the token is not Intel's", () => sameUnderIntel(C, bundles, { ...I, [M]: bundles[M] }, { ...IP, [M]: policy }));
-await breaks("two judges under each other's name", 5, 'is of', () => sameUnderIntel(C, bundles, { ...I, [J0]: I[J1], [J1]: I[J0] }, { ...IP, [J0]: IP[J1], [J1]: IP[J0] }));
-await breaks("a policy with another root than Intel's", 5, 'untrusted_root', () => sameUnderIntel(C, bundles, I, { ...IP, [J0]: { ...IP[J0], ita: { ...IP[J0].ita, root_pem: policy.enclave.root_pem } } }));
-await breaks('an answer of another judge', 5, 'not the same', () => sameUnderIntel(C, { ...bundles, [J0]: bundles[J1] }, I, IP));
-const b3 = copy(I[J1]), e3 = b3.exchanges[7], x3 = Buffer.from(e3.response_b64, 'base64'); x3[x3.length - 9] ^= 1; e3.response_b64 = x3.toString('base64');
-await breaks("one bit of an answer under Intel's word", 5, 'does not check', () => sameUnderIntel(C, bundles, { ...I, [J1]: b3 }, IP));
+const each = (who, k) => Object.fromEntries(C.judges.map((j) => [j, read(C[who][j][k].path)])), [J0, J1] = C.judges;
+for (const who of ['intel', 'amd']) {
+  const I = each(who, 'bundle'), IP = each(who, 'policy'), under = (b, i, p) => sameUnder(who, C, b, i, p), word = WORD[who];
+  if (await under(bundles, I, IP) !== 720) bad.push(`720 answers under Google's word and under ${word}'s`);
+  await breaks(`Google's record in the place of ${word}'s`, 5, `the word is not ${word}'s`, () => under(bundles, { ...I, [M]: bundles[M] }, { ...IP, [M]: policy }));
+  await breaks(`two judges under each other's name, ${word}`, 5, 'is of', () => under(bundles, { ...I, [J0]: I[J1], [J1]: I[J0] }, { ...IP, [J0]: IP[J1], [J1]: IP[J0] }));
+  const wrong = who === 'intel' ? { ita: { ...IP[J0].ita, root_pem: policy.enclave.root_pem } } : { snp: { ...IP[J0].snp, roots: Object.fromEntries(Object.keys(IP[J0].snp.roots).map((k) => [k, '11'.repeat(32)])) } };
+  await breaks(`a policy with another root than ${word}'s`, 5, 'root', () => under(bundles, I, { ...IP, [J0]: { ...IP[J0], ...wrong } }));
+  await breaks(`an answer of another judge, ${word}`, 5, 'not the same', () => under({ ...bundles, [J0]: bundles[J1] }, I, IP));
+  const b3 = copy(I[J1]), e3 = b3.exchanges[7], x3 = Buffer.from(e3.response_b64, 'base64'); x3[x3.length - 9] ^= 1; e3.response_b64 = x3.toString('base64');
+  await breaks(`one bit of an answer under ${word}'s word`, 5, 'does not check', () => under(bundles, { ...I, [J1]: b3 }, IP));
+  if (who === 'amd') {
+    const flip = (part, at) => { const b = copy(I[J1]), s = b.attestation.snp, x = Buffer.from(s[part], 'base64'); x[at < 0 ? x.length + at : at] ^= 1; s[part] = x.toString('base64'); return b; };
+    for (const [part, at] of [['report', 0x90], ['report', 0xc0], ['report', 0x2a0], ['security_policy', -9], ['reference_info', -9]]) await breaks(`one bit of the ${part} at ${at}`, 5, 'does not check', () => under(bundles, { ...I, [J1]: flip(part, at) }, IP));
+  }
+}
 
 // the whole program: the lines it ends in, with the pieces made up
 const lines = async (args, get, work) => { const o = []; const code = await main([...args, '--dir', new URL('..', import.meta.url).pathname + 'records/chain-1/none'], 'x', (l) => o.push(...String(l).split('\n')), get, work); return [code, o.filter((l) => /^(CHAIN_|STOP)/.test(l)).join('|')]; };

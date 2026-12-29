@@ -449,7 +449,7 @@ Related work: Attestable Audits (Schnabl, Hugenroth, Marino, Beresford, arXiv 25
 
 ## 16. A processor's own report
 
-Status (2026-12-29): specified, and tested on this repository's vectors, among them a report, its certificates, its rules and Microsoft's statement from a real container of Azure (public test data of 2023), and real reports of three generations of AMD's processors. No run of YORIAI's has been made with it yet; the first is planned in `enclave/JUDGE_PLAN_7.md`.
+Status (2026-12-29): specified, and tested on this repository's vectors, among them a report, its certificates, its rules and Microsoft's statement from a real container of Azure (public test data of 2023), and real reports of three generations of AMD's processors. The first runs of YORIAI's are in `records/attested-judge-6/`: four judges on 29 December 2026, planned in `enclave/JUDGE_PLAN_7.md`.
 
 In sections 13 to 15 a company's service looks at the machine and signs a token. This section has no such service. In a confidential container of Azure (AMD SEV-SNP) the program of section 15 asks the processor itself, over `/dev/sev-guest`, for a report of 1,184 bytes that the processor signs with a key of its own, and puts it in the bundle with three files that Azure lays beside the container:
 
