@@ -46,5 +46,8 @@ On these twelve items the four held 2.501 independent votes (`yoriai-measure-v2`
 
 ## The second question
 
-following 60 was started in the same minute ([run 52520225109](https://github.com/ogasurfproject-jpg/yoriai/actions/runs/52520225109)) and takes hours. Its record and its numbers come
-here when it is done, whatever they are.
+following 60 was started in the same minute ([run 52520225109](https://github.com/ogasurfproject-jpg/yoriai/actions/runs/52520225109)), with one machine for all 120 answers of a judge.
+By the times of the first question, the slowest judge cannot be done with that within the 340 minutes such a machine is given, so the question is started again
+with the work of each judge divided into six shares (`council.yml`). Nothing of the first start is used, and nothing about the question, the judges or the
+counting has changed; an answer does not get better by asking again, because it is the same to the last bit. The record and its numbers come here when
+it is done, whatever they are.

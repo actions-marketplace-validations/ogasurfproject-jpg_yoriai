@@ -1,5 +1,6 @@
-# One question put to the council of COUNCIL.md on machines that have nothing in common. Each judge is asked on a machine of its own, the
-# parts of each kind of machine are joined to a record, and the fingerprints of the records are compared. Started by hand only.
+# One question put to the council of COUNCIL.md on machines that have nothing in common. Each judge is asked on machines of its own, as many
+# as the question needs; the parts of each kind of machine are joined to a record, and the fingerprints of the records are compared.
+# Started by hand only.
 name: council
 
 on:
@@ -33,21 +34,13 @@ jobs:
         with:
           node-version: 24.24.0
       - run: node portable/council_test.mjs
-  part:
-    timeout-minutes: 340
-    strategy:
-      fail-fast: false
-      max-parallel: 12          # the account has other work
-      matrix:
-        runner: ${{ fromJSON(inputs.mac && '["ubuntu-24.04", "ubuntu-24.04-arm", "windows-2025", "macos-15"]' || '["ubuntu-24.04", "ubuntu-24.04-arm", "windows-2025"]') }}
-        judge: [ministral-3-3b-q4_k_m, granite-4.2-3b-q4_k_m, qwen3-4b-q4_k_m, gemma-4-e2b-qat-q4_0]
-    runs-on: ${{ matrix.runner }}
-    defaults:
-      run:
-        shell: bash
+  shares:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      list: ${{ steps.count.outputs.list }}
     env:
       QUESTION: ${{ inputs.question }}
-      JUDGE: ${{ matrix.judge }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -55,10 +48,40 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.24.0
-      - run: node portable/council.mjs part "$JUDGE" "$QUESTION" part.json --dir work
+      - id: count
+        run: |
+          list="$(node portable/council.mjs shares "$QUESTION")"
+          echo "list=$list" >> "$GITHUB_OUTPUT"
+  part:
+    needs: shares
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 12          # the account has other work
+      matrix:
+        runner: ${{ fromJSON(inputs.mac && '["ubuntu-24.04", "ubuntu-24.04-arm", "windows-2025", "macos-15"]' || '["ubuntu-24.04", "ubuntu-24.04-arm", "windows-2025"]') }}
+        judge: [ministral-3-3b-q4_k_m, granite-4.2-3b-q4_k_m, qwen3-4b-q4_k_m, gemma-4-e2b-qat-q4_0]
+        share: ${{ fromJSON(needs.shares.outputs.list) }}
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      QUESTION: ${{ inputs.question }}
+      JUDGE: ${{ matrix.judge }}
+      SHARE: ${{ matrix.share }}
+      LIST: ${{ needs.shares.outputs.list }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+      - run: node portable/council.mjs part "$JUDGE" "$QUESTION" part.json --dir work --share "$SHARE/$(node -p 'JSON.parse(process.env.LIST).length')"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: part-${{ matrix.runner }}-${{ matrix.judge }}
+          name: part-${{ matrix.runner }}-${{ matrix.judge }}-${{ matrix.share }}
           path: part.json
           if-no-files-found: error
   same:
@@ -79,9 +102,9 @@ jobs:
           path: parts
       - run: |
           for m in ubuntu-24.04 ubuntu-24.04-arm windows-2025 macos-15; do
-            [ -e "parts/part-$m-ministral-3-3b-q4_k_m" ] || continue
-            node portable/council.mjs join "$QUESTION" "parts/part-$m-ministral-3-3b-q4_k_m/part.json" "parts/part-$m-granite-4.2-3b-q4_k_m/part.json" \
-              "parts/part-$m-qwen3-4b-q4_k_m/part.json" "parts/part-$m-gemma-4-e2b-qat-q4_0/part.json" --out "record-$m.json"
+            [ -e "parts/part-$m-ministral-3-3b-q4_k_m-1" ] || continue
+            node portable/council.mjs join "$QUESTION" "parts/part-$m-ministral-3-3b-q4_k_m-"*/part.json "parts/part-$m-granite-4.2-3b-q4_k_m-"*/part.json \
+              "parts/part-$m-qwen3-4b-q4_k_m-"*/part.json "parts/part-$m-gemma-4-e2b-qat-q4_0-"*/part.json --out "record-$m.json"
           done
           sha256sum record-*.json
           test "$(sha256sum record-*.json | cut -c1-64 | sort -u | wc -l)" = 1

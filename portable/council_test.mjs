@@ -4,9 +4,10 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { tiny } from '../pieces/tiny.mjs';
 import { answerOf, fromIssue } from './council_issue.mjs';
-import { example, fileOf, fingerprint, judgesOf, main, questionOf, recordOf, requestOf } from './council.mjs';
+import { example, fileOf, fingerprint, judgesOf, main, questionOf, recordOf, requestOf, sharesOf } from './council.mjs';
 
 const hold = (x, what) => { if (!x) { console.error('COUNCIL_TEST_FAILED ' + what); process.exit(1); } }, sha = (b) => createHash('sha256').update(b).digest('hex');
 const refused = (f, why) => { try { f(); } catch (e) { return why.test(e.message); } return false; };
@@ -40,6 +41,10 @@ hold(refused(() => fromIssue('hello'), /use the form/), 'an issue without the fo
 const spoken = { ...recordOf(q1, J, given([K, K, K, T])) }; spoken.question = { ...spoken.question, question: '@everyone <img src=x>' }; const reply = answerOf(fileOf(spoken), 'https://github.com/a/b/actions/runs/1');
 hold(reply.includes('| `Q01` | **`kept`** | 3 | 0 | 1 |') && reply.includes(sha(fileOf(spoken))) && !/@everyone|<img|Mia/.test(reply) && refused(() => answerOf(fileOf(spoken), 'https://evil.example/'), /address of a run/), 'the comment that answers an issue');
 
+// into how many shares the work of one judge goes
+const many = (n, text = x.items[0].text) => questionOf({ ...x, items: Array.from({ length: n }, (_, i) => ({ id: `Q${String(i + 1).padStart(2, '0')}`, text })) });
+hold(sharesOf(q) === 1 && sharesOf(many(120)) > 5 && sharesOf(many(120)) < 12 && sharesOf(many(2, 'word '.repeat(4000)), 2) === 2 && refused(() => sharesOf(many(120), 3), /ask fewer items/), 'the shares'); for (const s of ['0/2', '3/2', '1', '1/13', 'a/b']) hold(await later(main(['part', 'gemma', fileURLToPath(new URL('./council_example.json', import.meta.url)), 'x', '--share', s], 'test', () => {}), /--share needs K\/N/), `--share ${s}`);
+
 // the four judges of the package are pinned, and are found by the beginning of their names
 hold(judgesOf().length === 4 && judgesOf({ only: ['gemma', 'ministral'] }).map((j) => j.module).join() === 'mt32,mt64' && refused(() => judgesOf({ only: ['claude'] }), /no judge begins/), 'the judges of models.json');
 
@@ -58,7 +63,11 @@ try {
   hold(Object.keys(JSON.parse(readFileSync(at('v.json'))).votes).length === 3, 'the votes for yoriai measure');
   // counted again with other threads, somewhere else, and from parts
   hold(await run('two', at('q.json'), '--out', at('2.json'), '--threads', '1', '--expect', print) === 0 && readFileSync(at('2.json'), 'utf8') === raw && last().includes('COUNCIL_SAME'), 'a second count gave another record');
-  for (const m of models) hold(await run('two', 'part', m.name, at('q.json'), at(m.name)) === 0, 'a part'); hold(await run('two', 'join', at('q.json'), ...models.map((m) => at(m.name)).reverse(), '--out', at('3.json')) === 0 && readFileSync(at('3.json'), 'utf8') === raw, 'the record from parts');
+  const parts = models.slice(1).map((m) => at(m.name)), [first] = models; for (const m of models.slice(1)) hold(await run('two', 'part', m.name, at('q.json'), at(m.name)) === 0, 'a part');
+  for (const k of [1, 2]) hold(await run('two', 'part', first.name, at('q.json'), at(`share-${k}`), '--share', `${k}/2`) === 0 && last().endsWith(`COUNCIL_PART ${first.name} ${k === 1 ? 4 : 2} answers`), 'a share of a part');
+  hold(await run('two', 'join', at('q.json'), at('share-2'), ...parts.reverse(), at('share-1'), '--out', at('3.json')) === 0 && readFileSync(at('3.json'), 'utf8') === raw, 'the record from parts and shares');
+  hold(await later(run('two', 'join', at('q.json'), at('share-2'), ...parts, '--out', at('3.json')), /no answer of tiny-mistral3 to Q01/), 'a share that is missing'); const bent = JSON.parse(readFileSync(at('share-1'), 'utf8')); bent.answers[0][1].content = 'x'; writeFileSync(at('bent'), JSON.stringify(bent));
+  hold(await later(run('two', 'join', at('q.json'), at('share-1'), at('share-2'), at('bent'), ...parts, '--out', at('3.json')), /different answers to the same request: tiny-mistral3 Q01, options as listed/), 'two parts that contradict each other');
   hold(await run('two', at('q.json'), '--out', at('4.json'), '--only', 'tiny-q,tiny-m', '--expect', print) === 1 && last().includes('COUNCIL_DIFFERS expected'), 'another council gave the same record');
   // a start that was broken off goes on where it stopped
   const j0 = judgesOf({ file: at('judges.json') })[0], keep = join(at('one'), `council-${r.question_sha256.slice(0, 16)}`); mkdirSync(keep); const a0 = r.answers[0]; writeFileSync(join(keep, `${j0.name}-${j0.wasm_sha256.slice(0, 8)}.jsonl`), JSON.stringify(a0) + '\n{"request_sh'); said.length = 0;

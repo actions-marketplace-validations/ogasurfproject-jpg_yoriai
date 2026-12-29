@@ -9,8 +9,9 @@
 //   node portable/council.mjs --check RECORD.json [--draw N]      a record of somebody else: its votes counted again from its
 //                                                                answers, and N answers drawn here asked again (2; 0 for none)
 //   node portable/council.mjs --new                              a question file to start from
-//   node portable/council.mjs part JUDGE QUESTION.json FILE      one judge's answers only, and
+//   node portable/council.mjs part JUDGE QUESTION.json FILE [--share K/N]    one judge's answers only, or the K-th of N shares of them, and
 //   node portable/council.mjs join QUESTION.json FILE...         the record from the parts, for machines that share the work
+//   node portable/council.mjs shares QUESTION.json [--most N]    into how many shares of about 75 minutes the work of one judge goes
 //
 // Each judge is asked every item twice, the second time with the options in the opposite order. A judge whose answer turns
 // with the order has no vote on that item. An option is decided when more than half of all judges voted for it.
@@ -139,6 +140,12 @@ export async function ask(q, j, wanted, { dir, threads, keep = true, say = conso
   return out;
 }
 const everything = (q) => q.items.flatMap((item) => TURNS.map((_, turn) => ({ item, turn })));
+// The work of one judge can be divided: share k of n is every n-th item, from the k-th on. sharesOf says into how many shares it goes so
+// that the slowest judge is done with each in about 75 minutes on a machine with four cores: 0.4 s for each of its tokens, about 4 bytes each.
+export function sharesOf(q, most = 16) {
+  const s = 0.4 * everything(q).reduce((n, { item, turn }) => n + 60 + JSON.parse(requestOf(q, item, turn)).messages.reduce((b, m) => b + Buffer.byteLength(m.content), 0) / 4, 0), n = Math.min(Math.ceil(s / 4500), q.items.length);
+  need(n <= most, `this question is ${n} shares of about 75 minutes for each judge, and here at most ${most} are allowed: ask fewer items at a time, or run the council on your own computer`); return n;
+}
 
 // ---- for people
 export function told(r) {
@@ -171,17 +178,19 @@ export async function main(argv, cmd = 'node portable/council.mjs', say = consol
   const a = [...argv], arg = (k) => { const i = a.indexOf(k); if (i < 0) return undefined; const [, x] = a.splice(i, 2); need(x !== undefined, `${k} needs a value`); return x; }, flag = (k) => { const i = a.indexOf(k); if (i >= 0) a.splice(i, 1); return i >= 0; };
   if (a[0] === '--serve') { await serve(a[1], a[2], a[3], Number(a[4])); return 0; }
   const whole = (k, least) => { const v = arg(k); if (v === undefined) return undefined; need(/^\d{1,6}$/.test(v) && Number(v) >= least, `${k} needs a whole number`); return Number(v); };
-  const o = { threads: whole('--threads', 1), dir: resolve(arg('--dir') ?? join(homedir(), '.cache', 'yoriai')), expect: arg('--expect'), out: arg('--out'), votes: arg('--votes'), only: arg('--only')?.split(','), file: arg('--judges'), check: arg('--check'), draw: whole('--draw', 0), fresh: flag('--new') };
+  const o = { threads: whole('--threads', 1), dir: resolve(arg('--dir') ?? join(homedir(), '.cache', 'yoriai')), expect: arg('--expect'), out: arg('--out'), votes: arg('--votes'), only: arg('--only')?.split(','), file: arg('--judges'), check: arg('--check'), draw: whole('--draw', 0), share: arg('--share'), most: whole('--most', 1), fresh: flag('--new') };
   const bad = a.find((x) => x.startsWith('--')); need(!bad, `${bad} is not an option`); need(o.expect === undefined || /^[0-9a-f]{64}$/.test(o.expect), '--expect needs the 64 digits of a fingerprint');
   if (o.fresh) { say(JSON.stringify(example(), null, 1)); return 0; }
   if (o.check) return check(readFileSync(o.check, 'utf8'), { draw: o.draw, judges: o.file, dir: o.dir, threads: o.threads, say });
+  if (a[0] === 'shares') { need(a.length === 2, `usage: ${cmd} shares QUESTION.json`); say(JSON.stringify([...Array(sharesOf(questionOf(JSON.parse(readFileSync(a[1], 'utf8'))), o.most)).keys()].map((k) => k + 1))); return 0; }
   const part = a[0] === 'part' ? a.splice(0, 2)[1] : null, together = a[0] === 'join' && a.shift(); need(a.length, `usage: ${cmd} QUESTION.json, ${cmd} --check RECORD.json, or ${cmd} --new for a question to start from`);
-  const q = questionOf(JSON.parse(readFileSync(a.shift(), 'utf8'))), judges = judgesOf({ only: part ? [part] : o.only, file: o.file }), answers = new Map();
-  if (together) { const got = a.flatMap((f) => { const p = JSON.parse(readFileSync(f, 'utf8')); need(p.format === 'yoriai-council-part-v1' && p.question_sha256 === fingerprint(q), `${f} is not a part of this question`); return p.answers; }); for (const [k, v] of got) answers.set(k, v); }
+  const q = questionOf(JSON.parse(readFileSync(a.shift(), 'utf8'))), judges = judgesOf({ only: part ? [part] : o.only, file: o.file }), answers = new Map(), m = /^(\d{1,3})\/(\d{1,3})$/.exec(o.share ?? '1/1'), [k, n] = m ? [Number(m[1]), Number(m[2])] : [0, 0];
+  need(o.share === undefined || part, '--share goes with part'); need(k >= 1 && k <= n && n <= q.items.length, `--share needs K/N, as 2/6, and at most as many shares as there are items (${q.items.length})`); const mine = everything(q).filter(({ item }) => q.items.indexOf(item) % n === k - 1);
+  if (together) { const got = a.flatMap((f) => { const p = JSON.parse(readFileSync(f, 'utf8')); need(p.format === 'yoriai-council-part-v1' && p.question_sha256 === fingerprint(q), `${f} is not a part of this question`); return p.answers; }); for (const [k, v] of got) { need(!answers.has(k) || JSON.stringify(answers.get(k)) === JSON.stringify(v), `two parts give different answers to the same request: ${k.replace(/ (\d)$/, (_, t) => `, options ${TURNS[t]}`)}`); answers.set(k, v); } }
   else {
     need(a.length === (part ? 1 : 0), `not understood: ${a.join(' ')}`); for (const j of judges) await engine(j, o.dir, say);       // before anything large is fetched
-    say(`question ${fingerprint(q)}\n${judges.length} judge${judges.length === 1 ? '' : 's'}, ${q.items.length} item${q.items.length === 1 ? '' : 's'}, each asked twice\n`);
-    for (const j of judges) { say(`${j.name} (${j.maker})`); for (const [k, v] of await ask(q, j, everything(q), { ...o, say })) answers.set(k, v); }
+    say(`question ${fingerprint(q)}\n${judges.length} judge${judges.length === 1 ? '' : 's'}, ${mine.length / 2} item${mine.length === 2 ? '' : 's'}${n > 1 ? ` (share ${k} of ${n})` : ''}, each asked twice\n`);
+    for (const j of judges) { say(`${j.name} (${j.maker})`); for (const [k, v] of await ask(q, j, mine, { ...o, say })) answers.set(k, v); }
   }
   if (part) { writeFileSync(a[0], JSON.stringify({ format: 'yoriai-council-part-v1', question_sha256: fingerprint(q), judge: part, answers: [...answers] }) + '\n'); rmSync(keptAt(q, o.dir), { recursive: true, force: true }); say(`COUNCIL_PART ${judges[0].name} ${answers.size} answers`); return 0; }
   const r = recordOf(q, judges, answers), file = fileOf(r), print = sha(file), at = o.out ?? `council-${print.slice(0, 16)}.json`; writeFileSync(at, file); rmSync(keptAt(q, o.dir), { recursive: true, force: true });      // the next count asks again
