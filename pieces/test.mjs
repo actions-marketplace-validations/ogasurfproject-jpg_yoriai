@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// node pieces/test.mjs : four small models answer, their answers are cut into pieces, and every piece is done again. Then lies are
+// node pieces/test.mjs : small models of four kinds answer, their answers are cut into pieces, and every piece is done again. Then lies are
 // told, each one bit wide and with fingerprints that fit it, and a piece has to notice each. No downloads, no dependencies.
 import { createHash } from 'node:crypto'
 import { once } from 'node:events'
@@ -53,12 +53,15 @@ async function overTheNet (model, out, r, c) {
 const request = JSON.stringify({ messages: [{ role: 'user', content: 'A question that is long enough for more than one block of rows, so that the pieces that read the running memory have to reach over them.' }], max_tokens: 24, temperature: 0, top_k: 1 })
 const tmp = mkdtempSync(join(tmpdir(), 'yoriai-pieces-'))
 try {
-  for (const arch of ['mistral3', 'qwen3', 'granite', 'gemma4']) {
-    const model = join(tmp, arch + '.gguf'), out = join(tmp, arch); writeFileSync(model, tiny(arch))
+  // gemma4 twice: with a window that the answer fits into, and with one of 64 tokens, which it does not
+  for (const [arch, window = 512] of [['mistral3'], ['qwen3'], ['granite'], ['gemma4'], ['gemma4', 64]]) {
+    const model = join(tmp, arch + '.gguf'), out = join(tmp, arch); writeFileSync(model, tiny(arch, { window }))
     const r = await trace(model, request, out), j = (await judge(model)).ask(request)
     hold(JSON.stringify(j) === JSON.stringify(r.response), `${arch}: the recorder changed the answer`)
     const c = await open(model, out); hold(c.answer().same, `${arch}: the last numbers`)
     for (let i = 0; i < r.pieces; i++) hold(c.same(i), `${arch}: piece ${i} (${piece(c.plan, i).t.name}) differs`)
+    const { near } = c.plan; hold(!near === (window === 512) && (!near || near.rows === window), `${arch}: the window in the plan`)
+    if (near) { delete c.plan.near; hold([...Array(r.pieces).keys()].some((i) => !c.same(i)), `${arch}: a window that the plan does not name was not noticed`); c.plan.near = near }
     // a piece asks for nothing that another piece does not answer for
     for (let i = 0; i < r.pieces; i += 5) for (const b of needs(piece(c.plan, i)).blocks) hold(b.block < b.t.blocks && b.t.node < piece(c.plan, i).t.node || b.t.cache, `${arch}: piece ${i} reads ahead`)
     // the recorder for files above 3 GB, where this Node.js can run it
@@ -76,7 +79,7 @@ try {
       hold(!c.same(id), `${t.name}: a changed bit was not noticed`); lies++
       one[0] ^= 1; writeSync(f, one, 0, 1, at); was.copy(c.leaves, id * 32); hold(c.same(id), 'the test did not put the bit back'); closeSync(f)
     }
-    console.log(`${arch}: ${r.pieces} pieces, all the same${lies ? `; ${lies} lies of one bit, all noticed` : ''}${wide ? '; the 64-bit recorder writes the same' : ''}`)
+    console.log(`${arch}${near ? ` with a window of ${window} tokens` : ''}: ${r.pieces} pieces, all the same${lies ? `; ${lies} lies of one bit, all noticed` : ''}${wide ? '; the 64-bit recorder writes the same' : ''}`)
   }
 } finally { rmSync(tmp, { recursive: true }) }
 const records = join(HERE, '../records/pieces-1')

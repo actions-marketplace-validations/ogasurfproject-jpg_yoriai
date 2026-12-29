@@ -29,11 +29,14 @@ export async function trace (model, request, out, { signed = null, dir = join(HE
   say('the model is loaded')
 
   // 1. the shape of the graph, from a few tokens, and which numbers are kept
+  const f = openSync(model, 'r'); let g; for (let n = 1 << 24; ; n *= 2) { const b = Buffer.alloc(n); readSync(f, b, 0, n, 0); try { g = gguf(b); break } catch (e) { if (n > 1 << 28) throw e } } closeSync(f)
   const PROBE = 7; let shape
   onGraph = (g) => { shape = g }
   const nodes = M.ccall('yt_shape', 'number', ['number'], [PROBE]); hold(nodes > 0, 'the shape of the graph')
   const tables = choose(shape, PROBE), table = new Map(tables.map((t) => [t.node, t]))
   const w = M.ccall('yt_want', 'number', ['number'], [nodes]), want = typeof w === 'bigint' ? Number(w) : w >>> 0; for (const t of tables) M.HEAPU8[want + t.node] = 1
+  // the steps of the layers that see only the nearest tokens, as the model's file says
+  const near = { rows: g.near.rows, nodes: shape.nodes.flatMap((n, i) => (n.op === 'SOFT_MAX' && g.near.layers[Number(/-(\d+)$/.exec(n.name)?.[1])] ? [i] : [])) }
   say(`${nodes} steps in the graph, the numbers after ${tables.length} of them are kept`)
 
   // 2. the answer. The kept numbers go to a file in the order they appear
@@ -55,10 +58,14 @@ export async function trace (model, request, out, { signed = null, dir = join(HE
     // what this step was given has to be what the rules of pieces.mjs say. What they do not cover is written into the plan
     const RULE = {
       tokens: (b) => hold(String(i32(b)) === String(tk), 'tokens'), positions: (b) => hold(i32(b).every((x, i) => x === at + i), 'positions'), unused: () => {}, cells: () => {},
-      mask: (b, name) => { const [w, h] = g.leaves['i:' + name].ne, first = at + (h === 1 ? tk.length - 1 : 0); f32(b).forEach((x, i) => hold(x === (i % w <= first + Math.floor(i / w) ? 0 : -Infinity), `the mask ${name}`)) },
+      mask: (list, name) => {                    // one name can stand for two masks: of the steps that see everything before them, and of those that see only the nearest
+        const [w, h] = g.leaves['i:' + name].ne, first = at + (h === 1 ? tk.length - 1 : 0), sees = new Set(g.nodes.flatMap((n, i) => (n.op === 'SOFT_MAX' && n.src[1] === 'i:' + name ? [near.nodes.includes(i) ? near.rows : Infinity] : [])))
+        const fits = (b, rows) => f32(b).every((x, i) => { const back = first + Math.floor(i / w) - i % w; return x === (back >= 0 && back < rows ? 0 : -Infinity) }), rules = [...sees]
+        hold(list.every((b) => rules.some((x) => fits(b, x))) && rules.every((x) => list.some((b) => fits(b, x))), `the mask ${name}`)
+      },
       rows: (b, name) => { hold(b.length === 4, `${name} chooses several rows`); given[name] = b.toString('base64') }, given: (b, name) => { given[name] = b.toString('base64') }
     }
-    for (const [name, list] of Object.entries(inputs)) { if (role(name) !== 'mask') hold(list.every((b) => b.equals(list[0])), `two inputs called ${name}`); for (const b of list) RULE[role(name)](b, name) }
+    for (const [name, list] of Object.entries(inputs)) { if (role(name) === 'mask') { RULE.mask(list, name); continue } hold(list.every((b) => b.equals(list[0])), `two inputs called ${name}`); for (const b of list) RULE[role(name)](b, name) }
     for (const t of tables) if (t.cache) {
       const kv = g.leaves[t.cache].ne[1]
       for (const b of inputs[g.nodes[t.node].src[1].slice(2)]) i64(b).forEach((x, i) => hold(Number(x) === (t.turned ? (i % t.D) * kv + at + Math.floor(i / t.D) : at + i), 'where the running memory is written'))
@@ -79,10 +86,10 @@ export async function trace (model, request, out, { signed = null, dir = join(HE
   hold(sha(Buffer.from(new Int32Array(tokens.slice(0, res.prompt_tokens)).buffer)) === res.prompt_tokens_sha256 && String(tokens.slice(res.prompt_tokens)) === String(res.tokens.slice(0, -1)), 'tokens')
 
   // 3. the plan: the steps, the tables, where the weights are in the file, and how wide a piece is
-  const f = openSync(model, 'r'); let g; for (let n = 1 << 24; ; n *= 2) { const b = Buffer.alloc(n); readSync(f, b, 0, n, 0); try { g = gguf(b); break } catch (e) { if (n > 1 << 28) throw e } } closeSync(f)
   const weights = {}, row = {}
   for (const x of graphs) for (const k in x.leaves) if (k.startsWith('w:')) { const w = x.leaves[k], name = k.slice(2), t = g.tensors[name]; hold(t && String(t.ne) === String(w.ne.slice(0, t.ne.length)), `weights ${name}`); weights[name] = { type: w.type, ne: t.ne, at: t.at }; row[name] = w.nb[1] }
   const plan = { format: 'yoriai-pieces-v1', rows: ROWS, positions: tokens.length, answers: steps.length, tokens, response: res, weights, tables, steps, graphs }
+  if (near.nodes.length && plan.positions > near.rows) plan.near = near      // only where it makes a difference: most answers are shorter than that
   for (const t of tables) for (const c of [t.D, ...[16384, 8192, 4096, 2048, 1024, 512, 256, 128, 64].filter((x) => x < t.D)]) {
     let w = 0
     try { for (const x of new Cone(plan, steps[0]).make(t, [0, c], [0, 1])) if (x.leaf?.weight && x.leaf.each > 1 && !x.leaf.list) w += row[x.leaf.weight] * x.leaf.count } catch (e) { if (e.message !== 'tile') throw e; continue }

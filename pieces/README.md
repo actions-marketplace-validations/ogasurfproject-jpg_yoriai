@@ -76,7 +76,9 @@ before it was changed or taken out. No name, address or time is stored.
   and compare one fingerprint. A list that leaves out a step would not end in the signed logits, but a reader should not have to take that on trust.
 - It says that the calculation was done right. It does not say that the judgement is right.
 - The record here is one answer of one model. The test does the same with small models that have the steps of Ministral 3, Qwen3, Granite and
-  Gemma 4. Other models may have steps that `pieces.mjs` does not know; it stops and says so.
+  Gemma 4. Other models may have steps that `pieces.mjs` does not know; it stops and says so. Some layers of
+  Gemma 4 see only the nearest 512 tokens. Which ones is read from the model's file, and the plan of an answer that is longer names
+  them (`near`).
 
 ## Do it yourself
 

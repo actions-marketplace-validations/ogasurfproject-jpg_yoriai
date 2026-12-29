@@ -100,16 +100,21 @@ export class Cone {
     if (r.startsWith('c:')) throw new Error(`${name} read as a whole`);
     const role = roleOf(this.graph, r);
     if (role === 'positions') return this.emit({ type, ne: size(box), leaf: { bytes: new Int32Array(size(box)[0]).map((_, i) => s.at + box[0][0] + i) } });
-    if (role === 'mask') {                       // a token sees itself and what came before it
-      const [w, h] = size(box), m = new Float32Array(w * h), first = s.at + (ne[1] === 1 ? s.count - 1 : box[1][0]);
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) m[y * w + x] = box[0][0] + x <= first + y ? 0 : -Infinity;
-      return this.emit({ type, ne: size(box), leaf: { bytes: m } });
-    }
     if (s.inputs?.[name]) {
       const all = this.emit({ type, ne, leaf: { bytes: unb64(s.inputs[name]) } });
       return this.sub(all, box);
     }
     throw new Error(`input ${name}`);
+  }
+  // a token sees itself and what came before it. In the steps of plan.near it sees only that many, itself among them (Gemma 4 has such layers)
+  mask(r, box, i) {
+    const near = this.plan.near?.nodes.includes(i) ? this.plan.near.rows : Infinity, key = `${r}|${box}|${near}`, s = this.step, { ne, type } = this.graph.leaves[r];
+    if (!this.memo.has(key)) {
+      const [w, h] = size(box), m = new Float32Array(w * h), first = s.at + (ne[1] === 1 ? s.count - 1 : box[1][0]);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const back = first + y - box[0][0] - x; m[y * w + x] = back >= 0 && back < near ? 0 : -Infinity; }
+      this.memo.set(key, this.emit({ type, ne: size(box), leaf: { bytes: m } }));
+    }
+    return this.memo.get(key);
   }
   // numbers that somebody else's piece answers for
   given(t, box) {
@@ -207,7 +212,7 @@ export class Cone {
       return box[0][1] <= from[0] ? this.ref(src[0], box) : cut(op([this.ref(src[0], [[0, from[0]], ...box.slice(1)])], size(wide)));
     }
     if (n.op === 'RMS_NORM' || n.op === 'NORM') return cut(op([this.ref(src[0], wide)], size(wide)));
-    if (n.op === 'SOFT_MAX') { const m = src[1] != null ? this.info(src[1]) : null; return cut(op([this.ref(src[0], wide), m && this.ref(src[1], [[0, m.ne[0]], box[1], m.ne[2] === 1 ? [0, 1] : box[2], [0, 1]])], size(wide))); }
+    if (n.op === 'SOFT_MAX') { const m = src[1] != null ? this.info(src[1]) : null; return cut(op([this.ref(src[0], wide), m && this.mask(src[1], [[0, m.ne[0]], box[1], m.ne[2] === 1 ? [0, 1] : box[2], [0, 1]], i)], size(wide))); }
     if (n.op === 'ROPE') return cut(op([this.ref(src[0], wide), this.ref(src[1], [box[2], [0, 1], [0, 1], [0, 1]]), src[2] != null ? this.ref(src[2], full(this.info(src[2]).ne)) : null], size(wide)));
     if (EACH.has(n.op)) return op(src.map((r, k) => { if (r === null) return null; const b = this.info(r).ne; return this.ref(r, box.map((x, d) => (k && b[d] === 1 ? [0, 1] : x))); }));
     throw new Error(`step ${n.op}`);
@@ -344,18 +349,21 @@ export function answerOf(plan, block, sha) {
   return { same: h.hex() === r.logits_sha256, top, other };
 }
 
-// ---- where a tensor is inside a GGUF file
+// ---- where a tensor is inside a GGUF file, and which layers see only the nearest tokens, and how many
 export function gguf(buf) {
   const v = new DataView(buf.buffer, buf.byteOffset, buf.byteLength), dec = new TextDecoder(); let o = 0;
   const u32 = () => (o += 4, v.getUint32(o - 4, true)), u64 = () => (o += 8, Number(v.getBigUint64(o - 8, true))), str = () => { const n = u64(); o += n; return dec.decode(buf.subarray(o - n, o)); };
   const fix = [1, 1, 2, 2, 4, 4, 4, 1, 0, 0, 8, 8, 8];
   const val = (t) => { if (t === 8) return str(); if (t === 9) { const e = u32(), n = u64(); for (let i = 0; i < n; i++) if (fix[e]) o += fix[e]; else val(e); return null; } o += fix[t]; return t === 4 ? v.getUint32(o - 4, true) : null; };
   if (u32() !== 0x46554747) throw new Error('not a GGUF file');
-  u32(); const nt = u64(), nk = u64(); let align = 32;
-  for (let i = 0; i < nk; i++) { const k = str(), x = val(u32()); if (k === 'general.alignment') align = x; }
+  u32(); const nt = u64(), nk = u64(), near = { rows: 0, layers: [] }; let align = 32;
+  for (let i = 0; i < nk; i++) {
+    const k = str(), t = u32(), at = o, x = val(t); if (k === 'general.alignment') align = x; if (k.endsWith('.attention.sliding_window')) near.rows = x;
+    if (k.endsWith('.attention.sliding_window_pattern') && t === 9 && v.getUint32(at, true) === 7) near.layers = [...buf.subarray(at + 12, o)];      // a list of yes and no
+  }
   const out = {};
   for (let i = 0; i < nt; i++) { const k = str(), n = u32(), ne = []; for (let d = 0; d < n; d++) ne.push(u64()); out[k] = { type: u32(), ne, at: u64() }; }
   const base = Math.ceil(o / align) * align;
   for (const k in out) out[k].at += base;
-  return { tensors: out, header: base };
+  return { tensors: out, header: base, near };
 }

@@ -4,8 +4,8 @@
 import { writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
-export function tiny (arch = 'mistral3', { layers = arch === 'gemma4' ? 5 : 2, d = 512, heads = arch === 'gemma4' ? 4 : 8, kv = arch === 'gemma4' ? 1 : 2, head = 64, ff = 1024 } = {}) {
-  const G = arch === 'gemma4', P = 256, near = (i) => i % 3 !== 2, HD = (i) => (G && !near(i) ? 2 * head : head)           // gemma4: most layers look at near words only and are narrower, and the last two use the memory of others
+export function tiny (arch = 'mistral3', { window = 512, layers = arch === 'gemma4' ? 6 : 2, d = 512, heads = arch === 'gemma4' ? 4 : 8, kv = arch === 'gemma4' ? 1 : 2, head = 64, ff = 1024 } = {}) {
+  const G = arch === 'gemma4', P = 256, near = (i) => i % 3 !== 2, HD = (i) => (G && !near(i) ? 2 * head : head)           // gemma4: most layers look at near words only and are narrower, and the last three use the memory of others
   let s = 0x9e3779b9; const rnd = () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return s >>> 0 }        // the same numbers every time
   const parts = [], u32 = (x) => { const b = Buffer.alloc(4); b.writeUInt32LE(x); return b }, u64 = (x) => { const b = Buffer.alloc(8); b.writeBigUInt64LE(BigInt(x)); return b }, f32 = (x) => { const b = Buffer.alloc(4); b.writeFloatLE(x); return b }
   const str = (x) => { const b = Buffer.from(x); return Buffer.concat([u64(b.length), b]) }, meta = []
@@ -20,7 +20,7 @@ export function tiny (arch = 'mistral3', { layers = arch === 'gemma4' ? 5 : 2, d
   for (const k of ['attention.key_length', 'attention.value_length', 'rope.dimension_count']) put.u(a(k), G ? 2 * head : head); put.f(a('rope.freq_base'), 10000); put.f(a('attention.layer_norm_rms_epsilon'), 1e-5); put.u(a('vocab_size'), V)
   if (arch === 'mistral3') { put.f(a('attention.temperature_scale'), 0.1); put.s(a('rope.scaling.type'), 'yarn'); put.f(a('rope.scaling.factor'), 16); put.u(a('rope.scaling.original_context_length'), 16384); put.f(a('rope.scaling.yarn_log_multiplier'), 1) }
   if (arch === 'granite') { put.f(a('logit_scale'), 8); put.f(a('residual_scale'), 0.22); put.f(a('embedding_scale'), 12); put.f(a('attention.scale'), 0.015625) }
-  if (G) { put.u(a('attention.shared_kv_layers'), 2); put.bs(a('attention.sliding_window_pattern'), [...Array(layers).keys()].map(near)); put.u(a('attention.sliding_window'), 512); put.f(a('rope.freq_base_swa'), 1000); put.u(a('embedding_length_per_layer_input'), P); put.u(a('attention.key_length_swa'), head); put.u(a('attention.value_length_swa'), head); put.u(a('rope.dimension_count_swa'), head); put.f(a('final_logit_softcapping'), 30) }
+  if (G) { put.u(a('attention.shared_kv_layers'), 3); put.bs(a('attention.sliding_window_pattern'), [...Array(layers).keys()].map(near)); put.u(a('attention.sliding_window'), window); put.f(a('rope.freq_base_swa'), 1000); put.u(a('embedding_length_per_layer_input'), P); put.u(a('attention.key_length_swa'), head); put.u(a('attention.value_length_swa'), head); put.u(a('rope.dimension_count_swa'), head); put.f(a('final_logit_softcapping'), 30) }
   put.s('tokenizer.ggml.model', 'gpt2'); put.s('tokenizer.ggml.pre', 'gpt-2'); put.ss('tokenizer.ggml.tokens', words); put.is('tokenizer.ggml.token_type', words.map((_, i) => (i < 257 ? 1 : 3))); put.ss('tokenizer.ggml.merges', ['t h'])
   put.u('tokenizer.ggml.bos_token_id', 257); put.u('tokenizer.ggml.eos_token_id', 258); put.b('tokenizer.ggml.add_bos_token', true)
   put.s('tokenizer.chat_template', '{% for m in messages %}<turn>{{ m.role }}: {{ m.content }}{% endfor %}<turn>')
