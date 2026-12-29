@@ -90,6 +90,21 @@ npx yoriai chain 50     # with 50 pieces instead of 3
 
 It computes the number from the 240 votes, checks that an entry of the public log committed to these votes and this number, follows the log's head into a Bitcoin block as two block explorers show it, reads every vote again from the answers that locked machines signed, compares all of them with the answers the same judges gave in machines that Intel vouches for instead of Google, and in Microsoft's cloud on AMD's processors, does pieces of one of those answers again, and does again the marks of people outside our company. It ends with `CHAIN_WHOLE`, or names the link that does not hold. What it does not show: [`records/chain-1/`](https://github.com/ogasurfproject-jpg/yoriai/tree/main/records/chain-1).
 
+## Ask a council of your own
+
+Everything above is about answers we chose. This is about yours: a question you write, with its options and the matters to be decided, put to four open judges from four makers on your computer.
+
+```
+npx yoriai council --new > question.json     # a question to start from: twelve small disputes about house rules
+npx yoriai council question.json             # ask; writes council-<fingerprint>.json
+npx yoriai council question.json --expect 64DIGITS   # count again: the record somebody else has?
+npx yoriai council --check RECORD.json --draw 5      # five answers of somebody else's record, drawn here, asked again
+```
+
+The record is a function of the question. Whoever puts the same question to the same judges, on whatever computer, gets the same file, byte for byte. Each judge is asked every item twice, the second time with the options turned, and has no vote where its answer turns with them; an option is decided when more than half of all judges voted for it, and otherwise the record says `no decision`. [`COUNCIL.md`](https://github.com/ogasurfproject-jpg/yoriai/blob/main/COUNCIL.md) has the form, and [`records/council-1/`](https://github.com/ogasurfproject-jpg/yoriai/tree/main/records/council-1) the first one: the same record on three kinds of machine, seven of twelve disputes decided, six of them rightly.
+
+It needs Node.js 24, about 10 GB of disk for the models, and patience: on a machine with four cores the four judges take about nine minutes for one item. They are small models and err. Do not leave a decision about a person to them.
+
 ## Nothing leaves your machine unless you ask
 
 `measure()` runs the reference implementation in the package, the very file that serves yoriai-ai.com. `measureWithReceipt()` and `yoriai measure ... --receipt` send the input to https://yoriai-ai.com, which records salted hashes of the input and the answer in a public append-only log (yoriai-log-v1, its heads timestamped in Bitcoin) and returns a signed receipt; the package checks the receipt itself, the answer computed again included, and with witness records the service's report on them, computed again with the attestors and enclaves the package pins (WITNESS.md section 13). `npx yoriai verify-receipt answer.json` checks one later.

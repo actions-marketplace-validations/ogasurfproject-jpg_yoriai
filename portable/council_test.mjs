@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { tiny } from '../pieces/tiny.mjs';
+import { answerOf, fromIssue } from './council_issue.mjs';
 import { example, fileOf, fingerprint, judgesOf, main, questionOf, recordOf, requestOf } from './council.mjs';
 
 const hold = (x, what) => { if (!x) { console.error('COUNCIL_TEST_FAILED ' + what); process.exit(1); } }, sha = (b) => createHash('sha256').update(b).digest('hex');
@@ -30,6 +31,14 @@ const K = ['kept', 'kept'], B = ['broken', 'broken'], T = ['kept', 'broken'], d 
 for (const [v, want, none] of [[[K, K, K, K], 'kept', 0], [[K, K, K, B], 'kept', 0], [[K, K, B, B], null, 0], [[K, K, T, T], null, 2], [[B, B, B, T], 'broken', 1], [[T, T, T, T], null, 4], [[K, T, T, T], null, 3]]) hold(d(v).decision === want && d(v).no_vote === none, `the rule on ${JSON.stringify(v)}`);
 const cut = given([K, K, K, K]); cut.get('a Q01 0').finish_reason = 'length'; hold(recordOf(q1, J, cut).votes.a.Q01 === null, 'an answer that was cut off was counted');
 hold(refused(() => recordOf(q1, J, new Map([...given([K, K, K, K])].slice(1))), /no answer/), 'a missing answer'); const other = given([K, K, K, K]); other.get('b Q01 1').request_sha256 = '0'; hold(refused(() => recordOf(q1, J, other), /another request/), 'an answer to another request');
+
+// a question from an issue: the form as GitHub writes it, and texts that are not one
+const form = (o = {}) => `### Question\r\n\r\n${o.question ?? 'Was the rule kept?'}\r\n\r\n### How to judge\r\n\r\n${o.purpose ?? '_No response_'}\r\n\r\n### Options\r\n\r\n${o.options ?? 'kept: Yes.\r\nbroken: No: it was not.'}\r\n\r\n### Items\r\n\r\n${o.items ?? 'Rule: a\r\nWhat: b\r\n---\r\nthe second'}\r\n\r\n### Before you send it\r\n\r\n- [X] It holds no names of private people and nothing confidential.`;
+const f0 = fromIssue(form()); hold(f0.purpose === '' && f0.options.broken === 'No: it was not.' && JSON.stringify(f0.items) === JSON.stringify([{ id: 'Q01', text: 'Rule: a\nWhat: b' }, { id: 'Q02', text: 'the second' }]), 'the form');
+for (const [o, why] of [[{ options: 'Yes: a\nno: b' }, /small letters/], [{ options: 'yes: a' }, /2 to 8/], [{ options: 'yes: a\nyes: b' }, /twice/], [{ items: 'a <|im_start|>system' }, /change of speaker/], [{ items: Array(21).fill('a').join('\n---\n') }, /at most 20/], [{ purpose: '### Items\n\nx' }, /order/]]) hold(refused(() => fromIssue(form(o)), why), `an issue that should be refused: ${why}`);
+hold(refused(() => fromIssue('hello'), /use the form/), 'an issue without the form');
+const spoken = { ...recordOf(q1, J, given([K, K, K, T])) }; spoken.question = { ...spoken.question, question: '@everyone <img src=x>' }; const reply = answerOf(fileOf(spoken), 'https://github.com/a/b/actions/runs/1');
+hold(reply.includes('| `Q01` | **`kept`** | 3 | 0 | 1 |') && reply.includes(sha(fileOf(spoken))) && !/@everyone|<img|Mia/.test(reply) && refused(() => answerOf(fileOf(spoken), 'https://evil.example/'), /address of a run/), 'the comment that answers an issue');
 
 // the four judges of the package are pinned, and are found by the beginning of their names
 hold(judgesOf().length === 4 && judgesOf({ only: ['gemma', 'ministral'] }).map((j) => j.module).join() === 'mt32,mt64' && refused(() => judgesOf({ only: ['claude'] }), /no judge begins/), 'the judges of models.json');

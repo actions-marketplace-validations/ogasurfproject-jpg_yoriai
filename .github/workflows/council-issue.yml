@@ -1,0 +1,111 @@
+# Answers an issue made with the form "Ask the council" when one of us gives it the label "council". The issue's text is read as data by
+# portable/council_issue.mjs, in a job that may write nothing; the jobs that ask the judges may write nothing either; the job that writes
+# the comment sees the record only.
+name: council-issue
+
+on:
+  issues:
+    types: [labeled]
+
+permissions: {}
+
+concurrency:
+  group: council-issue-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  question:
+    if: github.event.label.name == 'council'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+      - env:
+          BODY: ${{ github.event.issue.body }}
+        run: |
+          printf '%s' "$BODY" > body.txt
+          node portable/council_issue.mjs question body.txt question.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: question
+          path: question.json
+          if-no-files-found: error
+  part:
+    needs: question
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        judge: [ministral-3-3b-q4_k_m, granite-4.2-3b-q4_k_m, qwen3-4b-q4_k_m, gemma-4-e2b-qat-q4_0]
+    runs-on: ${{ matrix.runner }}
+    env:
+      JUDGE: ${{ matrix.judge }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: question
+      - run: node portable/council.mjs part "$JUDGE" question.json part.json --dir work
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: part-${{ matrix.runner }}-${{ matrix.judge }}
+          path: part.json
+          if-no-files-found: error
+  answer:
+    needs: [question, part]
+    if: always() && needs.question.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    env:
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      ISSUE: ${{ github.event.issue.number }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+      - if: needs.question.result == 'success' && needs.part.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: got
+      - id: join
+        if: needs.question.result == 'success' && needs.part.result == 'success'
+        run: |
+          for m in ubuntu-24.04 ubuntu-24.04-arm; do
+            node portable/council.mjs join got/question/question.json "got/part-$m-ministral-3-3b-q4_k_m/part.json" "got/part-$m-granite-4.2-3b-q4_k_m/part.json" \
+              "got/part-$m-qwen3-4b-q4_k_m/part.json" "got/part-$m-gemma-4-e2b-qat-q4_0/part.json" --out "record-$m.json" > /dev/null
+          done
+          cmp record-ubuntu-24.04.json record-ubuntu-24.04-arm.json
+          node portable/council_issue.mjs answer record-ubuntu-24.04.json "$RUN_URL" > answer.md
+      - if: steps.join.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: record
+          path: record-ubuntu-24.04.json
+          retention-days: 90
+      - if: always()
+        run: |
+          [ -s answer.md ] || printf 'The council could not answer this one. [The run](%s) says why; if it is the form, a new issue with the text put right will do.\n' "$RUN_URL" > answer.md
+          gh issue comment "$ISSUE" --body-file answer.md

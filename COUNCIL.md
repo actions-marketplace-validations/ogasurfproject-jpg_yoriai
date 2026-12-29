@@ -9,15 +9,20 @@ file, byte for byte, and so the same 64 digits. A decision made this way can be 
 need not believe the person who asked, or us, or a company that runs a server, because there is no server.
 
 ```
-node portable/council.mjs --new > question.json            a question to start from: twelve small disputes about house rules
-node portable/council.mjs question.json                    ask the council; writes council-<fingerprint>.json
-node portable/council.mjs question.json --expect 64DIGITS  count again: is it the record somebody else has?
-node portable/council.mjs --check RECORD.json --draw 5     a record of somebody else: five of its answers, drawn here, asked again
+npx yoriai council --new > question.json            a question to start from: twelve small disputes about house rules
+npx yoriai council question.json                    ask the council; writes council-<fingerprint>.json
+npx yoriai council question.json --expect 64DIGITS  count again: is it the record somebody else has?
+npx yoriai council --check RECORD.json --draw 5     a record of somebody else: five of its answers, drawn here, asked again
 ```
 
 The models are fetched once from their makers, about 10 GB together, and used only when their SHA-256 is the pinned one. It needs
-Node.js 24 and about 5 GB of free memory. `--only ministral,granite` asks fewer judges, and that is another council with
+Node.js 24 and about 5 GB of free memory. On a GitHub machine with four cores the four judges take about nine minutes for one item, one after the other. `--only ministral,granite` asks fewer judges, and that is another council with
 another record.
+
+Without such a computer, [open an issue with the form "Ask the council"](https://github.com/ogasurfproject-jpg/yoriai/issues/new?template=council.yml). After one of us has looked at it, two kinds of GitHub's machines
+ask the judges, and the decisions and the fingerprint come as a comment (`council-issue.yml`). The issue is public, and so is the record.
+
+The first council is in [`records/council-1/`](records/council-1/): the same record on three kinds of machine, seven of twelve disputes decided, six of them rightly.
 
 ## 1. The question
 

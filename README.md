@@ -20,6 +20,8 @@ Identical voters count as 1. A panel of N voters reaches N only when their vote 
 
 **In a browser:** paste your judges' labels at [yoriai-ai.com/try](https://yoriai-ai.com/try), from a spreadsheet, as CSV or as JSON. The page computes the numbers in your browser with the file the service runs, served at [yoriai-ai.com/js/measure.js](https://yoriai-ai.com/js/measure.js), byte for byte [`js/measure.js`](js/measure.js) of this repository. Nothing is sent unless you ask for a receipt.
 
+**As a council of your own:** `npx yoriai council question.json` puts your question to four open judges from four makers on your computer. The record it writes is the same file, byte for byte, wherever the same question is asked, so whoever a decision is about can count the votes again, without believing the person who asked ([`COUNCIL.md`](COUNCIL.md)). Without a computer that holds the models, [open an issue with the form "Ask the council"](https://github.com/ogasurfproject-jpg/yoriai/issues/new?template=council.yml), and GitHub's machines ask them. The first one is in [`records/council-1/`](records/council-1/): twelve disputes, seven decided, six of them rightly.
+
 **MCP** (any MCP client, Streamable HTTP, no key):
 
 ```

@@ -1,0 +1,47 @@
+{
+ "disputes.json": {
+  "record_sha256": "f8aac008475b7739b6d1d9bf746ea6cfbc45fdd960b0d2c59fd735e6c1b1ff07",
+  "items": 12,
+  "council": {
+   "decided": 7,
+   "right": 6,
+   "wrong": 1,
+   "not_decided": 5
+  },
+  "asked_once": {
+   "as listed": {
+    "decided": 11,
+    "right": 7,
+    "wrong": 4
+   },
+   "turned": {
+    "decided": 8,
+    "right": 7,
+    "wrong": 1
+   }
+  },
+  "judges": {
+   "ministral-3-3b-q4_k_m": {
+    "right": 6,
+    "wrong": 5,
+    "no_vote": 1
+   },
+   "granite-4.2-3b-q4_k_m": {
+    "right": 7,
+    "wrong": 3,
+    "no_vote": 2
+   },
+   "qwen3-4b-q4_k_m": {
+    "right": 7,
+    "wrong": 1,
+    "no_vote": 4
+   },
+   "gemma-4-e2b-qat-q4_0": {
+    "right": 7,
+    "wrong": 4,
+    "no_vote": 1
+   }
+  },
+  "effective_voters": "2.501"
+ }
+}
