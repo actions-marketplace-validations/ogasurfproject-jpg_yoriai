@@ -64,6 +64,8 @@ try {
     if (near) { delete c.plan.near; hold([...Array(r.pieces).keys()].some((i) => !c.same(i)), `${arch}: a window that the plan does not name was not noticed`); c.plan.near = near }
     // a piece asks for nothing that another piece does not answer for
     for (let i = 0; i < r.pieces; i += 5) for (const b of needs(piece(c.plan, i)).blocks) hold(b.block < b.t.blocks && b.t.node < piece(c.plan, i).t.node || b.t.cache, `${arch}: piece ${i} reads ahead`)
+    // and for the numbers of a few steps only, however many layers came before it
+    const most = Math.max(...[...Array(r.pieces).keys()].map((i) => new Set(needs(piece(c.plan, i)).blocks.map((b) => b.t.leaf)).size)); hold(most <= 6, `${arch}: a piece needs the numbers of ${most} steps`)
     // the recorder for files above 3 GB, where this Node.js can run it
     const wide = arch === 'gemma4' && Number(process.versions.node.split('.')[0]) >= 24
     if (wide) { const x = await trace(model, request, out + '64', { wide }); hold(x.plan_sha256 === r.plan_sha256 && x.leaves_sha256 === r.leaves_sha256, `${arch}: the 64-bit recorder wrote other numbers`) }

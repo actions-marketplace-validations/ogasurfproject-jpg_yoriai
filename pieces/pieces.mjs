@@ -14,7 +14,7 @@ const EACH = new Set(['ADD', 'SUB', 'MUL', 'DIV', 'SCALE', 'SQR', 'SQRT', 'UNARY
 
 // ---- which numbers are written down: those that a later step reads as a whole row, and the running memory
 export function choose(graph, T) {
-  const { nodes } = graph, W = 1, M = 2, flag = nodes.map(() => 0), keep = new Set([nodes.length - 1]);
+  const { nodes } = graph, W = 1, M = 2, flag = nodes.map(() => 0), from = [], keep = new Set([nodes.length - 1]);
   // some steps are in the graph for inputs that are not there (pictures): nothing reads them
   const live = new Set(), walk = (r) => { if (typeof r === 'number' && !live.has(r)) { live.add(r); nodes[r].src.forEach(walk); } };
   walk(nodes.length - 1); nodes.forEach((n, i) => { if (n.op === 'SET_ROWS' && String(n.of).startsWith('c:')) walk(i); });
@@ -29,6 +29,9 @@ export function choose(graph, T) {
     if ((n.op === 'SET_ROWS' && String(n.of).startsWith('c:')) || (n.op === 'GET_ROWS' && w)) keep.add(i);
     flag[i] = n.src.reduce((x, r) => x | (r === null ? 0 : typeof r === 'number' ? f(under(r)) : 0), 0) | (n.op === 'MUL_MAT' ? (w ? W | M : M) : 0);
     if (n.op === 'SET_ROWS') flag[i] = 0;
+    // a sum over many layers is stored now and then: else a piece of a late layer would need the numbers of every layer before it
+    from[i] = keep.has(i) ? new Set([i]) : new Set(n.src.flatMap((r) => (typeof r === 'number' ? [...(keep.has(r) ? [r] : from[r] ?? [])] : [])));
+    if (n.op === 'ADD' && from[i].size > 3) { keep.add(i); from[i] = new Set([i]); }
   });
   const tables = [];
   for (const i of [...keep].sort((a, b) => a - b)) {
