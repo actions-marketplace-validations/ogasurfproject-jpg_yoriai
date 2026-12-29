@@ -82,7 +82,7 @@ pre.cmd{font-family:var(--mono);font-size:13.5px;line-height:1.6;white-space:pre
  html{font-size:17px}body{padding:18px 18px 72px}h2{margin-top:64px}
  .facts li{grid-template-columns:1fr}.log li{grid-template-columns:1fr auto}.log li>span:first-child{grid-column:1/-1}
  .q{grid-template-columns:1fr}.q>div{padding-right:0}.q>div+div{border-left:0;border-top:1px solid var(--line);padding-left:0;margin-top:18px}
- ul.trust{columns:1}.btn{width:100%;text-align:center}
+ ul.trust{columns:1}.btn{width:100%;text-align:center}#tell .btn{margin-right:0}
 }
 </style>
 </head>
@@ -114,7 +114,7 @@ pre.cmd{font-family:var(--mono);font-size:13.5px;line-height:1.6;white-space:pre
  <p class="small" id="mapp"></p>
 </section>
 
-<section><h2 data-t="ans"></h2><div class="q"><div><h3 data-t="asked"></h3><pre id="question" lang="en"></pre></div><div><h3 data-t="signed"></h3><pre class="said" id="signed" lang="en"></pre></div></div></section>
+<section><h2 data-t="ans"></h2><p id="whose"></p><p id="others" hidden><a href="/all" data-t="rest"></a></p><div class="q"><div><h3 data-t="asked"></h3><pre id="question" lang="en"></pre></div><div><h3 data-t="signed"></h3><pre class="said" id="signed" lang="en"></pre></div></div></section>
 <section><h2 data-t="why1"></h2><p data-t="why2"></p><p id="why3"></p><p data-t="why4"></p></section>
 <section><h2 data-t="mk"></h2><p data-t="mk1"></p><p data-t="mk2"></p><p><a href="./marks/1" data-t="mklist"></a></p></section>
 <section><h2 data-t="tie"></h2><p data-t="tiep"></p><p><button class="link" id="end" type="button" data-t="tieb"></button></p><p id="ended" role="status"></p></section>
@@ -123,7 +123,8 @@ pre.cmd{font-family:var(--mono);font-size:13.5px;line-height:1.6;white-space:pre
 <p class="foot"><a href="https://github.com/ogasurfproject-jpg/yoriai/tree/main/pieces" data-t="src"></a></p>
 </main>
 <script type="module">
-import { layout, piece } from './pieces.mjs'
+import { layout, needs, piece } from './pieces.mjs'
+const ALL = false            // build.mjs says true where the page is there for all 240 answers
 const $ = (i) => document.getElementById(i)
 const T = {
  en: { langb: '日本語', h1: "Check one piece of an AI's answer.",
@@ -146,13 +147,13 @@ const T = {
   marking: 'Doing the piece once more, with signs drawn by lot, so that your mark shows the work', marked: (n, h) => `Number ${n} on the map. It carries ${h}, a result that nobody had before your device drew its lot.`, unmarked: 'The map could not be reached, so there is no mark. What you saw above stands.',
   others: (n, ok) => (ok ? `Number ${n}, left by somebody else, done again here: the same result. Whoever left it did the work.` : `Number ${n}, left by somebody else, done again here: another result. Whoever left it did not do the work, or calculates wrongly.`),
   no: (id) => `Piece ${id}`, yes: 'same', nope: 'different', err: 'It stopped: ',
-  ans: 'The answer in question', asked: 'Asked: does the response follow the rule?', signed: 'What the locked machine signed',
+  ans: 'The answer in question', whose: (m, q) => `Given by ${m}, one of four judges, to question ${q} of 60.`, rest: 'Draw a piece from any of the 240 answers', asked: 'Asked: does the response follow the rule?', signed: 'What the locked machine signed',
   why1: 'Why a piece can be enough', why2: 'If somebody had changed the calculation, at least one piece would no longer come out. Whoever draws that piece sees it, and can show it to everybody else: it takes a second to check, and nobody has to believe anybody. The pieces were fixed before you came, and your device draws them itself.',
   why3: (n) => `One phone sees little of it. Ten pieces are ${(1000 / n).toFixed(2)}% of the whole, so ten pieces find a large change and miss a small one. That is why the map is shared. When it is full, people who do not know each other have done the whole answer again.`, why4: 'Half of the pieces your device draws are ones that nobody has marked yet.',
   mk: 'What a mark on the map is worth', mk1: 'The recorded results are public, so copying one would show nothing. That is why your device does the piece a second time. It draws a lot, and the lot turns over the sign of about half of the numbers the piece starts from. Nobody has the result of that beforehand, and we know of no shorter way to it than doing the piece.', mk2: 'The mark holds the lot and the fingerprint of that result, and no name. Anybody can do the same again and see whether the work was done. If somebody has marked your piece before you, your device checks that mark too. The page itself does not check marks when they arrive, so a false one looks like the others until somebody does it again.', mklist: 'The list of all marks',
   tie: 'What ties the pieces to the signature', tiep: 'The signed record names the words that went in, the words that came out, and one fingerprint of the last numbers, the ones the words were chosen from. The first two are compared before your first piece. The third takes 20 MB.', tieb: 'Compare the last numbers too',
   tieing: 'Fetching the last numbers', tieok: (a, b, c) => `The fingerprint of the last numbers is the signed one. For ${a} of the ${b} words, the one that was written had the highest score of all.` + (c ? ` For the other ${c} the form of the answer ruled the highest one out.` : ''), tiebad: 'The last numbers do not have the signed fingerprint.',
-  trust: 'What you still have to trust', trustl: ['Us, for the list of steps. Whoever has the model\'s file can write the list again and compare one fingerprint. The commands are below.', 'The map, for how many people are behind it. A mark shows that the work of a piece was done, and one person can leave many. And that the piece came out is what its sender says. For the 7 pieces that turn words into numbers, a mark shows only that its sender had the result.', 'One of two companies, for which program ran in the locked machine. For the run above, Google signed that. On 28 December 2026 a newer version of the program gave this answer again in two machines, the same to the last bit, and for one of the two Intel signed. To check both on a computer: npx yoriai vouchers F20', 'Intel, for the processor in the machine. What both companies signed rests on it.', 'Your browser, to do the arithmetic as its specification says.', 'Nobody, for whether the answer is right. A wrong answer is calculated just as exactly.'],
+  trust: 'What you still have to trust', trustl: (n) => ['Us, for the list of steps. Whoever has the model\'s file can write the list again and compare one fingerprint. The commands are below.', 'The map, for how many people are behind it. A mark shows that the work of a piece was done, and one person can leave many. And that the piece came out is what its sender says. For the ' + n + ' pieces that turn words into numbers, a mark shows only that its sender had the result.', 'One of two companies, for which program ran in the locked machine. For the run above, Google signed that. On 28 December 2026 a newer version of the program gave this answer again in two machines, the same to the last bit, and for one of the two Intel signed. To check both on a computer: npx yoriai vouchers F20', 'Intel, for the processor in the machine. What both companies signed rests on it.', 'Your browser, to do the arithmetic as its specification says.', 'Nobody, for whether the answer is right. A wrong answer is calculated just as exactly.'],
   page: 'Do not trust this page either', pagep: 'A page can lie about itself. On a computer with Node.js, these lines write the list of pieces again from the model\'s file, and then do all of them:', src: 'The code and the record' },
  ja: { langb: 'English', h1: 'AI の答えを、|ひとかけら|確かめる。',
   lede: (n) => `屋根の写真を見た AI が「葺き替えが要る」と言う。本当にその AI の答えか、頼んだ人には分かりません。ここの答えは確かめられます。計算のかけら ${n} 個から 1 つやり直して、最後の 1 bit まで合うか見てください。`,
@@ -174,13 +175,13 @@ const T = {
   marking: '同じかけらを、くじで正負を変えた数でもう 1 回計算しています。計算した事が分かる印を付けるためです', marked: (n, h) => `地図の ${n} 番目の印です。印に入れた結果は ${h}。お手元の機械がくじを引くまで、誰も持っていなかった結果です。`, unmarked: '地図につながらず、印は付きませんでした。上の結果は、そのままで確かです。',
   others: (n, ok) => (ok ? `ほかの人が付けた ${n} 番の印を、ここでもやり直しました。結果は同じです。付けた人は、本当に計算しています。` : `ほかの人が付けた ${n} 番の印を、ここでもやり直しました。結果が違います。付けた人は計算していないか、計算を間違えています。`),
   no: (id) => `かけら ${id}`, yes: '同じ', nope: '違う', err: '止まりました: ',
-  ans: '確かめている|答え', asked: '問い: 応答は、決まりを守っているか', signed: '鍵のかかった機械が署名した答え',
+  ans: '確かめている|答え', whose: (m, q) => `4 体の AI のうちの ${m} が、60 の問いの ${q} に出した答えです。`, rest: '240 の答えの、どれかからかけらを引く', asked: '問い: 応答は、決まりを守っているか', signed: '鍵のかかった機械が署名した答え',
   why1: 'かけら 1 つで|足りる|わけ', why2: '誰かが計算をいじっていれば、少なくとも 1 つのかけらが合わなくなります。そのかけらを引いた人には、それが見えます。ほかの人に見せる事もできます。確かめるのは一瞬なので、誰の言葉も信じなくて済みます。かけらはあなたが来る前に決まっていて、どれを引くかはお手元の機械が決めます。',
   why3: (n) => `1 台で見えるのは、わずかです。10 個でも全体の ${(1000 / n).toFixed(2)}% なので、大きな改ざんは見つかりますが、小さな物は見逃します。だから地図をみんなで使います。地図が埋まった時、互いに知らない人たちが、答えの全部をやり直した事になります。`, why4: 'お手元の機械が引くかけらの半分は、まだ誰の印もない物です。',
   mk: '地図の印で|分かる事', mk1: '記録の結果は公開されているので、それを写して送っても、計算した事にはなりません。そこで、お手元の機械は同じかけらをもう 1 回計算します。その時はくじを引き、出発点の数の約半分の正負をひっくり返します。その結果は前もって誰も持っておらず、かけらを計算するより短い道を、私たちは知りません。', mk2: '印に入るのは、くじと、その結果の指紋です。名前は入りません。同じ事をやり直せば、本当に計算したかを誰でも確かめられます。あなたのかけらに先に印があれば、お手元の機械がその印も確かめます。ページは、届いた印を自分では確かめません。嘘の印は、誰かがやり直すまで、ほかの印と同じに見えます。', mklist: '印の一覧',
   tie: 'かけらと署名を|つなぐ物', tiep: '署名の記録には、入った言葉、出た言葉、そして最後の数(言葉を選ぶ元になった点数)全部の指紋が 1 つ書いてあります。初めの 2 つは、最初のかけらの前に照らします。3 つ目には 20 MB の通信が要ります。', tieb: '最後の数も照らす',
   tieing: '最後の数を取っています', tieok: (a, b, c) => `最後の数の指紋は、署名された物と同じです。${b} 個の言葉のうち ${a} 個は、点数が一番高い候補でした。` + (c ? `残りの ${c} 個は、答えの形の決まりが一番高い候補を外しています。` : ''), tiebad: '最後の数の指紋が、署名された物と違います。',
-  trust: 'まだ信じて|もらうしか|ない事', trustl: ['計算の手順の一覧は、私たちが作った物です。AI のファイルがあれば誰でも一覧を作り直し、指紋 1 つで比べられます。命令は下にあります。', '地図の印を、何人が付けたか。印で分かるのは、かけら 1 つ分の計算がされた事だけで、1 人で何個も付けられます。「合った」という所は、送った人の言い分です。言葉を数に換える 7 個のかけらでは、送った人が結果を持っていた事しか分かりません。', '2 つの会社の、どちらか 1 つ。どのプログラムが鍵のかかった機械で動いたかは、会社が外から調べて署名します。上の回に署名したのは Google です。2026 年 12 月 28 日に、新しい版のプログラムを 2 台で動かしても、最後の 1 bit まで同じ答えが出ました。そのうち 1 台には Intel が署名しました。パソコンで両方を確かめる命令: npx yoriai vouchers F20', 'Intel。機械の中の処理装置が、作りどおりに動く事。2 つの会社の署名は、どちらもこれに頼っています。', 'あなたのブラウザー。決まりどおりに計算する事。', '答えが正しいかどうかは、だれも保証しません。間違った答えも、同じように正確に計算されます。'],
+  trust: 'まだ信じて|もらうしか|ない事', trustl: (n) => ['計算の手順の一覧は、私たちが作った物です。AI のファイルがあれば誰でも一覧を作り直し、指紋 1 つで比べられます。命令は下にあります。', '地図の印を、何人が付けたか。印で分かるのは、かけら 1 つ分の計算がされた事だけで、1 人で何個も付けられます。「合った」という所は、送った人の言い分です。言葉を数に換える ' + n + ' 個のかけらでは、送った人が結果を持っていた事しか分かりません。', '2 つの会社の、どちらか 1 つ。どのプログラムが鍵のかかった機械で動いたかは、会社が外から調べて署名します。上の回に署名したのは Google です。2026 年 12 月 28 日に、新しい版のプログラムを 2 台で動かしても、最後の 1 bit まで同じ答えが出ました。そのうち 1 台には Intel が署名しました。パソコンで両方を確かめる命令: npx yoriai vouchers F20', 'Intel。機械の中の処理装置が、作りどおりに動く事。2 つの会社の署名は、どちらもこれに頼っています。', 'あなたのブラウザー。決まりどおりに計算する事。', '答えが正しいかどうかは、だれも保証しません。間違った答えも、同じように正確に計算されます。'],
   page: 'このページも|信じないで|ください', pagep: 'ページは自分の事で嘘をつけます。Node.js の入ったパソコンなら、次の命令で、AI のファイルからかけらの一覧を作り直し、全部のかけらをやり直せます。', src: 'コードと記録' }
 }
 let L = new URLSearchParams(location.search).get('lang') || (document.documentElement.lang === 'ja' || /^ja/.test(navigator.language || '') ? 'ja' : 'en'); if (!T[L]) L = 'en'
@@ -246,18 +247,19 @@ function state () {
 function line () {
   const u = navigator.userAgent, os = /Android/.test(u) ? 'Android' : /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) || (/Mac OS X/.test(u) && navigator.maxTouchPoints > 1) ? 'iPad' : /Windows/.test(u) ? 'Windows' : /Mac OS X/.test(u) ? 'macOS' : /CrOS/.test(u) ? 'ChromeOS' : /Linux/.test(u) ? 'Linux' : 'another system'
   const b = [[/Edg\w*\/(\d+)/, 'Edge'], [/SamsungBrowser\/(\d+)/, 'Samsung Internet'], [/OPR\/(\d+)/, 'Opera'], [/(?:Firefox|FxiOS)\/(\d+)/, 'Firefox'], [/(?:Chrome|CriOS)\/(\d+)/, 'Chrome'], [/Version\/(\d+)[\d.]* (?:Mobile\/\w+ )?Safari/, 'Safari']].map(([x, n]) => [x.exec(u)?.[1], n]).find((x) => x[0]), m = S.cur.mark
-  return `https://pieces.yoriai-ai.com/#${S.cur.id} ${S.cur.r.same ? 'same' : 'different'}, ${m?.n ? `mark ${m.n} ${m.result.slice(0, 16)}` : 'no mark'}, ${os}${b ? ` ${b[1]} ${b[0]}` : ''}, ${new Date().toISOString().slice(0, 10)}`
+  return `https://pieces.yoriai-ai.com${location.pathname.replace(/ja$/, '')}#${S.cur.id} ${S.cur.r.same ? 'same' : 'different'}, ${m?.n ? `mark ${m.n} ${m.result.slice(0, 16)}` : 'no mark'}, ${os}${b ? ` ${b[1]} ${b[0]}` : ''}, ${new Date().toISOString().slice(0, 10)}`
 }
 const wrong = (m) => (/^MAKER/.test(m) ? t().maker : /WebAssembly|CompileError|SIMD|wasm/i.test(m) ? t().old : t().err + m)
 function paint () {
   document.documentElement.lang = L; document.title = t().h1.replace(/\|/g, '') + ' YORIAI'; $('lang').textContent = t().langb
-  document.querySelectorAll('[data-t]').forEach((e) => { e.innerHTML = soft(t()[e.dataset.t]) }); $('trust').innerHTML = t().trustl.map((x) => `<li>${esc(x)}</li>`).join('')
+  document.querySelectorAll('[data-t]').forEach((e) => { e.innerHTML = soft(t()[e.dataset.t]) }); $('trust').innerHTML = t().trustl(S.bare ?? 7).map((x) => `<li>${esc(x)}</li>`).join('')
   const ready = !!S.plan, n = ready ? S.plan.leaves : 0
   $('lede').textContent = t().lede(t().num(n || 13153))
   if (S.a) {
     $('mapp').textContent = t().map(t().big(S.a.multiplications), t().num(n)); $('why3').textContent = t().why3(n)
     const done = S.count ? S.count.reduce((x, c, i) => x + (c || S.mine.has(i) ? 1 : 0), 0) : S.mine.size; $('count').textContent = t().count(t().num(done), t().num(n), S.mine.size ? t().num(S.mine.size) : '')
     $('cmd').textContent = `git clone https://github.com/ogasurfproject-jpg/yoriai && cd yoriai\ncurl -L -o model.gguf ${S.a.model.url}\nnode pieces/trace.mjs model.gguf ${S.a.answer.bundle} ${S.a.answer.seq} out\nshasum -a 256 out/leaves.bin     # ${S.a.leaves_sha256}\nnode pieces/check.mjs model.gguf out`
+    $('whose').textContent = t().whose({ ministral: 'Ministral 3 3B', granite: 'Granite 4.2 3B', qwen3: 'Qwen3 4B', gemma: 'Gemma 4 E2B' }[S.a.answer.model.split('-')[0]] ?? S.a.answer.model, S.a.answer.item); $('others').hidden = !ALL
     $('signed').textContent = S.plan.response.content; $('question').textContent = S.question ?? ''
   } else $('count').textContent = S.err ? wrong(S.err) : t().load
   $('oddkey').hidden = !S.odd.size
@@ -317,11 +319,13 @@ $('share').onclick = () => navigator.share({ text: $('line').textContent }).catc
 $('lang').onclick = () => { L = L === 'en' ? 'ja' : 'en'; paint() }
 paint()
 try {
-  const o = await ask('open'); S.a = o.answer; S.plan = layout(o.plan)
+  const o = await ask('open'); S.a = o.answer; S.plan = layout(o.plan); S.bare = S.plan.tables.reduce((s, x) => s + (needs(piece(S.plan, x.leaf)).blocks.length ? 0 : x.tiles * x.blocks), 0)
   const x = await fetch('./words.json').then((r) => (r.ok ? r.json() : null)).catch(() => null); if (x) { S.words = x.words; S.question = x.question }
   const id = Number(decodeURIComponent(location.hash.slice(1))); if (location.hash.length > 1 && Number.isInteger(id) && id >= 0 && id < S.plan.leaves) S.pick = id
 } catch (e) { S.err = e.message }
 paint(); tally(); window.ready = true
+// /all has drawn the piece and sends the visitor here to do it
+if (S.pick != null && new URLSearchParams(location.search).has('go')) work(S.pick)
 </script>
 </body>
 </html>

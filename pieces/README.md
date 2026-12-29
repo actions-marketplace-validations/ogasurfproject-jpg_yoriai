@@ -96,13 +96,22 @@ and the weights from the maker's page. The pieces are drawn on your computer, so
 
 ## All the answers behind one number
 
-`records/pieces-1` is one answer. The number that [`records/chain-1/`](../records/chain-1/) follows is about 240 of them, sixty from each of four models of different makers. `council.mjs` cuts all 240
-the same way: it gives each answer once more, down to the fingerprint the enclave signed, writes the numbers between the steps down, does every piece again, and keeps
-the fingerprints. The numbers themselves are some hundred gigabytes, so they are not kept; anybody writes those of one answer again from the model's file:
+`records/pieces-1` is one answer. The number that [`records/chain-1/`](../records/chain-1/) follows is about 240 of them, sixty from each of four models of different makers. All 240
+are cut the same way. In a clone of this repository, once the numbers of an answer are up (point 2):
 
 ```
-node pieces/council.mjs granite-4.2-3b-q4_k_m 7/60 work report.json        the seventh answer of Granite, every piece of it
+node pieces/remote.mjs 10 --any               ten pieces, drawn on your computer from all pieces of all answers
+node pieces/remote.mjs 5 --of granite/F07     five pieces of one answer
 ```
+
+Three things make this possible, and each can be done again by somebody else:
+
+1. **The list.** `council.mjs` gives each answer once more, down to the fingerprint the enclave signed, writes the numbers between the steps down, does every piece again, and keeps the
+   fingerprints. Four kinds of machine did this for all 240 answers, each from the makers' files alone, and [`records/pieces-2/council.json`](../records/pieces-2/) is what all of them wrote:
+   `node pieces/council.mjs granite-4.2-3b-q4_k_m 7/60 work report.json` is the seventh answer of Granite, every piece of it.
+2. **The numbers.** They are too many for a repository. `numbers.mjs` writes them again, compares all of it with the list, and puts them into the public releases of
+   [`yoriai-numbers`](https://github.com/ogasurfproject-jpg/yoriai-numbers). Nothing depends on who keeps them: every block that a reader fetches is compared with its fingerprint.
+3. **The draw.** Your device draws the piece, after the list was published, from all pieces of all answers.
 
 ## Files
 
@@ -119,7 +128,10 @@ node pieces/council.mjs granite-4.2-3b-q4_k_m 7/60 work report.json        the s
 | `marks.mjs` | what a mark on the map carries, and the chain of the list. The page, the server, the tools and the test use this one file |
 | `visit.mjs`, `.github/workflows/first-visit.yml` | a first visit by a machine: is the button on the first screen, is the result, how long did it take. [On 2026-12-27](https://github.com/ogasurfproject-jpg/yoriai/actions/runs/52046778135) Safari, Chrome, Firefox and Edge got to the result, and so did `npx yoriai pieces` on Windows, macOS and Linux with Node.js 20 and 24 |
 | `council.mjs`, `.github/workflows/council-pieces.yml` | the same for all 240 answers behind the number of [`records/chain-1/`](../records/chain-1/), on four kinds of machine, and whether their lists agree |
-| `host.mjs` | the server's part: hands out the numbers and keeps the list of marks |
+| `any.mjs`, `any_test.mjs` | pieces of any of the 240 answers on this computer, and its test: small models, a server that lies one bit at a time |
+| `shelf.mjs`, `numbers.mjs` | where the lists and the numbers of the 240 answers are, and what puts them there |
+| `all.html` | the page of all 240 answers, not at its address yet, in English and Japanese. The page of each one is `page.html`, at an address like `/granite/F07/` |
+| `host.mjs` | the server's part: hands out the numbers and keeps the lists of marks |
 | `pack.mjs`, `build.mjs`, `serve.mjs` | from the recorder's files to what is published, and the page on your own computer |
 | `tiny.mjs`, `test.mjs` | four small models with random weights: every piece of their answers is done again, and one-bit lies are told and have to be noticed |
 

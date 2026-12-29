@@ -1,0 +1,70 @@
+{
+ "format": "yoriai-pieces-council-machines-v1",
+ "machines": [
+  {
+   "machine": "darwin arm64",
+   "cpus": [
+    "Apple M1 (Virtual)"
+   ],
+   "answers": 225,
+   "pieces": 3450726,
+   "answer_seconds": 46905,
+   "check_seconds": 22783
+  },
+  {
+   "machine": "linux arm64",
+   "cpus": [
+    "Neoverse-N2",
+    "Neoverse-V3"
+   ],
+   "answers": 240,
+   "pieces": 3519349,
+   "answer_seconds": 65368,
+   "check_seconds": 37801
+  },
+  {
+   "machine": "linux x64",
+   "cpus": [
+    "AMD EPYC 7763 64-Core Processor",
+    "AMD EPYC 9V45 96-Core Processor",
+    "AMD EPYC 9V74 80-Core Processor",
+    "INTEL(R) XEON(R) PLATINUM 8573C",
+    "Intel(R) Xeon(R) 6975P-C"
+   ],
+   "answers": 240,
+   "pieces": 3519349,
+   "answer_seconds": 55336,
+   "check_seconds": 49360
+  },
+  {
+   "machine": "win32 x64",
+   "cpus": [
+    "AMD EPYC 7763 64-Core Processor",
+    "AMD EPYC 9V45 96-Core Processor",
+    "AMD EPYC 9V74 80-Core Processor",
+    "INTEL(R) XEON(R) PLATINUM 8573C"
+   ],
+   "answers": 240,
+   "pieces": 3519349,
+   "answer_seconds": 53445,
+   "check_seconds": 49928
+  }
+ ],
+ "missing": [
+  "gemma-4-e2b-qat-q4_0 F02: not on darwin arm64",
+  "gemma-4-e2b-qat-q4_0 F06: not on darwin arm64",
+  "gemma-4-e2b-qat-q4_0 F10: not on darwin arm64",
+  "gemma-4-e2b-qat-q4_0 F14: not on darwin arm64",
+  "gemma-4-e2b-qat-q4_0 F18: not on darwin arm64",
+  "gemma-4-e2b-qat-q4_0 F22: not on darwin arm64",
+  "gemma-4-e2b-qat-q4_0 F26: not on darwin arm64",
+  "gemma-4-e2b-qat-q4_0 F30: not on darwin arm64",
+  "gemma-4-e2b-qat-q4_0 F34: not on darwin arm64",
+  "gemma-4-e2b-qat-q4_0 F38: not on darwin arm64",
+  "gemma-4-e2b-qat-q4_0 F42: not on darwin arm64",
+  "gemma-4-e2b-qat-q4_0 F46: not on darwin arm64",
+  "gemma-4-e2b-qat-q4_0 F50: not on darwin arm64",
+  "gemma-4-e2b-qat-q4_0 F54: not on darwin arm64",
+  "gemma-4-e2b-qat-q4_0 F58: not on darwin arm64"
+ ]
+}

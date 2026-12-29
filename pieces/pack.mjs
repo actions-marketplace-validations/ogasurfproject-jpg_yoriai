@@ -6,6 +6,7 @@ import { closeSync, copyFileSync, mkdirSync, openSync, readFileSync, readSync, r
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { layout, multiplications, piece } from './pieces.mjs'
+import { wordsOf } from './shelf.mjs'
 
 const [out, bundle, seq, record, parts] = process.argv.slice(2), MAX = 250e6, ROOT = dirname(dirname(fileURLToPath(import.meta.url))), sha = (b) => createHash('sha256').update(b).digest('hex')
 if (!parts) { console.error('usage: node pieces/pack.mjs OUT BUNDLE SEQ RECORD PARTS'); process.exit(2) }
@@ -22,8 +23,7 @@ cut.forEach((c, i) => {
 })
 if (whole.digest('hex') !== plan.values_sha256) throw new Error('values.bin is not the one plan.json names')
 let times = 0; for (let i = 0; i < plan.leaves; i++) times += multiplications(piece(plan, i))
-const q = JSON.parse(Buffer.from(b.exchanges.find((x) => x.seq === Number(seq)).request_b64, 'base64')).messages.at(-1).content, i = q.indexOf('\nItems:\n'), j = q.lastIndexOf('\n\nReply with JSON')
-writeFileSync(join(record, 'words.json'), JSON.stringify({ words: JSON.parse(readFileSync(join(out, 'words.json'))), question: i < 0 || j < 0 ? q : q.slice(i + 8, j) }) + '\n')
+writeFileSync(join(record, 'words.json'), wordsOf(JSON.parse(readFileSync(join(out, 'words.json'))), b.exchanges.find((x) => x.seq === Number(seq))))
 copyFileSync(join(out, 'plan.json'), join(record, 'plan.json')); copyFileSync(join(out, 'leaves.bin'), join(record, 'leaves.bin'))
 writeFileSync(join(record, 'answer.json'), JSON.stringify({
   format: 'yoriai-pieces-answer-v1', answer: { bundle: relative(ROOT, realpathSync(bundle)), seq: Number(seq), item: r.body.item, model: w.name }, model: { url: w.url, size: w.size, sha256: w.sha256 },

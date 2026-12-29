@@ -68,6 +68,7 @@ jobs:
           node portable/chain.mjs --records
           node portable/chain_test.mjs
           node pieces/council.mjs --check
+          node pieces/any_test.mjs
       - name: The packages build from this commit and pass their own selftest
         run: |
           python3 packages/build.py --out build-out
