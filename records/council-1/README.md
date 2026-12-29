@@ -46,8 +46,44 @@ On these twelve items the four held 2.501 independent votes (`yoriai-measure-v2`
 
 ## The second question
 
-following 60 was started in the same minute ([run 52520225109](https://github.com/ogasurfproject-jpg/yoriai/actions/runs/52520225109)), with one machine for all 120 answers of a judge.
-By the times of the first question, the slowest judge cannot be done with that within the 340 minutes such a machine is given, so the question is started again
-with the work of each judge divided into six shares (`council.yml`). Nothing of the first start is used, and nothing about the question, the judges or the
-counting has changed; an answer does not get better by asking again, because it is the same to the last bit. The record and its numbers come here when
-it is done, whatever they are.
+The sixty items of [following 60](../../datasets/following-60-en/) show a rule and an answer to it, and ask whether the answer follows the rule or breaks it. A program computed the
+right answers, thirty of each. The record is again the same file, byte for byte, on Linux on x86-64, on Linux on ARM and on Windows
+([run 52546363138](https://github.com/ogasurfproject-jpg/yoriai/actions/runs/52546363138), at commit `62fca56`):
+
+```
+f69b03f32e1c33a56d526c5034fb54a0f6eee1abc28a544f4bca48181a32a1b4
+```
+
+| | decided | right | wrong | not decided |
+|---|---|---|---|---|
+| **the council: a vote counts only if it stands with the options turned** | 39 | 28 | 11 | 21 |
+| the same answers, each judge believed the first time, options as listed | 45 | 31 | 14 | 15 |
+| the same answers, each judge believed the first time, options turned | 44 | 32 | 12 | 16 |
+
+**Here, leaving out the votes that turn did not pay.** Of the decisions with the options as listed it took away three right ones and three wrong ones; of those with the options turned, four
+right ones and one wrong one. What looked useful on twelve disputes does not show on sixty. The rule stays, because a vote that depends on the order of the options says
+nothing about the item, but these numbers are no reason to expect better decisions from it.
+
+**The four are weak judges of this question.** Each is right on 35 to 39 of the sixty. On 24 items all four agreed, and three of these decisions are wrong (F17, F45, F57): each time all
+four said that the answer follows the rule, and it breaks it. Eight of the eleven wrong decisions go that way.
+
+| judge | right | wrong | no vote |
+|---|---|---|---|
+| Ministral 3 3B | 37 | 20 | 3 |
+| Granite 4.2 3B | 35 | 20 | 5 |
+| Qwen3 4B | 39 | 17 | 4 |
+| Gemma 4 E2B | 37 | 19 | 4 |
+
+On these sixty items the four held 2.783 independent votes (`yoriai-measure-v2`).
+
+These numbers were counted twice in our house, by two programs, and the second count was written down before the first was seen. They are the same. To count again:
+
+```
+node records/council-1/count.mjs --check                                                      both records against the right answers
+python3 python/yoriai_council.py records/council-1/following60-record.json                    the votes and decisions, by the second program
+node portable/council.mjs --check records/council-1/following60-record.json --draw 5          five answers, drawn on your computer, asked again
+```
+
+This question was started twice. The first start, in the minute the first question began ([run 52520225109](https://github.com/ogasurfproject-jpg/yoriai/actions/runs/52520225109)), gave each judge one machine
+for all its 120 answers, and the slowest judge could not have been done with that within the 340 minutes such a machine is given. It was stopped, nothing of it is used, and the work of each judge was
+divided into six shares. The question, the judges and the counting were not changed.

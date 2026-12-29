@@ -18,11 +18,12 @@ yoriai verify-receipt ANSWER.json [--request REQUEST.json]   check a receipt of 
 yoriai replay [MODEL [QUESTION ...]]          ask one of the signed answers again on this computer and compare to the last bit
               [--threads N] [--dir FOLDER] [--weights FILE] [--out REPORT.json] [--check]   (the model is fetched once, 2 to 3 GB)
 yoriai vouchers [QUESTION ...] [--dir FOLDER]  the same signed answers under Google's word and under Intel's, checked and compared (no model)
-yoriai pieces [N] [--piece ID] [--end]        do N small pieces of a signed answer again, 1 to 4 MB each, and compare to the last bit
+yoriai pieces [N] [--piece ID] [--end]        do N small pieces of a signed answer again, 1 to 5 MB each, and compare to the last bit
               [--tell] [--dir FOLDER] [--numbers]   (no model to fetch; --tell leaves a mark for each on the map at pieces.yoriai-ai.com)
+yoriai pieces [N] --any | --of JUDGE[/QUESTION]   the same from any of the 240 answers behind one number, drawn here, or of one of them
 yoriai pieces [N] --marks | --mark NUMBER     do marks again that others left on that map: N drawn here, or this one
 yoriai chain [N] [--records] [--dir FOLDER]   one number about four judges followed to the bits: the votes, the log, Bitcoin, the signed answers,
-              two companies' word, N pieces of one answer (3), and the marks of people outside our company
+              the word of Google, Intel and AMD, N pieces of any of the answers (3), and the marks of people outside our company
 yoriai council QUESTION.json                  put a question of your own to four open judges on this computer; the record is the same file, byte for byte,
               [--expect SHA256]               wherever it is asked, so anybody can count the votes again (COUNCIL.md; about 10 GB of models, fetched once)
               [--only JUDGE,...] [--judges FILE] [--out FILE] [--votes FILE] [--threads N] [--dir FOLDER]

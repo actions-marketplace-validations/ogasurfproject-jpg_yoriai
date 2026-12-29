@@ -9,7 +9,7 @@
 //   node pieces/remote.mjs --numbers                  every number the page hands out, about 1 GB
 //
 // The list of pieces is the one in this repository (or FOLDER). The numbers come from the page, each compared with its fingerprint,
-// and the weights from the maker's page, only the part each piece needs: 1 to 4 MB a piece. The signed record is checked first, and
+// and the weights from the maker's page, only the part each piece needs: 1 to 5 MB a piece. The signed record is checked first, and
 // that it speaks of this answer. --end also fetches the last numbers (20 MB) and compares them with the signed fingerprint. Nothing is
 // sent, unless --tell leaves a mark for each piece on the page's map (marks.mjs). In the npm package this is `npx yoriai pieces`.
 import { createHash, randomInt } from 'node:crypto'

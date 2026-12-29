@@ -97,11 +97,11 @@ and the weights from the maker's page. The pieces are drawn on your computer, so
 ## All the answers behind one number
 
 `records/pieces-1` is one answer. The number that [`records/chain-1/`](../records/chain-1/) follows is about 240 of them, sixty from each of four models of different makers. All 240
-are cut the same way. In a clone of this repository, once the numbers of an answer are up (point 2):
+are cut the same way, and the page [pieces.yoriai-ai.com/all](https://pieces.yoriai-ai.com/all) draws a piece from any of them. From the command line:
 
 ```
-node pieces/remote.mjs 10 --any               ten pieces, drawn on your computer from all pieces of all answers
-node pieces/remote.mjs 5 --of granite/F07     five pieces of one answer
+npx yoriai pieces 10 --any               ten pieces, drawn on your computer from all pieces of all answers
+npx yoriai pieces 5 --of granite/F07     five pieces of one answer
 ```
 
 Three things make this possible, and each can be done again by somebody else:
@@ -130,7 +130,7 @@ Three things make this possible, and each can be done again by somebody else:
 | `council.mjs`, `.github/workflows/council-pieces.yml` | the same for all 240 answers behind the number of [`records/chain-1/`](../records/chain-1/), on four kinds of machine, and whether their lists agree |
 | `any.mjs`, `any_test.mjs` | pieces of any of the 240 answers on this computer, and its test: small models, a server that lies one bit at a time |
 | `shelf.mjs`, `numbers.mjs` | where the lists and the numbers of the 240 answers are, and what puts them there |
-| `all.html` | the page of all 240 answers, not at its address yet, in English and Japanese. The page of each one is `page.html`, at an address like `/granite/F07/` |
+| `all.html` | the page of all 240 answers, in English and Japanese. The page of each one is `page.html`, at an address like `/granite/F07/` |
 | `host.mjs` | the server's part: hands out the numbers and keeps the lists of marks |
 | `pack.mjs`, `build.mjs`, `serve.mjs` | from the recorder's files to what is published, and the page on your own computer |
 | `tiny.mjs`, `test.mjs` | four small models with random weights: every piece of their answers is done again, and one-bit lies are told and have to be noticed |

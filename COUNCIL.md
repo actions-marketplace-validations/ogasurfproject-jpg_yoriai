@@ -19,16 +19,11 @@ The models are fetched once from their makers, about 10 GB together, and used on
 Node.js 24 and about 5 GB of free memory. On a GitHub machine with four cores the four judges take about nine minutes for one item, one after the other. `--only ministral,granite` asks fewer judges, and that is another council with
 another record.
 
-Many items take long, and the work can be divided. `npx yoriai council part qwen3 question.json part-q2.json --share 2/6` asks one judge a sixth of
-the items, and `npx yoriai council join question.json part-*.json` makes the record from all the parts. `npx yoriai council shares question.json` says
-into how many shares of about 75 minutes the work of one judge goes. However it is divided, and whoever does it, the record is the same file. So the
-people a question is about can count it together, each a share. Two parts that give different answers to the same request are not joined.
-Someone who does a share alone can make its answers up, so let every share be done by two who do not have to trust each other.
-
 Without such a computer, [open an issue with the form "Ask the council"](https://github.com/ogasurfproject-jpg/yoriai/issues/new?template=council.yml). After one of us has looked at it, two kinds of GitHub's machines
 ask the judges, and the decisions and the fingerprint come as a comment (`council-issue.yml`). The issue is public, and so is the record.
 
 The first council is in [`records/council-1/`](records/council-1/): the same record on three kinds of machine, seven of twelve disputes decided, six of them rightly.
+Of sixty harder items it decided 39, 28 of them rightly. On those, leaving out the votes that turn with the options did not make the decisions better.
 
 ## 1. The question
 
@@ -86,6 +81,14 @@ program had to guess in 17 places, because this page did not say enough; section
 - **Anything about closed models.** Which model answers behind a company's service cannot be counted again by anyone else.
 
 An item, with the question and the options, has to fit into 4,096 tokens together with the answer: about 2,000 English words.
+
+## 6. Dividing the work
+
+Many items take long, and the work can be divided. `npx yoriai council part qwen3 question.json part-q2.json --share 2/6` asks one judge a sixth of
+the items, and `npx yoriai council join question.json part-*.json` makes the record from all the parts. `npx yoriai council shares question.json` says
+into how many shares of about 75 minutes the work of one judge goes. However it is divided, and whoever does it, the record is the same file. So the
+people a question is about can count it together, each a share. Two parts that give different answers to the same request are not joined.
+Someone who does a share alone can make its answers up, so let every share be done by two who do not have to trust each other.
 
 ## 7. Every byte
 

@@ -1,0 +1,18 @@
+{
+  "format": "yoriai-portable-models-v1",
+  "note": "Larger open models from their makers' own accounts, each at one commit, for a council asked with --judges portable/larger.json. They need Node.js 24 and about 16 GB of memory. A file is used only when its SHA-256 is the one here.",
+  "models": [
+    {"name": "gemma-4-12b-it-qat-q4_0", "maker": "Google", "module": "mt64", "size": 6975879296,
+     "url": "https://huggingface.co/google/gemma-4-12B-it-qat-q4_0-gguf/resolve/29d097773436b69ff9feafd636ab4cf873786537/gemma-4-12b-it-qat-q4_0.gguf",
+     "sha256": "93567e57a8fe10b23569b9d9ec38cd005deedf71e29477c421a4b83f418a538b"},
+    {"name": "phi-4-q4_k", "maker": "Microsoft", "module": "mt64", "size": 9053114560,
+     "url": "https://huggingface.co/microsoft/phi-4-gguf/resolve/6edc2ef6664b739a8e11e62f2672ff6afe0c15ac/phi-4-Q4_K.gguf",
+     "sha256": "5652b9be0ea4ae2842130d04fe31bc869fcb99a2b7106c53b4e754a343fd688f"},
+    {"name": "ministral-3-8b-instruct-2512-q4_k_m", "maker": "Mistral AI", "module": "mt64", "size": 5198911904,
+     "url": "https://huggingface.co/mistralai/Ministral-3-8B-Instruct-2512-GGUF/resolve/0102285ad796bd99af90f58de616092e5630e970/Ministral-3-8B-Instruct-2512-Q4_K_M.gguf",
+     "sha256": "33e7a72cf5e6e2cfc2f2847075acc013d68bba023e35310cef86b5cf8fdca761"},
+    {"name": "qwen3-8b-q4_k_m", "maker": "Alibaba", "module": "mt64", "size": 5027783488,
+     "url": "https://huggingface.co/Qwen/Qwen3-8B-GGUF/resolve/7c41481f57cb95916b40956ab2f0b139b296d974/Qwen3-8B-Q4_K_M.gguf",
+     "sha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785"}
+  ]
+}

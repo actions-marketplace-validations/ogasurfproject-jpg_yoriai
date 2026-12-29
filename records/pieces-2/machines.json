@@ -6,10 +6,10 @@
    "cpus": [
     "Apple M1 (Virtual)"
    ],
-   "answers": 225,
-   "pieces": 3450726,
-   "answer_seconds": 46905,
-   "check_seconds": 22783
+   "answers": 240,
+   "pieces": 3519349,
+   "answer_seconds": 48161,
+   "check_seconds": 23242
   },
   {
    "machine": "linux arm64",
@@ -50,21 +50,5 @@
    "check_seconds": 49928
   }
  ],
- "missing": [
-  "gemma-4-e2b-qat-q4_0 F02: not on darwin arm64",
-  "gemma-4-e2b-qat-q4_0 F06: not on darwin arm64",
-  "gemma-4-e2b-qat-q4_0 F10: not on darwin arm64",
-  "gemma-4-e2b-qat-q4_0 F14: not on darwin arm64",
-  "gemma-4-e2b-qat-q4_0 F18: not on darwin arm64",
-  "gemma-4-e2b-qat-q4_0 F22: not on darwin arm64",
-  "gemma-4-e2b-qat-q4_0 F26: not on darwin arm64",
-  "gemma-4-e2b-qat-q4_0 F30: not on darwin arm64",
-  "gemma-4-e2b-qat-q4_0 F34: not on darwin arm64",
-  "gemma-4-e2b-qat-q4_0 F38: not on darwin arm64",
-  "gemma-4-e2b-qat-q4_0 F42: not on darwin arm64",
-  "gemma-4-e2b-qat-q4_0 F46: not on darwin arm64",
-  "gemma-4-e2b-qat-q4_0 F50: not on darwin arm64",
-  "gemma-4-e2b-qat-q4_0 F54: not on darwin arm64",
-  "gemma-4-e2b-qat-q4_0 F58: not on darwin arm64"
- ]
+ "missing": []
 }

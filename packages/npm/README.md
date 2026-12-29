@@ -71,13 +71,15 @@ It ends with `TWO_VOUCHERS_SAME 180 of 180` or says which answers differ. What i
 One of those answers is also cut into 13,153 pieces: the numbers between the steps of its calculation are written down, and every piece can be done again on its own, without the model.
 
 ```
-npx yoriai pieces        # five pieces drawn at random on your computer, 1 to 4 MB each
+npx yoriai pieces        # five pieces drawn at random on your computer, 1 to 5 MB each
 npx yoriai pieces 50 --end --tell
 npx yoriai pieces 20 --marks    # twenty marks that others left on the map, done again
 npx yoriai pieces --mark 18     # this one of them
+npx yoriai pieces 10 --any      # ten pieces from any of the 240 answers behind the number of the next section
+npx yoriai pieces 5 --of granite/F07    # of one of them
 ```
 
-It checks the signed record, fetches the numbers a piece starts from and its own part of the model's weights, does the piece again and compares the result to the last bit. It ends with `PIECES_SAME 5 of 5`, or says which piece differs. `--end` also compares the last numbers with the fingerprint that was signed (20 MB). Nothing is sent unless you say `--tell`, which leaves a mark for each piece on the map everybody sees. A mark carries the result of the piece for numbers whose signs your computer drew by lot, so it cannot be copied from the record, and anybody can do it again with `--marks`. On a phone: [pieces.yoriai-ai.com](https://pieces.yoriai-ai.com).
+It checks the signed record, fetches the numbers a piece starts from and its own part of the model's weights, does the piece again and compares the result to the last bit. It ends with `PIECES_SAME 5 of 5`, or says which piece differs. `--end` also compares the last numbers with the fingerprint that was signed (20 MB). Nothing is sent unless you say `--tell`, which leaves a mark for each piece on the map everybody sees. A mark carries the result of the piece for numbers whose signs your computer drew by lot, so it cannot be copied from the record, and anybody can do it again with `--marks`. With `--any` your computer draws from all 3,519,349 pieces of all 240 answers. Their lists are in this package as fingerprints; the lists themselves and the numbers come from public files at GitHub, and everything that arrives is compared with its fingerprint first. On a phone: [pieces.yoriai-ai.com](https://pieces.yoriai-ai.com), and [/all](https://pieces.yoriai-ai.com/all) for the 240.
 
 ## Follow one number to the bits
 
@@ -88,7 +90,7 @@ npx yoriai chain        # about 30 MB to fetch, no model, nothing is sent
 npx yoriai chain 50     # with 50 pieces instead of 3
 ```
 
-It computes the number from the 240 votes, checks that an entry of the public log committed to these votes and this number, follows the log's head into a Bitcoin block as two block explorers show it, reads every vote again from the answers that locked machines signed, compares all of them with the answers the same judges gave in machines that Intel vouches for instead of Google, and in Microsoft's cloud on AMD's processors, does pieces of one of those answers again, and does again the marks of people outside our company. It ends with `CHAIN_WHOLE`, or names the link that does not hold. What it does not show: [`records/chain-1/`](https://github.com/ogasurfproject-jpg/yoriai/tree/main/records/chain-1).
+It computes the number from the 240 votes, checks that an entry of the public log committed to these votes and this number, follows the log's head into a Bitcoin block as two block explorers show it, reads every vote again from the answers that locked machines signed, compares all of them with the answers the same judges gave in machines that Intel vouches for instead of Google, and in Microsoft's cloud on AMD's processors, does pieces of any of those answers again, and does again the marks of people outside our company. It ends with `CHAIN_WHOLE`, or names the link that does not hold. What it does not show: [`records/chain-1/`](https://github.com/ogasurfproject-jpg/yoriai/tree/main/records/chain-1).
 
 ## Ask a council of your own
 

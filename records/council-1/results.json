@@ -43,5 +43,50 @@
    }
   },
   "effective_voters": "2.501"
+ },
+ "following60-record.json": {
+  "record_sha256": "f69b03f32e1c33a56d526c5034fb54a0f6eee1abc28a544f4bca48181a32a1b4",
+  "items": 60,
+  "council": {
+   "decided": 39,
+   "right": 28,
+   "wrong": 11,
+   "not_decided": 21
+  },
+  "asked_once": {
+   "as listed": {
+    "decided": 45,
+    "right": 31,
+    "wrong": 14
+   },
+   "turned": {
+    "decided": 44,
+    "right": 32,
+    "wrong": 12
+   }
+  },
+  "judges": {
+   "ministral-3-3b-q4_k_m": {
+    "right": 37,
+    "wrong": 20,
+    "no_vote": 3
+   },
+   "granite-4.2-3b-q4_k_m": {
+    "right": 35,
+    "wrong": 20,
+    "no_vote": 5
+   },
+   "qwen3-4b-q4_k_m": {
+    "right": 39,
+    "wrong": 17,
+    "no_vote": 4
+   },
+   "gemma-4-e2b-qat-q4_0": {
+    "right": 37,
+    "wrong": 19,
+    "no_vote": 4
+   }
+  },
+  "effective_voters": "2.783"
  }
 }

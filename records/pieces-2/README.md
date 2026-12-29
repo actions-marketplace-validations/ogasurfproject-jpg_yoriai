@@ -20,13 +20,13 @@ Here are all 240, in 3,519,349 pieces.
 ## Who did it
 
 Four kinds of machine at GitHub, on 29 December 2026 (UTC), each from the makers' files alone: three judges in [one run](https://github.com/ogasurfproject-jpg/yoriai/actions/runs/52413521889)
-at commit `1c414dc`, Gemma in [another](https://github.com/ogasurfproject-jpg/yoriai/actions/runs/52500531445) at commit `1859aae`, because the way it is cut was made better after the first run. Linux on both processors and Windows gave all 240 answers once more, the same as they were signed
-down to the fingerprint of the logits, wrote the numbers between the steps down, and did every piece again. macOS did so for 225. For the other 15, all of them Gemma's, GitHub had no Mac free for us; they are
-to be added here when it has one. Whatever two machines both did, they wrote down the same.
+at commit `1c414dc`, Gemma in [another](https://github.com/ogasurfproject-jpg/yoriai/actions/runs/52500531445) at commit `1859aae`, because the way it is cut was made better after the first run. Each kind gave all 240 answers once more, the same as they were signed
+down to the fingerprint of the logits, wrote the numbers between the steps down, and did every piece again. What they wrote down is the same. For 15 of Gemma's answers GitHub had no Mac free for half a day; that part was
+done later the same day, in the seventh attempt of the second run.
 
 | Machine | Answers | Pieces with the recorded bits | Giving the answers | Doing the pieces |
 |---|---|---|---|---|
-| macOS, arm64 | 225 | 3,450,726 | 13.0 h | 6.3 h |
+| macOS, arm64 | 240 | 3,519,349 | 13.4 h | 6.5 h |
 | Linux, arm64 | 240 | 3,519,349 | 18.2 h | 10.5 h |
 | Linux, x64 | 240 | 3,519,349 | 15.4 h | 13.7 h |
 | Windows, x64 | 240 | 3,519,349 | 14.8 h | 13.9 h |
