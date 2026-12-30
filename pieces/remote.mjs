@@ -5,6 +5,7 @@
 //        [--piece ID]...   these pieces    [--at URL] another page    [--record FOLDER] another record    [--dir FOLDER] where fetched records are kept
 //   node pieces/remote.mjs [N] --marks                N marks that others left on the page's map, done again (5 when N is not given)
 //        --mark NUMBER                                this mark, by its number on the list; may be given more than once
+//        --since N:HEAD                               a head kept from before: the list up to mark N has to be the one it had
 //   node pieces/remote.mjs [N] --any | --of JUDGE[/QUESTION]     pieces of the other 239 answers as well: any.mjs
 //   node pieces/remote.mjs --numbers                  every number the page hands out, about 1 GB
 //
@@ -20,6 +21,8 @@ import { fileURLToPath } from 'node:url'
 import { ROWS, Runner, answerOf, layout, needs, piece, tileOf } from './pieces.mjs'
 import { carries, draw as lot, link, read, start, write } from './marks.mjs'
 
+// What does not check is Untrue, not an ordinary error: chain.mjs says CHAIN_BROKEN for it, and STOP only for a server that does not answer
+export class Untrue extends Error { constructor (why) { super(why); this.name = 'Untrue' } }
 const HERE = dirname(fileURLToPath(import.meta.url)), sha = (b) => createHash('sha256').update(b).digest('hex'), MB = (n) => (n / 1e6).toFixed(1) + ' MB'
 
 // N different numbers below n, drawn on this computer: whoever hands out the numbers cannot know beforehand which piece is looked at
@@ -42,7 +45,7 @@ export function reach (a, plan, leaves, R, where, STEP = 1 << 22) {
   async function block (t, k) {
     const w = t.D * t.size, n = Math.min(t.n, (k + 1) * ROWS) - k * ROWS, at = t.byte + k * ROWS * w, p = a.numbers.parts.find((x) => at >= x.at && at < x.at + x.bytes), out = new Uint8Array(n * w)
     for (let o = 0; o < out.length; o += STEP) { const len = Math.min(STEP, out.length - o), [url, place] = where(p, at - p.at + o, len); out.set(await get(url, place, len), o) }
-    for (let i = 0; i < t.tiles; i++) if (sha(tileOf(t, out, i)) !== leaf(t.leaf + k * t.tiles + i)) throw new Error('the numbers that came are not the recorded ones')
+    for (let i = 0; i < t.tiles; i++) if (sha(tileOf(t, out, i)) !== leaf(t.leaf + k * t.tiles + i)) throw new Untrue('the numbers that came are not the recorded ones')
     return out
   }
   // the part of a tensor that a piece needs
@@ -62,6 +65,13 @@ export function reach (a, plan, leaves, R, where, STEP = 1 << 22) {
   return { block, fetched, bytes: () => bytes }
 }
 
+// The last numbers of an answer, from which its words were read, against the fingerprint that was signed: the seam between the pieces and the words
+export async function ending (plan, block) {
+  const t = plan.tables[plan.tables.length - 1], bs = []; for (let k = 0; k < t.blocks; k++) bs.push(await block(t, k))
+  const h = createHash('sha256'), r = answerOf(plan, (x, k) => bs[k], () => ({ update: (b) => h.update(b), hex: () => h.digest('hex') }))
+  return { same: r.same, words: `the last numbers ${r.same ? 'have the signed fingerprint' : 'DO NOT HAVE THE SIGNED FINGERPRINT'}; ${r.top} of ${plan.response.tokens.length} tokens were the most likely one` }
+}
+
 // The signed record: the enclave's signature over the words that went in, the words that came out and the fingerprint of the last numbers.
 // Returns {model, words, height}, or null when the answer is not of a pinned record.
 export async function signed (a, plan, keep, say = console.log) {
@@ -72,7 +82,7 @@ export async function signed (a, plan, keep, say = console.log) {
   const ok = c.verdict === 'VERIFIED' && r.kind === 'answer' && r.body.item === a.answer.item && sha(q) === r.body.request_sha256 && sha(o) === r.body.response_sha256 && w.sha256 === a.model.sha256 && w.url === a.model.url &&
     j.portable.prompt_tokens_sha256 === sha(Buffer.from(new Int32Array(plan.tokens.slice(0, u.prompt_tokens)).buffer)) && j.portable.logits_sha256 === u.logits_sha256 && String(j.portable.tokens) === String(u.tokens) &&
     String(plan.tokens.slice(u.prompt_tokens)) === String(u.tokens.slice(0, -1))
-  if (!ok) throw new Error('the signed record does not check, or it speaks of another answer')
+  if (!ok) throw new Untrue('the signed record does not check, or it speaks of another answer')
   return { model: w.name, words: j.choices[0].message.content, height: r.body.block.height }
 }
 
@@ -82,10 +92,10 @@ export async function main (argv, cmd = 'node pieces/remote.mjs') {
   const site = (arg('--at') ?? 'https://pieces.yoriai-ai.com').replace(/\/$/, ''), dir = resolve(arg('--record') ?? join(HERE, '../records/pieces-1')), keep = resolve(arg('--dir') ?? join(homedir(), '.cache', 'yoriai')), old = arg('--some'), chosen = []
   for (let x; (x = arg('--piece')) !== undefined;) chosen.push(x)
   const which = []; for (let x; (x = arg('--mark')) !== undefined;) which.push(Number(x) - 1)
-  const tell = flag('--tell'), end = flag('--end'), numbers = flag('--numbers'), marks = flag('--marks') || which.length > 0, some = Number(v[0] ?? old ?? (chosen.length || 5))
+  const since = arg('--since'), tell = flag('--tell'), end = flag('--end'), numbers = flag('--numbers'), marks = flag('--marks') || which.length > 0, some = Number(v[0] ?? old ?? (chosen.length || 5))
   if (v.length > 1 || !Number.isInteger(some) || some < 1) throw new Error(`usage: ${cmd} [N] [--piece ID]... [--tell] [--end] [--marks] [--numbers]`)
   const a = JSON.parse(readFileSync(join(dir, 'answer.json'))), text = readFileSync(join(dir, 'plan.json')), leaves = readFileSync(join(dir, 'leaves.bin'))
-  if (sha(text) !== a.plan_sha256 || sha(leaves) !== a.leaves_sha256) throw new Error('the list of pieces is not the one answer.json names')
+  if (sha(text) !== a.plan_sha256 || sha(leaves) !== a.leaves_sha256) throw new Untrue('the list of pieces is not the one answer.json names')
   const plan = layout(JSON.parse(text)), R = new Runner(await (await import('./modules/yoriai-piece.mjs')).default()), { block, fetched, bytes } = reach(a, plan, leaves, R, (p, at, len) => [`${site}/v/${p.name}/${at}-${len}`])
   const ids = chosen.length ? chosen.map(Number) : draw(some, plan.leaves)
   if (ids.some((x) => !(Number.isInteger(x) && x >= 0 && x < plan.leaves))) throw new Error(`a piece is a number from 0 to ${plan.leaves - 1}`)
@@ -102,15 +112,21 @@ export async function main (argv, cmd = 'node pieces/remote.mjs') {
 
   if (marks) {      // what strangers left: the chain of the whole list, and N of them done again, drawn here
     const page = async (from) => { for (let k = 1; ; k++) { try { const r = await fetch(`${site}/marks/${from}`); if (!r.ok) throw new Error(`HTTP ${r.status}`); return await r.json() } catch (e) { if (k > 5) throw new Error(`the list of marks: ${e.message}`); await new Promise((ok) => setTimeout(ok, 1000 * k * k)) } } }
-    const one = await page(1), all = [...one.lines]; while (all.length < one.n) { const m = (await page(all.length + 1)).lines; if (!m.length) throw new Error('the list of marks ends too early'); all.push(...m) }
-    all.length = one.n; let h = await start(a.leaves_sha256); for (const l of all) h = await link(h, l)
-    if (h !== one.head) throw new Error('the list of marks does not belong to its head'); console.log(`${one.n} marks, head ${h}`)
+    const one = await page(1), all = [...one.lines]; while (all.length < one.n) { const m = (await page(all.length + 1)).lines; if (!m.length) throw new Untrue('the list of marks ends too early'); all.push(...m) }
+    all.length = one.n; let h = await start(a.leaves_sha256); const heads = []; for (const l of all) heads.push(h = await link(h, l))
+    if (h !== one.head) throw new Untrue('the list of marks does not belong to its head'); console.log(`${one.n} marks, head ${h}`)
+    // --since N:HEAD, a head kept from before: the list may grow, but what was there must stay as it was
+    if (since) { const [n, kept] = since.split(':'); if (!(Number(n) >= 1 && /^[0-9a-f]{64}$/.test(kept ?? ''))) throw new Error('--since needs N:HEAD'); if (Number(n) > all.length || heads[Number(n) - 1] !== kept) throw new Untrue(`the list of marks is not the one whose mark ${n} had head ${kept.slice(0, 16)}: a line before it was changed or taken out`); console.log(`up to mark ${n}, the list is the one kept from before`) }
+    // the page keeps one line for each lot; a list that repeats a lot shows one piece of work many times
+    const first = new Map(); for (const [i, l] of all.entries()) { const x = read(l, plan.leaves), lot = x?.lot ?? `bad${i}`; if (first.has(lot)) throw new Untrue(`mark ${i + 1} repeats the lot of mark ${first.get(lot) + 1}`); first.set(lot, i) }
     if (which.some((i) => !(Number.isInteger(i) && i >= 0 && i < all.length))) throw new Error(`a mark is a number from 1 to ${all.length}`)
-    const drawn = which.length ? which : draw(some, all.length); let good = 0
+    // a piece that reads no recorded numbers (the first table) gives everybody the same result for every lot: its mark shows no work, so it is not drawn
+    const bare = (i) => { const x = read(all[i], plan.leaves); return x && needs(piece(plan, x.id)).blocks.length === 0 }, can = [...all.keys()].filter((i) => !bare(i))
+    const drawn = which.length ? which : draw(some, can.length).map((k) => can[k]); let good = 0
     for (const i of drawn) {
-      const m = read(all[i], plan.leaves); if (!m) throw new Error(`mark ${i + 1} is not a mark`)
-      const x = await fetched(m.id), shown = await x.on(m.lot) === m.result, same = x.same(); if (shown) good++
-      console.log(`mark ${i + 1}, piece ${m.id} (${nameOf(x.p)}): ${shown ? 'the work was done' : 'THIS IS NOT WHAT THE PIECE GIVES'}; it says the piece ${m.same ? 'comes out' : 'does not come out'}, here it ${same ? 'does' : 'does not'}; ${x.took}`)
+      const m = read(all[i], plan.leaves); if (!m) throw new Untrue(`mark ${i + 1} is not a mark`)
+      const x = await fetched(m.id), shown = await x.on(m.lot) === m.result, same = x.same(), work = !bare(i), told = m.same === same; if (shown && work && told) good++
+      console.log(`mark ${i + 1}, piece ${m.id} (${nameOf(x.p)}): ${!shown ? 'THIS IS NOT WHAT THE PIECE GIVES' : work ? 'the work was done' : 'it holds what the piece gives, but this piece reads no recorded numbers: the mark shows no work'}; it says the piece ${m.same ? 'comes out' : 'does not come out'}, here it ${same ? 'does' : 'does not'}${told ? '' : ': THE MARK SAYS OTHERWISE'}; ${x.took}`)
     }
     console.log(`${good === drawn.length ? 'MARKS_SHOWN' : 'MARKS_NOT_SHOWN'} ${good} of ${drawn.length}`); return good === drawn.length ? 0 : 1
   }
@@ -131,15 +147,14 @@ export async function main (argv, cmd = 'node pieces/remote.mjs') {
     if (tell) { const l = lot(); mine = { id, same: ok, lot: l, result: await x.on(l) }; wait.push(write(mine)); await send(false) }
   }
   let last = true
+  const unsigned = !s
   if (end) {
-    const t = plan.tables[plan.tables.length - 1], bs = []; for (let k = 0; k < t.blocks; k++) bs.push(await block(t, k))
-    const h = createHash('sha256'), r = answerOf(plan, (x, k) => bs[k], () => ({ update: (b) => h.update(b), hex: () => h.digest('hex') })); last = r.same
-    console.log(`the last numbers ${r.same ? 'have the signed fingerprint' : 'DO NOT HAVE THE SIGNED FINGERPRINT'}; ${r.top} of ${plan.response.tokens.length} tokens were the most likely one`)
+    const r = await ending(plan, block); last = r.same; console.log(r.words)
   }
   if (tell) { await send(true); console.log(told === ids.length ? `left ${told} marks on the map, the last one is number ${late?.n}, head ${late?.head}` : `the map took ${told} of ${ids.length} marks`) }
   // the line that the page shows too, for whoever wants to be listed in VERIFIED.md: the last mark, and how many were left with it
   if (told === ids.length && late?.n) console.log(`\n${site}/#${mine.id} ${mine.same ? 'same' : 'different'}, mark ${late.n} ${mine.result.slice(0, 16)}, ${process.platform} ${process.arch} Node ${process.versions.node.split('.')[0]}, ${new Date().toISOString().slice(0, 10)}${told > 1 ? `, and ${told - 1} more` : ''}\nTo be listed, paste this line into https://github.com/ogasurfproject-jpg/yoriai/issues/9 and say which name to show, or none.\n`)
-  const good = done === ids.length && last; console.log(`${good ? 'PIECES_SAME' : 'PIECES_DIFFER'} ${done} of ${ids.length}`); return good ? 0 : 1
+  const good = done === ids.length && last; console.log(`${good ? (unsigned ? 'PIECES_SAME_UNSIGNED' : 'PIECES_SAME') : 'PIECES_DIFFER'} ${done} of ${ids.length}${good && unsigned ? ': the pieces agree with this list, but no signed record says that the list is of a signed answer' : ''}`); return good ? 0 : 1
 }
 
 const self = (p) => { try { return realpathSync(p) } catch { return p } }

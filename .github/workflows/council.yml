@@ -23,7 +23,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: council-${{ inputs.question }}-${{ inputs.judges }}
+  group: council              # one council at a time: the account has other work
   cancel-in-progress: false
 
 jobs:
@@ -65,7 +65,7 @@ jobs:
     timeout-minutes: 340
     strategy:
       fail-fast: false
-      max-parallel: 12          # the account has other work
+      max-parallel: 8           # of the 20 jobs the account may run at once
       matrix:
         runner: ${{ fromJSON(inputs.mac && '["ubuntu-24.04", "ubuntu-24.04-arm", "windows-2025", "macos-15"]' || '["ubuntu-24.04", "ubuntu-24.04-arm", "windows-2025"]') }}
         judge: ${{ fromJSON(needs.shares.outputs.names) }}

@@ -21,7 +21,9 @@ yoriai vouchers [QUESTION ...] [--dir FOLDER]  the same signed answers under Goo
 yoriai pieces [N] [--piece ID] [--end]        do N small pieces of a signed answer again, 1 to 5 MB each, and compare to the last bit
               [--tell] [--dir FOLDER] [--numbers]   (no model to fetch; --tell leaves a mark for each on the map at pieces.yoriai-ai.com)
 yoriai pieces [N] --any | --of JUDGE[/QUESTION]   the same from any of the 240 answers behind one number, drawn here, or of one of them
+              [--ends K]                      and the last numbers of the first K answers drawn, against the signed fingerprint (10 to 70 MB each)
 yoriai pieces [N] --marks | --mark NUMBER     do marks again that others left on that map: N drawn here, or this one
+              [--since N:HEAD]                and hold the list to a head you kept: nothing before mark N was changed or taken out
 yoriai chain [N] [--records] [--dir FOLDER]   one number about four judges followed to the bits: the votes, the log, Bitcoin, the signed answers,
               the word of Google, Intel and AMD, N pieces of any of the answers (3), and the marks of people outside our company
 yoriai council QUESTION.json                  put a question of your own to four open judges on this computer; the record is the same file, byte for byte,
@@ -30,6 +32,9 @@ yoriai council QUESTION.json                  put a question of your own to four
 yoriai council --check RECORD.json [--draw N] count the votes in a record of somebody else, and ask N of its answers again (2)
 yoriai council part JUDGE QUESTION.json FILE [--share K/N], then council join QUESTION.json FILE...   divide the work among computers: the same record
 yoriai council --new                          a question file to start from
+yoriai clause CLAUSE.json STATEMENTS.json     two sides agreed beforehand how a dispute is decided and by which judges; each side works out the ruling, and both get the same
+              [--out FOLDER] [--expect SHA256]   file, byte for byte (CLAUSE.md); clause --new and --statements write files to start from, clause read gives the fingerprint
+yoriai clause --check RULING.json CLAUSE.json STATEMENTS.json RECORD.json [--draw N]   a ruling of the other side, worked out again
 yoriai selftest                               the repository's conformance checkers, on this package's files
 yoriai provenance                             the commit the files come from, and every SHA-256 checked
 yoriai version
@@ -158,6 +163,7 @@ async function main(argv) {
   if (cmd === "replay") return (await import("./ref/portable/repeat.mjs")).main(rest, "npx yoriai replay");
   if (cmd === "vouchers") return (await import("./ref/portable/vouchers.mjs")).main(rest, "npx yoriai vouchers");
   if (cmd === "council") return (await import("./ref/portable/council.mjs")).main(rest, "npx yoriai council");
+  if (cmd === "clause") return (await import("./ref/portable/clause.mjs")).main(rest, "npx yoriai clause");
   if (cmd === "chain") return (await import("./ref/portable/chain.mjs")).main(rest, "npx yoriai chain");
   if (cmd === "pieces") return (await import("./ref/pieces/remote.mjs")).main(rest, "npx yoriai pieces");
   if (cmd === "selftest") {

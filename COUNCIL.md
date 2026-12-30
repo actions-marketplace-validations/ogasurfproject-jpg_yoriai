@@ -90,6 +90,9 @@ into how many shares of about 75 minutes the work of one judge goes. However it 
 people a question is about can count it together, each a share. Two parts that give different answers to the same request are not joined.
 Someone who does a share alone can make its answers up, so let every share be done by two who do not have to trust each other.
 
+In a GitHub workflow, [`council/`](council/) does all of this in one step: it asks the four judges on the machine of the job, fails the job unless every item is decided as you say, and shows the line with
+which the other side counts again.
+
 ## 7. Every byte
 
 What another program needs to give the same 64 digits.

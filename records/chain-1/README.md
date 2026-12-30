@@ -5,7 +5,7 @@ signed answers those votes were read from, down to single steps of the calculati
 on any computer with Node.js 20 or later:
 
 ```
-npx yoriai chain        # about 30 MB to fetch, no model, nothing is sent
+npx yoriai chain        # about 60 MB to fetch, no model, nothing is sent
 npx yoriai chain 50     # the same with 50 pieces instead of 3
 ```
 

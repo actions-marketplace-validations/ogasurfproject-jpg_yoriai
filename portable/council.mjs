@@ -110,8 +110,9 @@ export function recordOf(q, judges, answers) {
 export const fileOf = (r) => JSON.stringify(r, null, 1) + '\n';
 
 // ---- the judges
+// file: a list of judges; `larger` is the one of larger.json next to this program
 export function judgesOf({ only, file } = {}) {
-  const all = JSON.parse(readFileSync(file ?? join(HERE, 'models.json'), 'utf8')).models, M = pins().modules;
+  const all = JSON.parse(readFileSync(file === 'larger' ? join(HERE, 'larger.json') : file ?? join(HERE, 'models.json'), 'utf8')).models, M = pins().modules;
   for (const j of all) need(nameOk(j.name) && typeof j.maker === 'string' && /^https:\/\//.test(j.url) && Number.isInteger(j.size) && /^[0-9a-f]{64}$/.test(j.sha256) && M[j.module], `${file ?? 'models.json'}: ${j.name} needs name, maker, url, size, sha256 and a module (${Object.keys(M).join(', ')})`);
   need(new Set(all.map((j) => j.name)).size === all.length, 'two judges have the same name');
   const pick = only?.map((k) => { const got = all.filter((j) => j.name === k), some = got.length ? got : all.filter((j) => j.name.startsWith(k.toLowerCase())); need(some.length === 1, `${some.length ? 'more than one judge begins' : 'no judge begins'} with ${k}; there are: ${all.map((j) => j.name).join(', ')}`); return some[0]; });
@@ -189,7 +190,7 @@ export function told(r) {
 const textOf = (f) => { const b = readFileSync(f), s = b.toString('utf8'); need(Buffer.from(s, 'utf8').equals(b), `${f} is not UTF-8`); return s; };
 // JSON.parse keeps the last of two values of the same name, so a file that names one twice reads one way and is asked another.
 export function parsed(text, what) {
-  need(text.charCodeAt(0) !== 0xfeff, `${what} begins with a byte order mark; save it as UTF-8 without one`); let x; try { x = JSON.parse(text); } catch (e) { throw new Error(`${what} is not JSON: ${e.message}`); } const open = [];
+  need(text.charCodeAt(0) !== 0xfeff, `${what} begins with a byte order mark; save it as UTF-8 without one`); let x; try { x = JSON.parse(text); } catch (e) { const at = /position (\d+)/.exec(e.message); throw new Error(`${what} is not JSON${at ? `: something is wrong at character ${at[1]}` : ''}`); } const open = [];
   for (let i = 0, key = false; i < text.length; i++) {
     const c = text[i];
     if (c === '"') { let e = i + 1; while (text[e] !== '"') e += text[e] === '\\' ? 2 : 1; if (key) { const k = JSON.parse(text.slice(i, e + 1)); need(!open.at(-1).has(k), `${what} says ${JSON.stringify(k)} twice`); open.at(-1).add(k); key = false; } i = e; }

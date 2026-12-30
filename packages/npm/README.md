@@ -76,17 +76,17 @@ npx yoriai pieces 50 --end --tell
 npx yoriai pieces 20 --marks    # twenty marks that others left on the map, done again
 npx yoriai pieces --mark 18     # this one of them
 npx yoriai pieces 10 --any      # ten pieces from any of the 240 answers behind the number of the next section
-npx yoriai pieces 5 --of granite/F07    # of one of them
+npx yoriai pieces 5 --of granite/F07    # of one of them; --ends 1 also compares its last numbers with the signed fingerprint
 ```
 
-It checks the signed record, fetches the numbers a piece starts from and its own part of the model's weights, does the piece again and compares the result to the last bit. It ends with `PIECES_SAME 5 of 5`, or says which piece differs. `--end` also compares the last numbers with the fingerprint that was signed (20 MB). Nothing is sent unless you say `--tell`, which leaves a mark for each piece on the map everybody sees. A mark carries the result of the piece for numbers whose signs your computer drew by lot, so it cannot be copied from the record, and anybody can do it again with `--marks`. With `--any` your computer draws from all 3,519,349 pieces of all 240 answers. Their lists are in this package as fingerprints; the lists themselves and the numbers come from public files at GitHub, and everything that arrives is compared with its fingerprint first. On a phone: [pieces.yoriai-ai.com](https://pieces.yoriai-ai.com), and [/all](https://pieces.yoriai-ai.com/all) for the 240.
+It checks the signed record, fetches the numbers a piece starts from and its own part of the model's weights, does the piece again and compares the result to the last bit. It ends with `PIECES_SAME 5 of 5`, or says which piece differs. For a record of your own that nobody signed the last word is `PIECES_SAME_UNSIGNED`. `--end` also compares the last numbers with the fingerprint that was signed (20 MB). Nothing is sent unless you say `--tell`, which leaves a mark for each piece on the map everybody sees. A mark carries the result of the piece for numbers whose signs your computer drew by lot, so it cannot be copied from the record, and anybody can do it again with `--marks`. With `--any` your computer draws from all 3,519,349 pieces of all 240 answers. Their lists are in this package as fingerprints; the lists themselves and the numbers come from public files at GitHub, and everything that arrives is compared with its fingerprint first. On a phone: [pieces.yoriai-ai.com](https://pieces.yoriai-ai.com), and [/all](https://pieces.yoriai-ai.com/all) for the 240.
 
 ## Follow one number to the bits
 
 The parts above are also one line. Four small open judges hold 2.067 independent votes on 60 questions. This command starts at that number and ends in single steps of a calculation:
 
 ```
-npx yoriai chain        # about 30 MB to fetch, no model, nothing is sent
+npx yoriai chain        # about 60 MB to fetch, no model, nothing is sent
 npx yoriai chain 50     # with 50 pieces instead of 3
 ```
 
@@ -107,6 +107,16 @@ npx yoriai council part qwen3 question.json q2.json --share 2/6   # many items: 
 The record is a function of the question. Whoever puts the same question to the same judges, on whatever computer, gets the same file, byte for byte. Each judge is asked every item twice, the second time with the options turned, and has no vote where its answer turns with them; an option is decided when more than half of all judges voted for it, and otherwise the record says `no decision`. [`COUNCIL.md`](https://github.com/ogasurfproject-jpg/yoriai/blob/main/COUNCIL.md) has the form, and [`records/council-1/`](https://github.com/ogasurfproject-jpg/yoriai/tree/main/records/council-1) the first one: the same record on three kinds of machine, seven of twelve disputes decided, six of them rightly.
 
 It needs Node.js 24, about 10 GB of disk for the models, and patience: on a machine with four cores the four judges take about nine minutes for one item. They are small models and err. Do not leave a decision about a person to them.
+
+## Agree beforehand how a dispute is decided
+
+```
+npx yoriai clause --new > clause.json                      # what was agreed, the question, what follows from each answer, and the judges
+npx yoriai clause read clause.json                         # its fingerprint, for the contract
+npx yoriai clause clause.json statements.json              # in a dispute: each side runs this, and both get the same ruling.json, byte for byte
+```
+
+The judges read what the two sides say and nothing else, they are small and err, and it is not a court. [`CLAUSE.md`](https://github.com/ogasurfproject-jpg/yoriai/blob/main/CLAUSE.md) says how it works and what it does not do.
 
 ## Nothing leaves your machine unless you ask
 

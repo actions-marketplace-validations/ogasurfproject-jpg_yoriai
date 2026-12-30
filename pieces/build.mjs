@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Puts together the folder that is served as the page: node pieces/build.mjs OUT [RECORD [COUNCIL.json]]. It only copies files of this repository.
+import { createHash } from 'node:crypto'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -25,6 +26,7 @@ for (const f of ['yoriai-piece.mjs', 'yoriai-piece.wasm']) copyFileSync(join(HER
 for (const f of ['plan.json', 'leaves.bin', 'answer.json', 'words.json']) if (existsSync(join(record, f))) copyFileSync(join(record, f), join(out, f))
 const a = JSON.parse(readFileSync(join(record, 'answer.json'))), b = join(ROOT, a.answer.bundle)
 copyFileSync(b, join(out, 'bundle.json')); copyFileSync(join(dirname(b), 'check_policy.json'), join(out, 'check_policy.json'))
+const policy = createHash('sha256').update(readFileSync(join(out, 'check_policy.json'))).digest('hex'); if (/const POLICY = '([0-9a-f]{64})'/.exec(readFileSync(join(HERE, 'work.mjs'), 'utf8'))?.[1] !== policy) throw new Error(`work.mjs names another policy than ${policy}`)
 // The 240 answers of records/pieces-2: the page at /all, and what the server needs for the page of each (host.mjs). Without that record there is one answer only.
 const J = (p) => JSON.parse(readFileSync(join(ROOT, p)))
 if (existsSync(list)) {
