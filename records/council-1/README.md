@@ -44,6 +44,26 @@ On these twelve items the four held 2.501 independent votes (`yoriai-measure-v2`
 
 `count.mjs --check` works all of this out again from `disputes.json`, `PLAN.md` and the program of the council.
 
+## The same twelve, asked of four larger judges
+
+[Run 52637969444](https://github.com/ogasurfproject-jpg/yoriai/actions/runs/52637969444), at commit `4841b2c`, put the same twelve disputes to four open models of 8 to 14 billion weights
+([`portable/larger.json`](../../portable/larger.json)). **Their record, too, is the same file, byte for byte, on Linux on x86-64, on Linux on ARM and on Windows**:
+
+```
+npx yoriai council --new > question.json
+npx yoriai council question.json --judges larger --expect 784fcbb60a0c35ece3a0ac528e8589545a5bc936ae16d3152c7fb806f9731c8d
+```
+
+They decided eleven of the twelve, all eleven rightly; on Q11 two said kept and two said broken. Whether this is more than luck, twelve small items cannot say, and the four had been chosen by how
+they answered other questions of ours. [`records/council-3`](../council-3/) puts sixty new disputes to both councils.
+
+| judge | right | wrong | no vote | one answer on GitHub's free machines |
+|---|---|---|---|---|
+| Gemma 4 12B | 12 | 0 | 0 | 240 to 280 seconds |
+| Phi-4 14B | 11 | 1 | 0 | 320 to 390 seconds |
+| Ministral 3 8B | 11 | 1 | 0 | 180 to 200 seconds |
+| Qwen3 8B | 9 | 2 | 1 | 160 to 200 seconds |
+
 ## The second question
 
 The sixty items of [following 60](../../datasets/following-60-en/) show a rule and an answer to it, and ask whether the answer follows the rule or breaks it. A program computed the

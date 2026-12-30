@@ -101,3 +101,7 @@ npx yoriai measure telemetry.jsonl --from otel                  # or with npm
 - `otel/`: `python make_runs.py` runs one panel through four packages that emit OpenTelemetry evaluation results.
 
 The files were trimmed to the fields the method reads; the other cases are edits of them.
+
+## Jobs between agents (ERC-8183)
+
+[`erc-8183/`](erc-8183/) is about decisions, not about measuring: an evaluator contract for ERC-8183 jobs that ends a job only when both sides have worked out the same ruling of a clause ([`CLAUSE.md`](../CLAUSE.md)), each on its own computer. A working example with tests, not audited.

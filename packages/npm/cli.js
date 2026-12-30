@@ -32,6 +32,7 @@ yoriai council QUESTION.json                  put a question of your own to four
 yoriai council --check RECORD.json [--draw N] count the votes in a record of somebody else, and ask N of its answers again (2)
 yoriai council part JUDGE QUESTION.json FILE [--share K/N], then council join QUESTION.json FILE...   divide the work among computers: the same record
 yoriai council --new                          a question file to start from
+yoriai council QUESTION.json --judges larger  the same, put to four larger models: 26 GB, 16 GB of memory, half an hour an item
 yoriai clause CLAUSE.json STATEMENTS.json     two sides agreed beforehand how a dispute is decided and by which judges; each side works out the ruling, and both get the same
               [--out FOLDER] [--expect SHA256]   file, byte for byte (CLAUSE.md); clause --new and --statements write files to start from, clause read gives the fingerprint
 yoriai clause --check RULING.json CLAUSE.json STATEMENTS.json RECORD.json [--draw N]   a ruling of the other side, worked out again

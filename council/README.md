@@ -45,6 +45,9 @@ The other side takes `question.json` from the job and counts again, on a laptop,
 npx yoriai council question.json --expect 64DIGITS
 ```
 
+Our own trial of this action: [run 52664082993](https://github.com/ogasurfproject-jpg/yoriai/actions/runs/52664082993) decided one dispute on a Linux machine with an x86-64 processor, and a second machine, with an ARM
+processor, was given the question and the fingerprint and came to the same record.
+
 ## What comes in and out
 
 [`action.yml`](action.yml) says it input by input. A question is typed in the workflow (`question`, `how-to-judge`, `options`, `items`, with a line of `---` between items) or is a whole file

@@ -19,6 +19,9 @@ The models are fetched once from their makers, about 10 GB together, and used on
 Node.js 24 and about 5 GB of free memory. On a GitHub machine with four cores the four judges take about nine minutes for one item, one after the other. `--only ministral,granite` asks fewer judges, and that is another council with
 another record.
 
+`--judges larger` asks four larger ones: Gemma 4 12B (Google), Phi-4 14B (Microsoft), Ministral 3 8B (Mistral AI) and Qwen3 8B (Alibaba). They are 26 GB, need about 16 GB of memory, and take about half an hour
+for one item on a GitHub machine. Their record is the same on every computer too: twelve disputes, on Linux on x86-64 and on ARM and on Windows ([`records/council-1/`](records/council-1/)).
+
 Without such a computer, [open an issue with the form "Ask the council"](https://github.com/ogasurfproject-jpg/yoriai/issues/new?template=council.yml). After one of us has looked at it, two kinds of GitHub's machines
 ask the judges, and the decisions and the fingerprint come as a comment (`council-issue.yml`). The issue is public, and so is the record.
 

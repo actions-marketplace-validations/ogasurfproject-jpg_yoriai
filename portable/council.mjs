@@ -203,7 +203,7 @@ export const example = () => JSON.parse(readFileSync(join(HERE, 'council_example
 
 // A record of somebody else. Everything in it but the judges' answers is worked out again from those answers; then answers drawn here are asked again.
 export async function check(raw, { draw = 2, judges: file, dir, threads, say = console.log } = {}) {
-  const known = new Map(judgesOf({ file }).map((j) => [j.name, j])), PARTS = ['maker', 'url', 'size', 'sha256', 'module', 'wasm_sha256']; let r, q, judges;
+  const known = new Map([...judgesOf(), ...judgesOf({ file: 'larger' }), ...judgesOf({ file })].map((j) => [j.name, j])), PARTS = ['maker', 'url', 'size', 'sha256', 'module', 'wasm_sha256']; let r, q, judges;
   try {
     r = parsed(raw, 'the record'); need(r?.format === 'yoriai-council-v1', 'this is not a record of a council'); q = questionOf(r.question);
     need(fileOf(recordOf(q, r.judges, new Map(r.answers.map((a) => [`${a.judge} ${a.item} ${TURNS.indexOf(a.options)}`, a])))) === raw, 'the record is not what its own answers make');

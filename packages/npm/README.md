@@ -100,6 +100,7 @@ Everything above is about answers we chose. This is about yours: a question you 
 npx yoriai council --new > question.json     # a question to start from: twelve small disputes about house rules
 npx yoriai council question.json             # ask; writes council-<fingerprint>.json
 npx yoriai council question.json --expect 64DIGITS   # count again: the record somebody else has?
+npx yoriai council question.json --judges larger     # four larger models: 26 GB, 16 GB of memory, half an hour an item
 npx yoriai council --check RECORD.json --draw 5      # five answers of somebody else's record, drawn here, asked again
 npx yoriai council part qwen3 question.json q2.json --share 2/6   # many items: one judge's second share of six; council join makes the record
 ```
