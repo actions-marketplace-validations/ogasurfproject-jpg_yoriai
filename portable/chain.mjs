@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // One number about a council of AI judges, followed down to the bits its words were chosen from, on this computer:
 //
-//   node portable/chain.mjs [N]        N pieces of one answer done here, drawn here (3 when N is not given)
+//   node portable/chain.mjs [N]        N pieces done here, drawn here from all pieces of all answers (3 when N is not given)
 //        [--dir FOLDER]                where fetched records are kept, and the finished proof of link 3 (chain-1.ots)
 //        [--records]                   only what the records themselves show: no pieces, no marks, and Bitcoin is not asked
 //   node portable/chain.mjs pins --check | --write     the files that records/chain-1/chain.json names, against those of this repository
@@ -13,7 +13,7 @@
 //   4  the votes: each one is read here from an answer that a locked machine signed, with the model's file named
 //   5  three companies: each judge gave the same answers, to the last bit, in a machine that Intel's word names instead of Google's, and
 //      in one that no such word names: a processor of AMD's, in Microsoft's cloud, reported by itself what it ran
-//   6  the bits: pieces of one of those answers are done again here, without the model's file
+//   6  the bits: every one of those answers is cut into pieces; pieces drawn here, from any of the answers, are done again without a model's file
 //   7  other people: the marks that people outside our company left when they did a piece on their own device are done again here
 // The last line is CHAIN_WHOLE, or CHAIN_BROKEN with the link. A server that does not answer is neither: the program stops with
 // STOP and can be started again. While Bitcoin has not taken the head yet, the last line is CHAIN_WAITS_FOR_BITCOIN. In the npm
@@ -143,6 +143,22 @@ export async function sameUnder(who, c, bundles, other, policies) {
   return answers;
 }
 
+// 6: the list of all pieces (records/pieces-2/council.json) is about the answers that the votes were read from, every one of them
+// run and bundles, when given: the records of link 4. The list has to name those records and, for every answer, the seq of that question in them.
+export function everyAnswer(c, list, run = null, bundles = null) {
+  const want = c.judges.flatMap((j) => Object.keys(c.request.votes[j]).map((q) => `${j} ${q}`)).sort().join(), got = list.answers.map((x) => `${x.model} ${x.item}`).sort().join();
+  must(want === got && c.judges.every((j) => list.models[j]?.sha256), 6, 'the list of pieces is not about the answers behind these votes');
+  must(list.answers.every((x) => Number.isInteger(x.pieces) && x.pieces > 0 && /^[0-9a-f]{64}$/.test(x.leaves_sha256)), 6, 'the list of pieces names no pieces');
+  if (run && bundles) {
+    for (const j of c.judges) must(list.models[j].bundle === run.models.find((y) => y.name === j)?.bundle.path, 6, `the list of pieces names another signed record of ${j} than the one the votes were read from`);
+    for (const x of list.answers) { const r = bundles[x.model].records.find((y) => y.seq === x.seq); must(r && r.kind === 'answer' && r.body.item === x.item, 6, `the list of pieces names answer ${x.seq} of ${x.model} for ${x.item}, which is not its answer to ${x.item}`); }
+  }
+  return list.answers.reduce((s, x) => s + x.pieces, 0);
+}
+
+// what remote.mjs and any.mjs find untrue (a number, a list, a mark or a signed record that does not check) breaks the link; a server that does not answer stops
+const untrue = async (link, f) => { try { return await f(); } catch (e) { if (e?.name === 'Untrue') throw new Broken(link, e.message); throw e; } };
+
 const made = () => {
   const c = read('records/chain-1/chain.json'), pin = ({ path }) => { const b = readFileSync(join(ROOT, path)); return { path, size: b.length, sha256: sha(b) }; };
   for (const who of Object.keys(WORD)) for (const j of c.judges) c[who][j] = { bundle: pin(c[who][j].bundle), policy: pin(c[who][j].policy) };
@@ -192,13 +208,12 @@ export async function main(argv, cmd = 'node portable/chain.mjs', say = console.
     }
     must(again.intel === again.amd, 5, 'the machines did not answer the same number of questions');
     say(`5  whose word     Google signed which program ran in those machines. The same ${judges.length} judges answered again in ${judges.length} machines that Intel vouches for, and in ${judges.length} in Microsoft's cloud whose AMD processors signed it themselves: all ${again.amd} answers, the ${judges.length * qs} votes here among them, are the same in every bit under all three`);
-    const one = read('records/pieces-1/answer.json').answer, cut = judges.find((j) => run.models.find((y) => y.name === j).bundle.path === one.bundle);
-    must(cut && Object.hasOwn(c.request.votes[cut], one.item), 6, 'the answer in pieces is not one of these votes');
-    if (only) { say(`6  the bits       not done (--records); the vote of ${run.models.find((y) => y.name === cut).title} on ${one.item} is the one in pieces\n7  other people   not done (--records)\n\nCHAIN_RECORDS_HOLD ${m.effective_voters}: links 1, 2, 4 and 5`); return 0; }
-    say(`6  the bits       the answer behind the vote of ${run.models.find((y) => y.name === cut).title} on ${one.item}, "${c.request.votes[cut][one.item]}", is cut into pieces. ${n} of them, drawn on this computer:\n`);
-    must(await work([String(n), '--dir', dir], cmd) === 0, 6, 'a piece done here is not the recorded one');
+    const cut = read(c.pieces), many = everyAnswer(c, cut, run, bundles);
+    if (only) { say(`6  the bits       not done (--records); all ${cut.answers.length} answers are cut into pieces, ${many} in all\n7  other people   not done (--records)\n\nCHAIN_RECORDS_HOLD ${m.effective_voters}: links 1, 2, 4 and 5`); return 0; }
+    say(`6  the bits       all ${cut.answers.length} answers are cut into pieces, ${many} in all. ${n} of them, drawn on this computer from any of the answers:\n`);
+    must(await untrue(6, () => work([String(n), '--any', '--ends', '1', '--dir', dir], cmd)) === 0, 6, 'a piece done here is not the recorded one');
     say(`\n7  other people   ${c.others.length} people outside our company did a piece on their own device and told us. Their marks, done again here:\n`);
-    must(await work([...c.others.flatMap((x) => ['--mark', String(x.mark)]), '--dir', dir], cmd) === 0, 7, 'a mark does not hold what its piece gives');
+    must(await untrue(7, () => work([...c.others.flatMap((x) => ['--mark', String(x.mark)]), '--dir', dir], cmd)) === 0, 7, 'a mark does not hold what its piece gives');
     const list = await get(`https://pieces.yoriai-ai.com/marks/${c.others[0].mark}`), lines = JSON.parse(new TextDecoder().decode(list)).lines;
     for (const x of c.others) must(lines[x.mark - c.others[0].mark] === x.line + '\n', 7, `mark ${x.mark} on the list is not the one we were told about`);
     for (const x of c.others) say(`   mark ${x.mark}: ${x.who}, ${x.device}, ${x.date}`);

@@ -44,6 +44,7 @@ Apple silicon ([`records/portable-judge-1/`](../records/portable-judge-1/)).
 | [`../pieces/`](../pieces/) | one signed answer cut into pieces that can be done again one at a time, with modules this folder's `build.sh` makes |
 | `serve.mjs` | a module behind the addresses of llama-server that the judge's enclave uses |
 | `cross.mjs`, `models.json` | asks small open models from four makers the published questions, and compares reports from different machines |
+| `larger.json` | four larger open models, of 8 to 14 billion weights, for a council asked with `--judges larger`. The first record of theirs is the same file on three kinds of machine ([`records/council-1`](../records/council-1/)) |
 
 The logits' hash is the strict test. For one answer of 40 words it covers several million numbers, and two
 runs that agree on it had the same bits in all of them.

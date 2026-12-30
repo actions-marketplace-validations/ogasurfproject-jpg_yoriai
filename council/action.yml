@@ -1,0 +1,106 @@
+name: YORIAI council
+description: Four open AI judges decide on this machine, and anybody can count the votes again and get the same record.
+author: YORIAI (Yakumo Co., Ltd.)
+branding:
+  icon: check-square
+  color: blue
+inputs:
+  question-file:
+    description: "A whole question (yoriai-council-question-v1, COUNCIL.md). Or leave it empty and give question, options and items."
+    required: false
+    default: ""
+  question:
+    description: "What is asked about every item, such as: Was the rule kept?"
+    required: false
+    default: ""
+  how-to-judge:
+    description: "Optional: what the judges have to know about every item."
+    required: false
+    default: ""
+  options:
+    description: "Two to eight options, one on a line: a short id in small letters, a colon, and what it means."
+    required: false
+    default: ""
+  items:
+    description: "What is judged. Several items are separated by a line of ---."
+    required: false
+    default: ""
+  items-file:
+    description: "The same from a file, for a text that an earlier step wrote."
+    required: false
+    default: ""
+  pass-when:
+    description: "An option. The job fails unless every item is decided as this option; an item without a decision fails too. Empty: never fail on the decisions."
+    required: false
+    default: ""
+  expect:
+    description: "The fingerprint of a record somebody else has. The job fails when this one is another."
+    required: false
+    default: ""
+  judges:
+    description: "Only these judges, separated by commas. Empty: all of the list."
+    required: false
+    default: ""
+  judge-list:
+    description: "Another list of judges: a file in the form of portable/models.json. Empty: the four small judges. The word larger: the four of portable/larger.json, 26 GB, about half an hour for one item."
+    required: false
+    default: ""
+  out:
+    description: "The folder for question.json and record.json."
+    required: false
+    default: yoriai-council
+  cache-dir:
+    description: "A folder where the judges' weights stay (10 GB for the four). Empty: each file is deleted once its judge is done."
+    required: false
+    default: ""
+outputs:
+  passed:
+    description: "true when the council came to an end and pass-when and expect held."
+    value: ${{ steps.council.outputs.passed }}
+  decision:
+    description: "With one item: the decided option, or none. Empty with several."
+    value: ${{ steps.council.outputs.decision }}
+  decisions:
+    description: "JSON: the decided option of every item, or null."
+    value: ${{ steps.council.outputs.decisions }}
+  fingerprint:
+    description: "The SHA-256 of the record."
+    value: ${{ steps.council.outputs.fingerprint }}
+  question-sha256:
+    description: "The fingerprint of the question."
+    value: ${{ steps.council.outputs.question-sha256 }}
+  record:
+    description: "Path of the record."
+    value: ${{ steps.council.outputs.record }}
+  question:
+    description: "Path of the question."
+    value: ${{ steps.council.outputs.question }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 24.24.0
+    - id: council
+      shell: bash
+      env:
+        YORIAI_QUESTION_FILE: ${{ inputs.question-file }}
+        YORIAI_QUESTION: ${{ inputs.question }}
+        YORIAI_HOW_TO_JUDGE: ${{ inputs.how-to-judge }}
+        YORIAI_OPTIONS: ${{ inputs.options }}
+        YORIAI_ITEMS: ${{ inputs.items }}
+        YORIAI_ITEMS_FILE: ${{ inputs.items-file }}
+        YORIAI_PASS_WHEN: ${{ inputs.pass-when }}
+        YORIAI_EXPECT: ${{ inputs.expect }}
+        YORIAI_JUDGES: ${{ inputs.judges }}
+        YORIAI_JUDGE_LIST: ${{ inputs.judge-list }}
+        YORIAI_OUT: ${{ inputs.out }}
+        YORIAI_CACHE_DIR: ${{ inputs.cache-dir }}
+      run: node "$GITHUB_ACTION_PATH/run.mjs"
+    - if: steps.council.outputs.passed != 'true'
+      shell: bash
+      env:
+        YORIAI_WHY: ${{ steps.council.outputs.why }}
+      run: |
+        printf '::error title=YORIAI council::%s\n' "$YORIAI_WHY"
+        exit 1

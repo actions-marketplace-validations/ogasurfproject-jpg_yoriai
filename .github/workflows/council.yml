@@ -10,6 +10,10 @@ on:
         description: "A question file of this repository"
         type: string
         default: portable/council_example.json
+      judges:
+        description: "A list of judges of this repository"
+        type: string
+        default: portable/models.json
       mac:
         description: "Also on Apple silicon (few of these machines are free at a time)"
         type: boolean
@@ -19,7 +23,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: council-${{ inputs.question }}
+  group: council              # one council at a time: the account has other work
   cancel-in-progress: false
 
 jobs:
@@ -39,8 +43,10 @@ jobs:
     timeout-minutes: 5
     outputs:
       list: ${{ steps.count.outputs.list }}
+      names: ${{ steps.count.outputs.names }}
     env:
       QUESTION: ${{ inputs.question }}
+      JUDGES: ${{ inputs.judges }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -50,17 +56,19 @@ jobs:
           node-version: 24.24.0
       - id: count
         run: |
-          list="$(node portable/council.mjs shares "$QUESTION")"
+          list="$(node portable/council.mjs shares "$QUESTION" --judges "$JUDGES")"
+          names="$(node -p 'JSON.stringify(JSON.parse(fs.readFileSync(process.env.JUDGES, "utf8")).models.map((m) => m.name))')"
           echo "list=$list" >> "$GITHUB_OUTPUT"
+          echo "names=$names" >> "$GITHUB_OUTPUT"
   part:
     needs: shares
     timeout-minutes: 340
     strategy:
       fail-fast: false
-      max-parallel: 12          # the account has other work
+      max-parallel: 8           # of the 20 jobs the account may run at once
       matrix:
         runner: ${{ fromJSON(inputs.mac && '["ubuntu-24.04", "ubuntu-24.04-arm", "windows-2025", "macos-15"]' || '["ubuntu-24.04", "ubuntu-24.04-arm", "windows-2025"]') }}
-        judge: [ministral-3-3b-q4_k_m, granite-4.2-3b-q4_k_m, qwen3-4b-q4_k_m, gemma-4-e2b-qat-q4_0]
+        judge: ${{ fromJSON(needs.shares.outputs.names) }}
         share: ${{ fromJSON(needs.shares.outputs.list) }}
     runs-on: ${{ matrix.runner }}
     defaults:
@@ -68,6 +76,7 @@ jobs:
         shell: bash
     env:
       QUESTION: ${{ inputs.question }}
+      JUDGES: ${{ inputs.judges }}
       JUDGE: ${{ matrix.judge }}
       SHARE: ${{ matrix.share }}
       LIST: ${{ needs.shares.outputs.list }}
@@ -78,20 +87,22 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.24.0
-      - run: node portable/council.mjs part "$JUDGE" "$QUESTION" part.json --dir work --share "$SHARE/$(node -p 'JSON.parse(process.env.LIST).length')"
+      - run: node portable/council.mjs part "$JUDGE" "$QUESTION" part.json --judges "$JUDGES" --dir work --share "$SHARE/$(node -p 'JSON.parse(process.env.LIST).length')"
       - if: matrix.share == 1 && matrix.runner == 'ubuntu-24.04'
-        run: node portable/council.mjs marks "$JUDGE" --dir work
+        run: node portable/council.mjs marks "$JUDGE" --judges "$JUDGES" --dir work
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: part-${{ matrix.runner }}-${{ matrix.judge }}-${{ matrix.share }}
           path: part.json
           if-no-files-found: error
   same:
-    needs: [test, part]
+    needs: [test, shares, part]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       QUESTION: ${{ inputs.question }}
+      JUDGES: ${{ inputs.judges }}
+      NAMES: ${{ needs.shares.outputs.names }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -104,9 +115,9 @@ jobs:
           path: parts
       - run: |
           for m in ubuntu-24.04 ubuntu-24.04-arm windows-2025 macos-15; do
-            [ -e "parts/part-$m-ministral-3-3b-q4_k_m-1" ] || continue
-            node portable/council.mjs join "$QUESTION" "parts/part-$m-ministral-3-3b-q4_k_m-"*/part.json "parts/part-$m-granite-4.2-3b-q4_k_m-"*/part.json \
-              "parts/part-$m-qwen3-4b-q4_k_m-"*/part.json "parts/part-$m-gemma-4-e2b-qat-q4_0-"*/part.json --out "record-$m.json"
+            files=(); for n in $(node -p 'JSON.parse(process.env.NAMES).join(" ")'); do for f in "parts/part-$m-$n-"*/part.json; do [ ! -e "$f" ] || files+=("$f"); done; done
+            [ "${#files[@]}" -gt 0 ] || continue
+            node portable/council.mjs join "$QUESTION" "${files[@]}" --judges "$JUDGES" --out "record-$m.json"
           done
           sha256sum record-*.json
           test "$(sha256sum record-*.json | cut -c1-64 | sort -u | wc -l)" = 1

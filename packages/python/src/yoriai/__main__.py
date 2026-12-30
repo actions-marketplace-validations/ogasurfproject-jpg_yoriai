@@ -37,6 +37,15 @@
                                                   every vote, decision and byte from the judges' answers in it. The judges
                                                   themselves are asked by the npm package (npx yoriai council)
   yoriai council --fingerprint QUESTION.json      the fingerprint of a question file
+  yoriai clause read CLAUSE.json                  a clause (yoriai-clause-v1): what follows from each answer, its judges, its fingerprint
+  yoriai clause question CLAUSE.json STATEMENTS.json
+                                                  the question that the council is asked about a dispute
+  yoriai clause ruling CLAUSE.json STATEMENTS.json RECORD.json [--out FILE] [--expect SHA256]
+                                                  the ruling that follows from the record of a council
+  yoriai clause --check RULING.json CLAUSE.json STATEMENTS.json RECORD.json
+                                                  a ruling of the other side, worked out again (RULING_FOLLOWS: the judges
+                                                  are not asked again; npx yoriai clause --check asks them). Exit status as
+                                                  the npm package: 2 when a file is refused
   yoriai selftest                                 the repository's conformance checkers, on this package's files
   yoriai provenance                               the commit the files come from, and every SHA-256 checked
   yoriai version
@@ -193,6 +202,8 @@ def main(argv=None):
             return yoriai._ref("yoriai_witness").main(["check"] + rest)
         if cmd == "council" and rest:
             return yoriai._ref("yoriai_council").main(rest)
+        if cmd == "clause" and rest:
+            return yoriai._ref("yoriai_clause").main(rest)
         if cmd == "selftest":
             ok, out = yoriai.selftest()
             print(out)

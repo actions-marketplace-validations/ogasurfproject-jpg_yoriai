@@ -20,7 +20,7 @@ Identical voters count as 1. A panel of N voters reaches N only when their vote 
 
 **In a browser:** paste your judges' labels at [yoriai-ai.com/try](https://yoriai-ai.com/try), from a spreadsheet, as CSV or as JSON. The page computes the numbers in your browser with the file the service runs, served at [yoriai-ai.com/js/measure.js](https://yoriai-ai.com/js/measure.js), byte for byte [`js/measure.js`](js/measure.js) of this repository. Nothing is sent unless you ask for a receipt.
 
-**As a council of your own:** `npx yoriai council question.json` puts your question to four open judges from four makers on your computer. The record it writes is the same file, byte for byte, wherever the same question is asked, so whoever a decision is about can count the votes again, without believing the person who asked ([`COUNCIL.md`](COUNCIL.md)). Without a computer that holds the models, [open an issue with the form "Ask the council"](https://github.com/ogasurfproject-jpg/yoriai/issues/new?template=council.yml), and GitHub's machines ask them. The first one is in [`records/council-1/`](records/council-1/): twelve disputes, seven decided, six of them rightly.
+**As a council of your own:** `npx yoriai council question.json` puts your question to four open judges from four makers on your computer. The record it writes is the same file, byte for byte, wherever the same question is asked, so whoever a decision is about can count the votes again, without believing the person who asked ([`COUNCIL.md`](COUNCIL.md)). Without a computer that holds the models, [open an issue with the form "Ask the council"](https://github.com/ogasurfproject-jpg/yoriai/issues/new?template=council.yml), and GitHub's machines ask them. The first one is in [`records/council-1/`](records/council-1/): twelve disputes, seven decided, six of them rightly. Of sixty harder items, whether an answer keeps to a rule, it decided 39, and 28 of them rightly: a council can be counted again by anybody, and it can still be wrong. `--judges larger` asks four larger open models, and their record, too, is the same file on every kind of machine it was tried on. In a GitHub workflow, [`council/`](council/) does it in one step, and the other side of a pull request can count again. Two sides can also agree beforehand how a dispute between them would be decided, and each work out the ruling alone: `npx yoriai clause`, from version 0.16.25 on ([`CLAUSE.md`](CLAUSE.md)). [`integrations/erc-8183/`](integrations/erc-8183/) puts such a ruling into the evaluator's seat of an ERC-8183 job between agents, as a working example.
 
 **MCP** (any MCP client, Streamable HTTP, no key):
 
@@ -253,6 +253,8 @@ That takes a computer and gigabytes. One of these answers is also cut into 13,15
 npx yoriai pieces
 ```
 
+That was one answer. All 240 answers behind the number of the next section are cut the same way, 3,519,349 pieces, and four kinds of machine did every one of them again on 29 December 2026, with the same bits ([`records/pieces-2/`](records/pieces-2/)). The numbers between the steps, 286 GB, lie in public files ([`yoriai-numbers`](https://github.com/ogasurfproject-jpg/yoriai-numbers)), so your device can draw a piece from any of the answers, on [pieces.yoriai-ai.com/all](https://pieces.yoriai-ai.com/all) or with `npx yoriai pieces 10 --any`.
+
 What people have done is marked on a map everybody sees. A mark carries a result that nobody has without doing the work of a piece, so anybody can do a stranger's mark again and see whether the work was done. Pieces that people outside our company have done on their own devices and told us about: 3 so far ([`VERIFIED.md`](VERIFIED.md#pieces-done-on-other-peoples-devices)).
 
 This is about whether an answer is the model's, not whether it is right. As a council these four are weak: they held 1.626, 2.067 and 1.951 voters' worth of independent judgement, and their majority was right on 59%, 53% and 57% of the questions.
@@ -261,13 +263,13 @@ For which program ran, none of these four judges rests on Google's word alone an
 
 ### One number, followed to the bits
 
-The parts above can also be followed as one line, from a published number down to single steps of a calculation. 2.067 is what those four judges hold on following 60. One command computes it from their 240 votes, checks that the public log committed to exactly these votes and this number, follows the log's head into a Bitcoin block, reads every vote again from the answers the enclaves signed, compares all of them with the answers the same judges gave in machines that Intel vouches for instead of Google, and in Microsoft's cloud on AMD's processors, does random pieces of one of those answers again, and does again the marks that people outside our company left:
+The parts above can also be followed as one line, from a published number down to single steps of a calculation. 2.067 is what those four judges hold on following 60. One command computes it from their 240 votes, checks that the public log committed to exactly these votes and this number, follows the log's head into a Bitcoin block, reads every vote again from the answers the enclaves signed, compares all of them with the answers the same judges gave in machines that Intel vouches for instead of Google, and in Microsoft's cloud on AMD's processors, does random pieces of any of those answers again, and does again the marks that people outside our company left:
 
 ```bash
 npx yoriai chain
 ```
 
-It fetches about 30 MB and no model. It ends with `CHAIN_WHOLE`, or names the link that does not hold. What a whole chain does not show is listed beside it ([`records/chain-1/`](records/chain-1/)): only one of the 240 answers is in pieces, and every kind of locked machine rests on the maker of its processor.
+It fetches about 60 MB and no model. It ends with `CHAIN_WHOLE`, or names the link that does not hold. What a whole chain does not show is listed beside it ([`records/chain-1/`](records/chain-1/)): you draw a few pieces, not all of them, and every kind of locked machine rests on the maker of its processor.
 
 ## Recompute Issue 1 yourself
 
@@ -433,6 +435,7 @@ Kohli, *Nine Judges, Two Effective Votes: Correlated Errors Undermine LLM Evalua
 | `records/attested-judge-4/` | one of those judges in two boots of one image, one with Google's token and one with Intel's: 2 bundles, each `VERIFIED`, the same 180 answers in every bit |
 | `records/attested-judge-5/` | the other three of those judges, each in a boot with Intel's token: 3 bundles, each `VERIFIED`, 540 answers the same in every bit as under Google's |
 | `records/attested-judge-6/` | the same four judges on AMD's processors in Microsoft's cloud, with no company's token: 4 bundles, each `VERIFIED` against AMD's root, 720 answers the same in every bit |
+| `records/pieces-2/` | all 240 answers behind that number in 3,519,349 pieces: the list that four kinds of machine wrote, each from the makers' files alone |
 | `records/chain-1/` | one number about four judges followed to the bits: its entry in the public log, its 240 votes in the signed answers, the word of Google, Intel and AMD, and pieces done again |
 | `anchors/` | OpenTimestamps proofs (Bitcoin) of Issue 1's keys, definition and result, of Issue 2's questions, the people's ballot settings and commitments, and the sealed forecast of the people's answers, and of the ChaosNLI record's keys and results |
 
@@ -466,7 +469,7 @@ ChaosNLI-MNLI の 60 組では、Kohli(2026)の聞き方にできるだけ合わ
 
 「どのプログラムが動いたか」を、Google 1 社の言葉に頼らなくてよい答えも出しました(2026-12-28、[`records/attested-judge-4/`](records/attested-judge-4/))。同じ image を 2 回起こし、片方は Google の検証の口が、もう片方は Intel の検証の口が、それぞれの署名で保証しています。180 の答えは、文も、選ばれた元の数の最後の 1 bit まで、2 つとも同じでした。残りの 3 体も Intel の保証で答え直して同じでした([`records/attested-judge-5/`](records/attested-judge-5/))。この 2 つの保証は、どちらも Intel の処理装置と Google の機械の上に立っています。そこで 4 体とも、Microsoft の Azure で、AMD の処理装置が自分で署名する鍵のかかった機械の中でも答えさせました([`records/attested-judge-6/`](records/attested-judge-6/))。720 の答えは、最後の 1 bit まで同じでした。
 
-これらを 1 本の線としてたどれるようにもしました([`records/chain-1/`](records/chain-1/))。following 60 で小さい公開の AI 4 体が持っていた独立した判断は 2.067 人分です。`npx yoriai chain` の 1 行で、この数字を 240 の票から計算し直し、公開の台帳の 69 番がこの票とこの数字を約束している事と、台帳の頭が Bitcoin のブロックに入っている事を確かめ、240 の票を署名つきの答えから 1 つずつ読み直し、4 体の 720 の答えを Google、Intel、AMD の 3 つの保証で比べ、答えの 1 つの計算のかけらをその場でやり直し、会社の外の人が自分の機械でやったかけらの印もやり直します。どこかが違えば、違った所を名指しして止まります。かけらに切ってあるのは 240 の答えのうち 1 つだけです。鍵のかかった機械は、どれも処理装置を作った会社の言葉の上に立っています。
+これらを 1 本の線としてたどれるようにもしました([`records/chain-1/`](records/chain-1/))。following 60 で小さい公開の AI 4 体が持っていた独立した判断は 2.067 人分です。`npx yoriai chain` の 1 行で、この数字を 240 の票から計算し直し、公開の台帳の 69 番がこの票とこの数字を約束している事と、台帳の頭が Bitcoin のブロックに入っている事を確かめ、240 の票を署名つきの答えから 1 つずつ読み直し、4 体の 720 の答えを Google、Intel、AMD の 3 つの保証で比べ、240 の答えの全部のかけらから、その場で引いた物をやり直し、会社の外の人が自分の機械でやったかけらの印もやり直します。どこかが違えば、違った所を名指しして止まります。240 の答えは、全部かけらに切ってあります(12 月 29 日、[`records/pieces-2/`](records/pieces-2/))。3,519,349 個のどのかけらも、種類の違う 4 台の機械が最後の 1 bit まで同じにやり直しました。[pieces.yoriai-ai.com/all](https://pieces.yoriai-ai.com/all) を開けば、スマートフォンでもどれか 1 つを引いて確かめられます。ただし、1 人が確かめるのは引いた数個だけです。鍵のかかった機械は、どれも処理装置を作った会社の言葉の上に立っています。
 
 自前の問い grounding 60(`datasets/grounding-60-en/`、CC BY 4.0)では、「答えは出典に支持されるか、支持されないか、矛盾するか」の 60 組について、問いと数え方を先に固定し、作り手の意図した答えを封じ、AI の回しと封を人の判定が始まる前に Bitcoin に刻んでから、4 社 8 体の AI(呼び出しはすべて証人つき)と Prolific の 50 人に答えさせました。1 回目で 8 体が持っていた独立した判断は 1.092 人分で、50 人から引いた人なら約 1.191 人分にあたります(8 人なら 2.296 人分)。人の多数の答えに対して、いちばん良い 1 体は 59 問中 0.983、8 体の多数決は 0.966(同票は誤りとして数えた値)でした。8 体の外し方は、問いが人にとってどれだけ難しかったかで説明できる以上にそろっていました(誤りの相関 0.699、難しさで説明できる幅は 0.588〜0.643)。誤り 17 個のうち 12 個は出典の範囲を広げた問いに集まり、そこは人と作り手の答えも分かれた所です。`python3 datasets/grounding-60-en/compute.py --check` で、署名つきの記録からすべての数字を計算し直せます。
 

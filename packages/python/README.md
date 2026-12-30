@@ -52,6 +52,18 @@ Three judges share ten mistakes on the hard cases: 1.199 independent judgements.
 yoriai council council-f8aac008475b7739.json    # ends with COUNCIL_COUNTED and the record's fingerprint, or says what does not fit
 ```
 
+## Work out the ruling of a clause again
+
+A clause (`yoriai-clause-v1`, [`CLAUSE.md`](https://github.com/ogasurfproject-jpg/yoriai/blob/main/CLAUSE.md)) is what two sides agree beforehand: what is asked if they fall out, which judges answer and what follows. `npx yoriai clause` asks the judges; this package reads the clause, makes the question, and works out the ruling from the record with a program of its own, to the same bytes.
+
+```
+yoriai clause read clause.json                                              # what follows from each answer, the judges, and CLAUSE with the fingerprint
+yoriai clause ruling clause.json statements.json record.json --out ruling.json
+yoriai clause --check ruling.json clause.json statements.json record.json   # RULING_FOLLOWS, or RULING_DIFFERS and exit status 1
+```
+
+It asks no judge again, so it never says RULING_CHECKED: the ruling follows from the record, and the answers in the record are the other side's word until `npx yoriai clause --check` asks them again.
+
 ## Nothing leaves your machine unless you ask
 
 `yoriai.measure(...)` runs the reference implementation in the package. `yoriai.measure(..., receipt=True)` and `yoriai measure ... --receipt` send the input to https://yoriai-ai.com, which measures it with the same code, records salted hashes of the input and the answer in a public append-only log (yoriai-log-v1, a Merkle tree like Certificate Transparency, its heads timestamped in Bitcoin), and returns a signed receipt. The package then checks the receipt itself: the signature against the log key it pins, the inclusion proof, the input and answer the receipt commits to, and the answer computed again; when the input has witness records, also the service's report on them, computed again with the attestors and enclaves the package pins (WITNESS.md section 13). Anyone holding the receipt can check it later with `yoriai verify-receipt`.
@@ -60,7 +72,7 @@ yoriai council council-f8aac008475b7739.json    # ends with COUNCIL_COUNTED and 
 
 ```
 yoriai provenance   # the commit the files come from; every SHA-256 checked
-yoriai selftest     # the repository's own conformance checkers: 123 measurement, 455 log, 234 witness, 56 select, 84 conversion, 95 details and 251 council vectors, and more
+yoriai selftest     # the repository's own conformance checkers: 123 measurement, 455 log, 234 witness, 56 select, 84 conversion, 95 details, 251 council and 148 clause vectors, and more
 ```
 
 The files under `yoriai/_repo` are the repository's own, byte for byte: the reference implementation, the conformance vectors and their checkers, the pinned log key and attestor addresses, and the three specifications. The package adds only `yoriai/__init__.py` and `yoriai/__main__.py`.

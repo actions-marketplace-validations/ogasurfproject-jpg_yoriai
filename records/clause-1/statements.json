@@ -1,0 +1,9 @@
+{
+ "format": "yoriai-statements-v1",
+ "clause_sha256": "75c10d0b916b2d49d965c38b30875588325ede48c115de7fecee419f40e190ba",
+ "both": "Three coats are on the wall. The owner received two photos: one of the primer and one of the last coat.",
+ "statements": {
+  "owner": "I never saw the wall between the first and the second coat of finish.",
+  "painter": "I took a photo after every coat, but my phone broke before I could send the one after the first coat of finish. The work itself is done."
+ }
+}

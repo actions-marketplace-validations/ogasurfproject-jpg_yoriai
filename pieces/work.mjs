@@ -36,8 +36,12 @@ async function open () {
 }
 // the signed record, checked as js/attested_judge.js checks it, and that it speaks of this answer: the words that went in, the
 // words that came out, and the fingerprint of the last numbers
+// The policy holds the makers' root keys and which image and models count. It comes from the same server as the records, so its fingerprint stands here, in the page
+// that whoever kept a copy of it can compare: a server that changes only the files it hands out does not get past this.
+export const POLICY = 'f9009da1f1c23ff8f93cd45a9c8911227883fd1b41d3fcf6dfe299eacf4f01b3'
 async function sign () {
-  const { a, plan } = S, b = JSON.parse(text((await get('./bundle.json'))[0])), p = JSON.parse(text((await get('./check_policy.json'))[0]))
+  const { a, plan } = S, b = JSON.parse(text((await get('./bundle.json'))[0])), raw = (await get('./check_policy.json'))[0]; if (await digest(raw) !== POLICY) throw new Error('the policy is not the one this page was made with')
+  const p = JSON.parse(text(raw))
   const v = await checkBundle(b, p), r = b.records.find((x) => x.seq === a.answer.seq), e = b.exchanges.find((x) => x.seq === a.answer.seq), w = b.records[0].body.weights
   const req = unb64(e.request_b64), res = unb64(e.response_b64), j = JSON.parse(text(res)), q = plan.response
   const words = await digest(new Uint8Array(new Int32Array(plan.tokens.slice(0, q.prompt_tokens)).buffer))
@@ -82,7 +86,7 @@ async function mark ({ id, same, mine }) {
   const { p, blocks, weights } = S.last; if (p.id !== id) throw new Error('another piece')
   const on = async (lot) => await carries(S.run, p, S.a.leaves_sha256, lot, (t, k) => blocks.get(`${t.leaf}:${k}`), (l) => weights.get(key(l)))
   const lot = draw(), result = await on(lot), r = { lot, result, line: write({ id, same, lot, result }), other: null }
-  try { const o = await (await fetch(`./marks/of/${id}`, { signal: AbortSignal.timeout?.(10000) })).json(), m = o.line && read(o.line, S.a.pieces); if (m && m.id === id && !mine.includes(m.lot)) r.other = { n: o.n, same: m.same, shown: await on(m.lot) === m.result } } catch {}
+  try { const o = await (await fetch(`./marks/of/${id}`, { signal: AbortSignal.timeout?.(10000) })).json(), m = o.line && read(o.line, S.a.pieces); if (m && m.id === id && !mine.includes(m.lot)) r.other = { n: o.n, same: m.same, shown: await on(m.lot) === m.result && m.same === same } } catch {}
   return r
 }
 // the first request finds out where the maker keeps the file; the others go straight there

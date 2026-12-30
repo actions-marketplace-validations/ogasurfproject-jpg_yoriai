@@ -1,0 +1,19 @@
+{
+  "name": "yoriai-erc-8183-evaluator-tests",
+  "private": true,
+  "description": "Tests of YoriaiEvaluator.sol in an EVM inside the process. No chain, no network, no key.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "test": "node test/evaluator_test.mjs && node test/check_test.mjs"
+  },
+  "devDependencies": {
+    "@ethereumjs/block": "10.2.0",
+    "@ethereumjs/common": "10.2.0",
+    "@ethereumjs/evm": "10.2.0",
+    "@ethereumjs/util": "10.2.0",
+    "@ethereumjs/vm": "10.2.0",
+    "@noble/hashes": "2.5.1",
+    "solc": "0.8.28"
+  }
+}

@@ -55,13 +55,13 @@ only the number of a piece, would show nothing. A mark carries more (`marks.mjs`
 
 Nobody has that result before the lot is drawn, and we know of no shorter way to it than doing the piece. Anybody can do a mark again and
 see whether it holds what the piece gives: the page does so when somebody has marked your piece before you, `npx yoriai pieces 20 --marks` for 20 marks
-drawn at random, `npx yoriai pieces --mark NUMBER` for one of the list, and `node pieces/check.mjs MODEL OUT --marks FILE` for a list of them. A result that was made up, or taken from
-another mark, does not pass. The device does not matter: four machines of GitHub made a mark for each of the 13,153 pieces from the same lots, and all of them came out the same
+drawn at random, `npx yoriai pieces --mark NUMBER` for one of the list, and `node pieces/check.mjs MODEL OUT --marks FILE` for a list of them. A result that was made up does not pass, and a list that holds
+the same lot twice is refused. A mark also has to say the truth about whether the recorded result comes out. Seven pieces, those of the first table, read no recorded numbers, so their marks show no work: they are not drawn, and one that is asked for by its number does not pass. The device does not matter: four machines of GitHub made a mark for each of the 13,153 pieces from the same lots, and all of them came out the same
 ([`records/pieces-1/README.md`](../records/pieces-1/README.md)).
 
 The marks are lines of text, `PIECE same|different LOT RESULT`, at `https://pieces.yoriai-ai.com/marks/1`, a thousand from the number asked for. Each line is
 chained to the one before by SHA-256, from a start that names the list of pieces. Whoever has kept a number and a head can see whether a line
-before it was changed or taken out. No name, address or time is stored.
+before it was changed or taken out: `npx yoriai pieces 5 --marks --since 8777:HEAD`. No name, address or time is stored.
 
 ## What it does not show
 
@@ -97,11 +97,11 @@ and the weights from the maker's page. The pieces are drawn on your computer, so
 ## All the answers behind one number
 
 `records/pieces-1` is one answer. The number that [`records/chain-1/`](../records/chain-1/) follows is about 240 of them, sixty from each of four models of different makers. All 240
-are cut the same way. In a clone of this repository, once the numbers of an answer are up (point 2):
+are cut the same way, and the page [pieces.yoriai-ai.com/all](https://pieces.yoriai-ai.com/all) draws a piece from any of them. From the command line:
 
 ```
-node pieces/remote.mjs 10 --any               ten pieces, drawn on your computer from all pieces of all answers
-node pieces/remote.mjs 5 --of granite/F07     five pieces of one answer
+npx yoriai pieces 10 --any               ten pieces, drawn on your computer from all pieces of all answers
+npx yoriai pieces 5 --of granite/F07     five pieces of one answer
 ```
 
 Three things make this possible, and each can be done again by somebody else:
@@ -130,7 +130,7 @@ Three things make this possible, and each can be done again by somebody else:
 | `council.mjs`, `.github/workflows/council-pieces.yml` | the same for all 240 answers behind the number of [`records/chain-1/`](../records/chain-1/), on four kinds of machine, and whether their lists agree |
 | `any.mjs`, `any_test.mjs` | pieces of any of the 240 answers on this computer, and its test: small models, a server that lies one bit at a time |
 | `shelf.mjs`, `numbers.mjs` | where the lists and the numbers of the 240 answers are, and what puts them there |
-| `all.html` | the page of all 240 answers, not at its address yet, in English and Japanese. The page of each one is `page.html`, at an address like `/granite/F07/` |
+| `all.html` | the page of all 240 answers, in English and Japanese. The page of each one is `page.html`, at an address like `/granite/F07/` |
 | `host.mjs` | the server's part: hands out the numbers and keeps the lists of marks |
 | `pack.mjs`, `build.mjs`, `serve.mjs` | from the recorder's files to what is published, and the page on your own computer |
 | `tiny.mjs`, `test.mjs` | four small models with random weights: every piece of their answers is done again, and one-bit lies are told and have to be noticed |

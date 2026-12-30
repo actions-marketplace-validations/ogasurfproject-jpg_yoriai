@@ -11,7 +11,7 @@
 //   node portable/council.mjs --new                              a question file to start from
 //   node portable/council.mjs part JUDGE QUESTION.json FILE [--share K/N]    one judge's answers only, or the K-th of N shares of them, and
 //   node portable/council.mjs join QUESTION.json FILE...         the record from the parts, for machines that share the work
-//   node portable/council.mjs shares QUESTION.json [--most N]    into how many shares of about 75 minutes the work of one judge goes
+//   node portable/council.mjs shares QUESTION.json [--most N] [--judges FILE]    into how many shares of about 75 minutes the work of one judge goes
 //   node portable/council.mjs marks JUDGE                        which control tokens of a judge's model a question may hold (there should be none)
 //
 // Each judge is asked every item twice, the second time with the options in the opposite order. A judge whose answer turns
@@ -110,8 +110,9 @@ export function recordOf(q, judges, answers) {
 export const fileOf = (r) => JSON.stringify(r, null, 1) + '\n';
 
 // ---- the judges
+// file: a list of judges; `larger` is the one of larger.json next to this program
 export function judgesOf({ only, file } = {}) {
-  const all = JSON.parse(readFileSync(file ?? join(HERE, 'models.json'), 'utf8')).models, M = pins().modules;
+  const all = JSON.parse(readFileSync(file === 'larger' ? join(HERE, 'larger.json') : file ?? join(HERE, 'models.json'), 'utf8')).models, M = pins().modules;
   for (const j of all) need(nameOk(j.name) && typeof j.maker === 'string' && /^https:\/\//.test(j.url) && Number.isInteger(j.size) && /^[0-9a-f]{64}$/.test(j.sha256) && M[j.module], `${file ?? 'models.json'}: ${j.name} needs name, maker, url, size, sha256 and a module (${Object.keys(M).join(', ')})`);
   need(new Set(all.map((j) => j.name)).size === all.length, 'two judges have the same name');
   const pick = only?.map((k) => { const got = all.filter((j) => j.name === k), some = got.length ? got : all.filter((j) => j.name.startsWith(k.toLowerCase())); need(some.length === 1, `${some.length ? 'more than one judge begins' : 'no judge begins'} with ${k}; there are: ${all.map((j) => j.name).join(', ')}`); return some[0]; });
@@ -172,8 +173,9 @@ async function marks(j, { dir, say }) {
 const everything = (q) => q.items.flatMap((item) => TURNS.map((_, turn) => ({ item, turn })));
 // The work of one judge can be divided: share k of n is every n-th item, from the k-th on. sharesOf says into how many shares it goes so
 // that the slowest judge is done with each in about 75 minutes on a machine with four cores: 0.4 s for each of its tokens, about 4 bytes each, and one for every digit.
-export function sharesOf(q, most = 16) {
-  const s = 0.4 * everything(q).reduce((n, { item, turn }) => n + 60 + JSON.parse(requestOf(q, item, turn)).messages.reduce((b, m) => b + Buffer.byteLength(m.content) + 3 * (m.content.match(/[0-9]/g)?.length ?? 0), 0) / 4, 0), n = Math.min(Math.ceil(s / 4500), q.items.length);
+// size: the bytes of the largest judge's weights; above 3.4 GB a token takes longer in proportion.
+export function sharesOf(q, most = 16, size = 0) {
+  const s = 0.4 * Math.max(1, size / 3.4e9) * everything(q).reduce((n, { item, turn }) => n + 60 + JSON.parse(requestOf(q, item, turn)).messages.reduce((b, m) => b + Buffer.byteLength(m.content) + 3 * (m.content.match(/[0-9]/g)?.length ?? 0), 0) / 4, 0), n = Math.min(Math.ceil(s / 4500), q.items.length);
   need(n <= most, `this question is ${n} shares of about 75 minutes for each judge, and here at most ${most} are allowed: ask fewer items at a time, or run the council on your own computer`); return n;
 }
 
@@ -188,7 +190,7 @@ export function told(r) {
 const textOf = (f) => { const b = readFileSync(f), s = b.toString('utf8'); need(Buffer.from(s, 'utf8').equals(b), `${f} is not UTF-8`); return s; };
 // JSON.parse keeps the last of two values of the same name, so a file that names one twice reads one way and is asked another.
 export function parsed(text, what) {
-  need(text.charCodeAt(0) !== 0xfeff, `${what} begins with a byte order mark; save it as UTF-8 without one`); let x; try { x = JSON.parse(text); } catch (e) { throw new Error(`${what} is not JSON: ${e.message}`); } const open = [];
+  need(text.charCodeAt(0) !== 0xfeff, `${what} begins with a byte order mark; save it as UTF-8 without one`); let x; try { x = JSON.parse(text); } catch (e) { const at = /position (\d+)/.exec(e.message); throw new Error(`${what} is not JSON${at ? `: something is wrong at character ${at[1]}` : ''}`); } const open = [];
   for (let i = 0, key = false; i < text.length; i++) {
     const c = text[i];
     if (c === '"') { let e = i + 1; while (text[e] !== '"') e += text[e] === '\\' ? 2 : 1; if (key) { const k = JSON.parse(text.slice(i, e + 1)); need(!open.at(-1).has(k), `${what} says ${JSON.stringify(k)} twice`); open.at(-1).add(k); key = false; } i = e; }
@@ -201,7 +203,7 @@ export const example = () => JSON.parse(readFileSync(join(HERE, 'council_example
 
 // A record of somebody else. Everything in it but the judges' answers is worked out again from those answers; then answers drawn here are asked again.
 export async function check(raw, { draw = 2, judges: file, dir, threads, say = console.log } = {}) {
-  const known = new Map(judgesOf({ file }).map((j) => [j.name, j])), PARTS = ['maker', 'url', 'size', 'sha256', 'module', 'wasm_sha256']; let r, q, judges;
+  const known = new Map([...judgesOf(), ...judgesOf({ file: 'larger' }), ...judgesOf({ file })].map((j) => [j.name, j])), PARTS = ['maker', 'url', 'size', 'sha256', 'module', 'wasm_sha256']; let r, q, judges;
   try {
     r = parsed(raw, 'the record'); need(r?.format === 'yoriai-council-v1', 'this is not a record of a council'); q = questionOf(r.question);
     need(fileOf(recordOf(q, r.judges, new Map(r.answers.map((a) => [`${a.judge} ${a.item} ${TURNS.indexOf(a.options)}`, a])))) === raw, 'the record is not what its own answers make');
@@ -228,7 +230,7 @@ export async function main(argv, cmd = 'node portable/council.mjs', say = consol
   const bad = a.find((x) => x.startsWith('--')); need(!bad, `${bad} is not an option`); need(o.expect === undefined || /^[0-9a-f]{64}$/.test(o.expect), '--expect needs the 64 digits of a fingerprint');
   if (o.fresh) { say(JSON.stringify(example(), null, 1)); return 0; }
   if (o.check) return check(textOf(o.check), { draw: o.draw, judges: o.file, dir: o.dir, threads: o.threads, say });
-  if (a[0] === 'shares') { need(a.length === 2, `usage: ${cmd} shares QUESTION.json`); say(JSON.stringify([...Array(sharesOf(questionFile(a[1]), o.most)).keys()].map((k) => k + 1))); return 0; }
+  if (a[0] === 'shares') { need(a.length === 2, `usage: ${cmd} shares QUESTION.json`); say(JSON.stringify([...Array(sharesOf(questionFile(a[1]), o.most, Math.max(...judgesOf({ only: o.only, file: o.file }).map((j) => j.size)))).keys()].map((k) => k + 1))); return 0; }
   if (a[0] === 'marks') { need(a.length === 2, `usage: ${cmd} marks JUDGE`); return marks(judgesOf({ only: [a[1]], file: o.file })[0], { dir: o.dir, say }); }
   const part = a[0] === 'part' ? a.splice(0, 2)[1] : null, together = a[0] === 'join' && a.shift(); need(a.length, `usage: ${cmd} QUESTION.json, ${cmd} --check RECORD.json, or ${cmd} --new for a question to start from`);
   const q = questionFile(a.shift()), judges = judgesOf({ only: part ? [part] : o.only, file: o.file }), answers = new Map(), m = /^(\d{1,3})\/(\d{1,3})$/.exec(o.share ?? '1/1'), [k, n] = m ? [Number(m[1]), Number(m[2])] : [0, 0];

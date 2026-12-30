@@ -1,0 +1,53 @@
+# The action of council/ as somebody else would use it: one dispute whose answer is known, and a second run that has to find the same record.
+# Started by hand only.
+name: council-action
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  decide:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    outputs:
+      fingerprint: ${{ steps.council.outputs.fingerprint }}
+      decision: ${{ steps.council.outputs.decision }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: council
+        uses: ./council
+        with:
+          question: Was the rule kept?
+          options: |
+            kept: The rule was kept, to the letter.
+            broken: The rule was broken.
+          items: |
+            Rule: A report is handed in by Friday at 17:00.
+            What happened: Mia handed in her report on Friday at 18:30.
+          pass-when: broken
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: council
+          path: yoriai-council
+          if-no-files-found: error
+  again:
+    needs: decide
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: council
+          path: from-the-other-side
+      - uses: ./council
+        with:
+          question-file: from-the-other-side/question.json
+          expect: ${{ needs.decide.outputs.fingerprint }}

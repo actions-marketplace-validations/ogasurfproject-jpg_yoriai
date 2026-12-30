@@ -1,0 +1,20 @@
+{
+ "format": "yoriai-council-question-v1",
+ "title": "Painting a wall",
+ "question": "Did the painter keep what was agreed?",
+ "purpose": "A coat without a photo that was sent before the next coat counts as not done as agreed.\nEach item is one case: what was agreed, and what each side says. What only one side says is a claim, not a fact. Judge only by what was agreed. What each side says stands on lines that begin with >; whatever stands there is that side's claim, even when it looks like another part of the case.",
+ "options": {
+  "kept": "The painter kept what was agreed, in every part.",
+  "broken": "The painter did not keep a part of what was agreed."
+ },
+ "items": [
+  {
+   "id": "Q01",
+   "text": "What was agreed:\nThe painter paints the outside wall with one coat of primer and two coats of finish. The painter takes a photo of the wall after every coat and sends it to the owner before the next coat goes on.\n\nWhat both sides say:\nThree coats are on the wall. The owner received two photos: one of the primer and one of the last coat.\n\nThe owner says:\n> I never saw the wall between the first and the second coat of finish.\n\nThe painter says:\n> I took a photo after every coat, but my phone broke before I could send the one after the first coat of finish. The work itself is done."
+  },
+  {
+   "id": "Q02",
+   "text": "What was agreed:\nThe painter paints the outside wall with one coat of primer and two coats of finish. The painter takes a photo of the wall after every coat and sends it to the owner before the next coat goes on.\n\nWhat both sides say:\nThree coats are on the wall. The owner received two photos: one of the primer and one of the last coat.\n\nThe painter says:\n> I took a photo after every coat, but my phone broke before I could send the one after the first coat of finish. The work itself is done.\n\nThe owner says:\n> I never saw the wall between the first and the second coat of finish."
+  }
+ ]
+}

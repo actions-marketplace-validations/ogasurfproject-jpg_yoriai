@@ -24,7 +24,7 @@ jobs:
     timeout-minutes: 340
     strategy:
       fail-fast: false
-      max-parallel: 12          # the account has other work
+      max-parallel: 8           # the account has other work
       matrix:
         runner: [ubuntu-24.04, ubuntu-24.04-arm, windows-2025]
         model: ${{ fromJSON(inputs.model == 'all' && '["ministral-3-3b-q4_k_m", "granite-4.2-3b-q4_k_m", "qwen3-4b-q4_k_m", "gemma-4-e2b-qat-q4_0"]' || format('["{0}"]', inputs.model)) }}

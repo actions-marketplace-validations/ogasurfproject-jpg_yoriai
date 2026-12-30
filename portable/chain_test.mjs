@@ -3,7 +3,7 @@
 // node portable/chain_test.mjs. Nothing is fetched: the blocks and the calendar here are made up, the records are real.
 import { readFileSync } from 'node:fs';
 import * as log from '../js/log.js';
-import { Broken, WORD, chain, inBitcoin, main, numberAndEntry, proofRead, sameUnder, votesSigned } from './chain.mjs';
+import { Broken, WORD, chain, everyAnswer, inBitcoin, main, numberAndEntry, proofRead, sameUnder, votesSigned } from './chain.mjs';
 import { pins as answerPins } from './repeat.mjs';
 
 const read = (p) => JSON.parse(readFileSync(new URL('../' + p, import.meta.url), 'utf8')), copy = (x) => structuredClone(x), bad = [], enc = (s) => new TextEncoder().encode(s);
@@ -85,6 +85,11 @@ for (const who of ['intel', 'amd']) {
     for (const [part, at] of [['report', 0x90], ['report', 0xc0], ['report', 0x2a0], ['security_policy', -9], ['reference_info', -9]]) await breaks(`one bit of the ${part} at ${at}`, 5, 'does not check', () => under(bundles, { ...I, [J1]: flip(part, at) }, IP));
   }
 }
+
+// link 6
+const list6 = read(C.pieces); if (!(everyAnswer(C, list6) > 240)) bad.push('the pieces of all answers');
+await breaks('an answer that is not in pieces', 6, 'not about the answers', () => everyAnswer(C, { ...list6, answers: list6.answers.slice(1) }));
+await breaks('an answer to another question', 6, 'not about the answers', () => everyAnswer(C, { ...list6, answers: list6.answers.map((x, i) => (i ? x : { ...x, item: 'F99' })) }));
 
 // the whole program: the lines it ends in, with the pieces made up
 const lines = async (args, get, work) => { const o = []; const code = await main([...args, '--dir', new URL('..', import.meta.url).pathname + 'records/chain-1/none'], 'x', (l) => o.push(...String(l).split('\n')), get, work); return [code, o.filter((l) => /^(CHAIN_|STOP)/.test(l)).join('|')]; };
